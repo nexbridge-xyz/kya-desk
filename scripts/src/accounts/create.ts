@@ -3,7 +3,8 @@
  * under ~/.kya-desk/keys (mode 600). Idempotent: anything that already exists is reused.
  *
  *   pnpm accounts:create            create what is missing
- *   pnpm accounts:create --explore  read the identity provider's form only (throwaway seed, nothing stored)
+ *   pnpm accounts:create --explore [--ip <index>]
+ *                                   read an identity provider's form only (throwaway seed, nothing stored)
  *
  * Prints addresses and transaction hashes only, never a key or seed phrase.
  */
@@ -45,6 +46,8 @@ loadDotEnv();
 const config = loadConfig();
 const client = createGrpcClient(config.grpc);
 const explore = process.argv.includes('--explore');
+const ipArg = process.argv.indexOf('--ip');
+const exploreIp = ipArg > 0 ? Number(process.argv[ipArg + 1]) : IDENTITY_PROVIDER_INDEX;
 
 interface IdentityFile {
   version: 1;
@@ -68,13 +71,13 @@ const identityExpiry = (): string => {
   return `${d.getUTCFullYear() + 1}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
 
-async function loadProvider(): Promise<IdentityProviderEntry> {
-  const res = await fetch(`${config.walletProxyUrl}/v1/ip_info`);
+/** /v2/ip_info lists personal and company identity providers (wallet-proxy README). */
+async function loadProvider(index: number): Promise<IdentityProviderEntry> {
+  const res = await fetch(`${config.walletProxyUrl}/v2/ip_info`);
   if (!res.ok) throw new Error(`wallet proxy ip_info: HTTP ${res.status}`);
   const all = (await res.json()) as IdentityProviderEntry[];
-  const ip = all.find((e) => e.ipInfo.ipIdentity === IDENTITY_PROVIDER_INDEX);
-  if (!ip)
-    throw new Error(`identity provider ${IDENTITY_PROVIDER_INDEX} not offered by the wallet proxy`);
+  const ip = all.find((e) => e.ipInfo.ipIdentity === index);
+  if (!ip) throw new Error(`identity provider ${index} not offered by the wallet proxy`);
   return ip;
 }
 
@@ -217,10 +220,10 @@ async function ensureAccount(
 }
 
 async function main(): Promise<void> {
-  const provider = await loadProvider();
   const globalContext = await client.getCryptographicParameters();
 
   if (explore) {
+    const provider = await loadProvider(exploreIp);
     const throwaway = seedHexOf(generateMnemonic(wordlist, 256));
     const result = await issueTestnetIdentity({
       provider,
@@ -236,6 +239,7 @@ async function main(): Promise<void> {
     return;
   }
 
+  const provider = await loadProvider(IDENTITY_PROVIDER_INDEX);
   ensureKeysDir();
   const created: Array<{ role: string; address: string; txHash?: string }> = [];
   for (const spec of IDENTITIES) {
