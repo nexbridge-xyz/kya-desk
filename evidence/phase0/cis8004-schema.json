@@ -1,0 +1,2382 @@
+{
+  "contract": "<12802,0>",
+  "moduleRef": "0e57473715d1c2a364fa626b8783688db32b7fac9d0e2fc97043da91e1a7d3eb",
+  "schemaVersion": 3,
+  "contracts": {
+    "CIS-8004": {
+      "event": {
+        "Enum": [
+          {
+            "Registered": [
+              {
+                "agent_uri": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<String>"
+                      ]
+                    }
+                  ]
+                },
+                "external_reference": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        {
+                          "contract_address": {
+                            "index": "<UInt64>",
+                            "subindex": "<UInt64>"
+                          },
+                          "kind": {
+                            "Enum": [
+                              {
+                                "Cis8": [
+                                  {
+                                    "key_type": "<String>",
+                                    "namespace": "<String>",
+                                    "public_key": [
+                                      "<UInt8>"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "metadata_hash": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        [
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>"
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                "owner_account": "<AccountAddress>",
+                "registered_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+                "token_id": "<String with lowercase hex>"
+              }
+            ]
+          },
+          {
+            "URIUpdated": [
+              {
+                "agent_uri": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<String>"
+                      ]
+                    }
+                  ]
+                },
+                "metadata_hash": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        [
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>",
+                          "<UInt8>"
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                "token_id": "<String with lowercase hex>",
+                "updated_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+              }
+            ]
+          },
+          {
+            "ExternalReferenceSet": [
+              {
+                "external_reference": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        {
+                          "contract_address": {
+                            "index": "<UInt64>",
+                            "subindex": "<UInt64>"
+                          },
+                          "kind": {
+                            "Enum": [
+                              {
+                                "Cis8": [
+                                  {
+                                    "key_type": "<String>",
+                                    "namespace": "<String>",
+                                    "public_key": [
+                                      "<UInt8>"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "token_id": "<String with lowercase hex>",
+                "updated_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+              }
+            ]
+          },
+          {
+            "MetadataSet": [
+              {
+                "key": "<String>",
+                "token_id": "<String with lowercase hex>",
+                "updated_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+                "value": [
+                  "<UInt8>"
+                ]
+              }
+            ]
+          },
+          {
+            "Revoked": [
+              {
+                "owner_account": "<AccountAddress>",
+                "reason": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<String>"
+                      ]
+                    }
+                  ]
+                },
+                "revoked_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+                "token_id": "<String with lowercase hex>"
+              }
+            ]
+          },
+          {
+            "AgentWalletSet": [
+              {
+                "new_wallet": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<AccountAddress>"
+                      ]
+                    }
+                  ]
+                },
+                "token_id": "<String with lowercase hex>",
+                "updated_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+              }
+            ]
+          },
+          {
+            "AdminTransferred": [
+              {
+                "new": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<AccountAddress>"
+                      ]
+                    }
+                  ]
+                },
+                "previous": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<AccountAddress>"
+                      ]
+                    }
+                  ]
+                },
+                "updated_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+              }
+            ]
+          },
+          {
+            "ExternalRegistriesUpdated": [
+              {
+                "new_cis8_contract": {
+                  "index": "<UInt64>",
+                  "subindex": "<UInt64>"
+                },
+                "previous_cis8_contract": {
+                  "index": "<UInt64>",
+                  "subindex": "<UInt64>"
+                }
+              }
+            ]
+          },
+          {
+            "TokenMetadata": {
+              "metadata_url": {
+                "hash": {
+                  "Enum": [
+                    {
+                      "None": []
+                    },
+                    {
+                      "Some": [
+                        "<String of size 64 containing lowercase hex characters.>"
+                      ]
+                    }
+                  ]
+                },
+                "url": "<String>"
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          },
+          {
+            "UpdateOperator": {
+              "operator": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "owner": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "update": {
+                "Enum": [
+                  {
+                    "Remove": []
+                  },
+                  {
+                    "Add": []
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "Burn": {
+              "amount": "<String of size at most 74 containing an unsigned integer.>",
+              "owner": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          },
+          {
+            "Mint": {
+              "amount": "<String of size at most 74 containing an unsigned integer.>",
+              "owner": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          },
+          {
+            "Transfer": {
+              "amount": "<String of size at most 74 containing an unsigned integer.>",
+              "from": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "to": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          }
+        ]
+      },
+      "receive": {
+        "agentByExternalReference": {
+          "parameter": {
+            "contract_address": {
+              "index": "<UInt64>",
+              "subindex": "<UInt64>"
+            },
+            "kind": {
+              "Enum": [
+                {
+                  "Cis8": [
+                    {
+                      "key_type": "<String>",
+                      "namespace": "<String>",
+                      "public_key": [
+                        "<UInt8>"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  {
+                    "agent_uri": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<String>"
+                          ]
+                        }
+                      ]
+                    },
+                    "agent_wallet": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<AccountAddress>"
+                          ]
+                        }
+                      ]
+                    },
+                    "external_reference": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            {
+                              "contract_address": {
+                                "index": "<UInt64>",
+                                "subindex": "<UInt64>"
+                              },
+                              "kind": {
+                                "Enum": [
+                                  {
+                                    "Cis8": [
+                                      {
+                                        "key_type": "<String>",
+                                        "namespace": "<String>",
+                                        "public_key": [
+                                          "<UInt8>"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "metadata_hash": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            [
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>"
+                            ]
+                          ]
+                        }
+                      ]
+                    },
+                    "on_chain_metadata": [
+                      {
+                        "key": "<String>",
+                        "value": [
+                          "<UInt8>"
+                        ]
+                      }
+                    ],
+                    "owner_account": "<AccountAddress>",
+                    "registered_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+                    "revocation_reason": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<String>"
+                          ]
+                        }
+                      ]
+                    },
+                    "revoked_at": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+                          ]
+                        }
+                      ]
+                    },
+                    "status": {
+                      "Enum": [
+                        {
+                          "Active": []
+                        },
+                        {
+                          "Revoked": []
+                        }
+                      ]
+                    },
+                    "token_id": "<String with lowercase hex>"
+                  }
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "agentOf": {
+          "parameter": "<String with lowercase hex>",
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  {
+                    "agent_uri": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<String>"
+                          ]
+                        }
+                      ]
+                    },
+                    "agent_wallet": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<AccountAddress>"
+                          ]
+                        }
+                      ]
+                    },
+                    "external_reference": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            {
+                              "contract_address": {
+                                "index": "<UInt64>",
+                                "subindex": "<UInt64>"
+                              },
+                              "kind": {
+                                "Enum": [
+                                  {
+                                    "Cis8": [
+                                      {
+                                        "key_type": "<String>",
+                                        "namespace": "<String>",
+                                        "public_key": [
+                                          "<UInt8>"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "metadata_hash": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            [
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>",
+                              "<UInt8>"
+                            ]
+                          ]
+                        }
+                      ]
+                    },
+                    "on_chain_metadata": [
+                      {
+                        "key": "<String>",
+                        "value": [
+                          "<UInt8>"
+                        ]
+                      }
+                    ],
+                    "owner_account": "<AccountAddress>",
+                    "registered_at": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+                    "revocation_reason": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<String>"
+                          ]
+                        }
+                      ]
+                    },
+                    "revoked_at": {
+                      "Enum": [
+                        {
+                          "None": []
+                        },
+                        {
+                          "Some": [
+                            "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>"
+                          ]
+                        }
+                      ]
+                    },
+                    "status": {
+                      "Enum": [
+                        {
+                          "Active": []
+                        },
+                        {
+                          "Revoked": []
+                        }
+                      ]
+                    },
+                    "token_id": "<String with lowercase hex>"
+                  }
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "balanceOf": {
+          "parameter": [
+            {
+              "address": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          ],
+          "returnValue": [
+            "<String of size at most 74 containing an unsigned integer.>"
+          ],
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "getAdmin": {
+          "parameter": null,
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  "<AccountAddress>"
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "getAgentWallet": {
+          "parameter": "<String with lowercase hex>",
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  "<AccountAddress>"
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "getAgentWalletNonce": {
+          "parameter": "<String with lowercase hex>",
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  "<UInt64>"
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "getMetadata": {
+          "parameter": {
+            "key": "<String>",
+            "token_id": "<String with lowercase hex>"
+          },
+          "returnValue": {
+            "Enum": [
+              {
+                "None": []
+              },
+              {
+                "Some": [
+                  [
+                    "<UInt8>"
+                  ]
+                ]
+              }
+            ]
+          },
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "migrate": {
+          "parameter": null,
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "operatorOf": {
+          "parameter": [
+            {
+              "address": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "owner": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "returnValue": [
+            "<Bool>"
+          ],
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "register": {
+          "parameter": {
+            "agent_uri": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    "<String>"
+                  ]
+                }
+              ]
+            },
+            "external_reference": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    {
+                      "contract_address": {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      },
+                      "kind": {
+                        "Enum": [
+                          {
+                            "Cis8": [
+                              {
+                                "key_type": "<String>",
+                                "namespace": "<String>",
+                                "public_key": [
+                                  "<UInt8>"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "initial_metadata": [
+              {
+                "key": "<String>",
+                "value": [
+                  "<UInt8>"
+                ]
+              }
+            ],
+            "metadata_hash": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    [
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "returnValue": "<String with lowercase hex>",
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "revoke": {
+          "parameter": {
+            "reason": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    "<String>"
+                  ]
+                }
+              ]
+            },
+            "token_id": "<String with lowercase hex>"
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "setAgentURI": {
+          "parameter": {
+            "agent_uri": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    "<String>"
+                  ]
+                }
+              ]
+            },
+            "metadata_hash": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    [
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>",
+                      "<UInt8>"
+                    ]
+                  ]
+                }
+              ]
+            },
+            "token_id": "<String with lowercase hex>"
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "setAgentWallet": {
+          "parameter": {
+            "deadline": "<Timestamp (e.g. `2000-01-01T12:00:00Z`)>",
+            "new_wallet": "<AccountAddress>",
+            "signature": [
+              "<UInt8>"
+            ],
+            "token_id": "<String with lowercase hex>"
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "setExternalReference": {
+          "parameter": {
+            "external_reference": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    {
+                      "contract_address": {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      },
+                      "kind": {
+                        "Enum": [
+                          {
+                            "Cis8": [
+                              {
+                                "key_type": "<String>",
+                                "namespace": "<String>",
+                                "public_key": [
+                                  "<UInt8>"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "token_id": "<String with lowercase hex>"
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "setExternalRegistries": {
+          "parameter": {
+            "cis8_contract": {
+              "index": "<UInt64>",
+              "subindex": "<UInt64>"
+            }
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "setMetadata": {
+          "parameter": {
+            "key": "<String>",
+            "token_id": "<String with lowercase hex>",
+            "value": [
+              "<UInt8>"
+            ]
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "supports": {
+          "parameter": [
+            "<String>"
+          ],
+          "returnValue": [
+            {
+              "Enum": [
+                {
+                  "NoSupport": []
+                },
+                {
+                  "Support": []
+                },
+                {
+                  "SupportBy": [
+                    [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "tokenMetadata": {
+          "parameter": [
+            "<String with lowercase hex>"
+          ],
+          "returnValue": [
+            {
+              "hash": {
+                "Enum": [
+                  {
+                    "None": []
+                  },
+                  {
+                    "Some": [
+                      "<String of size 64 containing lowercase hex characters.>"
+                    ]
+                  }
+                ]
+              },
+              "url": "<String>"
+            }
+          ],
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "transfer": {
+          "parameter": [
+            {
+              "amount": "<String of size at most 74 containing an unsigned integer.>",
+              "data": "<String with lowercase hex>",
+              "from": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "to": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      },
+                      "<String>"
+                    ]
+                  }
+                ]
+              },
+              "token_id": "<String with lowercase hex>"
+            }
+          ],
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "transferAdmin": {
+          "parameter": {
+            "new_admin": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    "<AccountAddress>"
+                  ]
+                }
+              ]
+            }
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "updateOperator": {
+          "parameter": [
+            {
+              "operator": {
+                "Enum": [
+                  {
+                    "Account": [
+                      "<AccountAddress>"
+                    ]
+                  },
+                  {
+                    "Contract": [
+                      {
+                        "index": "<UInt64>",
+                        "subindex": "<UInt64>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "update": {
+                "Enum": [
+                  {
+                    "Remove": []
+                  },
+                  {
+                    "Add": []
+                  }
+                ]
+              }
+            }
+          ],
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        },
+        "upgrade": {
+          "parameter": {
+            "migrate": {
+              "Enum": [
+                {
+                  "None": []
+                },
+                {
+                  "Some": [
+                    [
+                      "<String>",
+                      "<String with lowercase hex>"
+                    ]
+                  ]
+                }
+              ]
+            },
+            "new_module": "<String of size 64 containing lowercase hex characters.>"
+          },
+          "returnValue": null,
+          "error": {
+            "Enum": [
+              {
+                "ParseParams": []
+              },
+              {
+                "LogFailed": []
+              },
+              {
+                "AgentNotFound": []
+              },
+              {
+                "Unauthorized": []
+              },
+              {
+                "AgentRevoked": []
+              },
+              {
+                "ExternalReferenceTaken": []
+              },
+              {
+                "InvalidExternalReference": []
+              },
+              {
+                "InvalidMetadata": []
+              },
+              {
+                "ReservedKey": []
+              },
+              {
+                "InvalidAgentWalletProof": []
+              },
+              {
+                "NotAdmin": []
+              },
+              {
+                "UpgradeFailed": []
+              },
+              {
+                "InvalidTransfer": []
+              },
+              {
+                "InvalidGenesisHash": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
