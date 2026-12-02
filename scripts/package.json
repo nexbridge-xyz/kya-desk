@@ -1,0 +1,23 @@
+{
+  "name": "@kya-desk/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Account setup, registry reads, demo drills and verification scripts for KYA Desk.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "network:check": "tsx src/phase0/network-check.ts",
+    "accounts:create": "tsx src/accounts/create.ts",
+    "accounts:fund": "tsx src/accounts/fund.ts",
+    "accounts:list": "tsx src/accounts/list.ts",
+    "keys:check": "tsx src/accounts/check-key.ts",
+    "registry:sample": "tsx src/phase0/registry-sample.ts",
+    "registry:schema": "tsx src/phase0/registry-schema.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@kya-desk/kya-core": "workspace:*",
+    "@scure/bip39": "1.6.0"
+  }
+}
