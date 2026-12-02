@@ -1,0 +1,121 @@
+import { yen } from './amount.js';
+
+/**
+ * Network, token, registry and policy settings. Every number the Desk enforces lives here.
+ * Amounts are in the token's smallest unit (KYAJPY has 2 decimals, so 100n = ¥1.00).
+ * Sources for the network values are recorded in docs/VERIFIED.md.
+ */
+
+export type NetworkName = 'testnet';
+
+export interface GrpcEndpoint {
+  host: string;
+  port: number;
+  tls: boolean;
+}
+
+export interface TierLimits {
+  /** Highest balance the Desk will ever load the wallet up to. */
+  balanceCap: bigint;
+  /** Highest total the Desk loads in one UTC day. `undefined`: no daily cap beyond the balance cap. */
+  dailyLoad?: bigint;
+  /** How long an approval lasts before the watcher freezes the wallet. */
+  maxValidityMs: number;
+}
+
+export interface KyaConfig {
+  network: NetworkName;
+  grpc: GrpcEndpoint;
+  walletProxyUrl: string;
+  explorer: {
+    ccdExplorer: string;
+    ccdScan: string;
+  };
+  token: {
+    id: string;
+    decimals: number;
+    /** The token's governance account: the issuer's treasury on testnet. Public. */
+    governanceAccount: string;
+  };
+  registry: {
+    contract: { index: bigint; subindex: bigint };
+    badgeApi: string;
+    mcpUrl: string;
+    appUrl: string;
+  };
+  /** Requests per second we allow ourselves against public endpoints. */
+  publicRateLimitPerSecond: number;
+  tiers: {
+    tier1: TierLimits;
+    /** Upper bounds; the owner's signed mandate sets the actual values (always at or below these). */
+    tier2: TierLimits & {
+      dailyLoad: bigint;
+      minimumAge: number;
+      allowedResidence: readonly string[];
+    };
+  };
+  selfServe: {
+    maxNewAgentsPerDay: number;
+    firstLoad: bigint;
+  };
+  watcher: {
+    intervalMs: number;
+  };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const TESTNET_DEFAULTS: KyaConfig = {
+  network: 'testnet',
+  grpc: { host: 'grpc.testnet.concordium.com', port: 20000, tls: true },
+  walletProxyUrl: 'https://wallet-proxy.testnet.concordium.com',
+  explorer: {
+    ccdExplorer: 'https://ccdexplorer.io/testnet',
+    ccdScan: 'https://testnet.ccdscan.io',
+  },
+  token: {
+    id: 'KYAJPY',
+    decimals: 2,
+    governanceAccount: '37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj',
+  },
+  registry: {
+    contract: { index: 12802n, subindex: 0n },
+    badgeApi: 'https://agent-registry-mcp.concordium.com/v1/check-badge',
+    mcpUrl: 'https://agent-registry-mcp.concordium.com/mcp',
+    appUrl: 'https://agent-registry.concordium.com',
+  },
+  publicRateLimitPerSecond: 2,
+  tiers: {
+    tier1: { balanceCap: yen(1_000), maxValidityMs: 7 * DAY_MS },
+    tier2: {
+      balanceCap: yen(50_000),
+      dailyLoad: yen(20_000),
+      maxValidityMs: 90 * DAY_MS,
+      minimumAge: 18,
+      // ISO 3166-1 alpha-2. Demo default; the issuer's compliance team owns this list.
+      allowedResidence: ['JP', 'SG', 'DE', 'FR', 'NL', 'CH', 'GB'],
+    },
+  },
+  selfServe: { maxNewAgentsPerDay: 20, firstLoad: yen(500) },
+  watcher: { intervalMs: 5_000 },
+};
+
+/** Reads overrides from the environment. Only public settings and paths are read here, never keys. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): KyaConfig {
+  const config: KyaConfig = structuredClone(TESTNET_DEFAULTS);
+  if (env.KYA_NETWORK !== undefined && env.KYA_NETWORK !== 'testnet') {
+    throw new Error(
+      `KYA_NETWORK=${env.KYA_NETWORK} is not supported: KYA Desk runs on testnet only.`,
+    );
+  }
+  if (env.KYA_GRPC_HOST) config.grpc.host = env.KYA_GRPC_HOST;
+  if (env.KYA_GRPC_PORT) {
+    const port = Number(env.KYA_GRPC_PORT);
+    if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+      throw new Error(`KYA_GRPC_PORT must be a TCP port, got ${env.KYA_GRPC_PORT}`);
+    }
+    config.grpc.port = port;
+  }
+  if (env.KYA_TOKEN_ID) config.token.id = env.KYA_TOKEN_ID;
+  return config;
+}
