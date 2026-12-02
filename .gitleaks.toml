@@ -1,0 +1,37 @@
+title = "kya-desk secret scan"
+
+# Start from the gitleaks default rules and add rules for Concordium key material,
+# which the defaults do not recognise (bare 32-byte and 64-byte hex values).
+[extend]
+useDefault = true
+
+[[rules]]
+id = "concordium-account-sign-key"
+description = "Concordium account signing key (Ed25519 private key as hex), e.g. from a wallet key export"
+regex = '''(?i)["']?sign_?key["']?\s*[:=]\s*["']?[0-9a-f]{64}'''
+keywords = ["signkey", "sign_key"]
+
+[[rules]]
+id = "concordium-wallet-seed"
+description = "Concordium wallet seed as hex (64 bytes)"
+regex = '''(?i)["']?(seed|seed_?hex|seed_?as_?hex)["']?\s*[:=]\s*["']?[0-9a-f]{128}'''
+keywords = ["seed"]
+
+[[rules]]
+id = "seed-phrase-field"
+description = "BIP39 seed phrase stored in a named field"
+regex = '''(?i)["']?(mnemonic|seed_?phrase)["']?\s*[:=]\s*["']([a-z]{3,8}\s+){11,23}[a-z]{3,8}["']'''
+keywords = ["mnemonic", "seedphrase", "seed_phrase"]
+
+[[rules]]
+id = "concordium-identity-secret"
+description = "Identity secrets (PRF key, IdCredSec, blinding randomness) as hex"
+regex = '''(?i)["']?(prf_?key|id_?cred_?sec|blinding_?randomness)["']?\s*[:=]\s*["']?[0-9a-f]{64}'''
+keywords = ["prfkey", "prf_key", "idcredsec", "id_cred_sec", "blindingrandomness", "blinding_randomness"]
+
+# Public keys look like secrets to the generic rule; they are not.
+[[allowlists]]
+description = "Public verification keys are not secrets"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''(?i)(verify_?key|public_?key|pub_?key)''']

@@ -1,0 +1,14 @@
+{
+  "name": "@kya-desk/desk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KYA Desk issuer API and watcher.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kya-desk/kya-core": "workspace:*"
+  }
+}

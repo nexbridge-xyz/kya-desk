@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Secrets never live in this repository.
+# Keys and seed phrases belong in ~/.kya-desk/keys/ (mode 600); .env only holds paths.
+.env
+.env.*
+!.env.example
+*.export
+*.seed.json
+*.identity.json
+.kya-desk/
+*.pem
+
+# Private planning notes stay outside the repository.
+BRIEF.md
+
+# OS and editor
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local snapshots that include third-party public data (other agents, other tokens).
+evidence/local/
