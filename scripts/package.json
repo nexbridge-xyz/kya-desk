@@ -13,7 +13,8 @@
     "accounts:list": "tsx src/accounts/list.ts",
     "keys:check": "tsx src/accounts/check-key.ts",
     "registry:sample": "tsx src/phase0/registry-sample.ts",
-    "registry:schema": "tsx src/phase0/registry-schema.ts"
+    "registry:schema": "tsx src/phase0/registry-schema.ts",
+    "tx:check": "tsx src/phase0/tx-check.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",

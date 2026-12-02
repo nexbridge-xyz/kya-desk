@@ -1,0 +1,41 @@
+{
+  "network": "testnet",
+  "checkedAt": "2026-12-02T15:52:42.646Z",
+  "sdk": "@concordium/web-sdk 12.1.0",
+  "dataBlobLimit": {
+    "bytes": 257,
+    "refused": true,
+    "error": "A data blob's size cannot exceed 256 bytes"
+  },
+  "registerData": {
+    "sender": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+    "data": "kya-desk: RegisterData check",
+    "txHash": "13fb612148f894a854b84be272dc98b434def58ca1741eefa73c39c2df2a22ba",
+    "explorer": "https://ccdexplorer.io/testnet/transaction/13fb612148f894a854b84be272dc98b434def58ca1741eefa73c39c2df2a22ba",
+    "blockHash": "c9331fcee44d4d6b149624872582d4be4e94eca46f9957d27060844f9a7fa1ff",
+    "transactionType": "registerData",
+    "senderCostCcd": "4.096708"
+  },
+  "sponsoredRegisterData": {
+    "sender": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+    "sponsor": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+    "data": "kya-desk: sponsored RegisterData check",
+    "txHash": "95f9248e195e48ad907e3275e979401bad107494ee384b66a143ddd2a3f7e540",
+    "explorer": "https://ccdexplorer.io/testnet/transaction/95f9248e195e48ad907e3275e979401bad107494ee384b66a143ddd2a3f7e540",
+    "blockHash": "24d535bb01f60ae72bd9ea76b1a35f65fdeb03cd58f755ed90e63e86c2ff04d4",
+    "transactionType": "registerData",
+    "senderCostCcd": "0.000000",
+    "sponsorPaid": {
+      "account": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+      "costCcd": "5.298186"
+    },
+    "senderBalanceCcd": {
+      "before": "20000.000000",
+      "after": "20000.000000"
+    },
+    "sponsorBalanceCcd": {
+      "before": "19995.903292",
+      "after": "19990.605106"
+    }
+  }
+}
