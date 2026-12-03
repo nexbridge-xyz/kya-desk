@@ -18,6 +18,7 @@ import {
   approvedLimits,
   challengeMessage,
   dailyCapCheck,
+  dayOf,
   decideTier,
   dedicatedWalletCheck,
   identityPolicy,
@@ -165,16 +166,26 @@ export class Desk {
     this.ttl = d.challengeTtlMs ?? 30 * 60_000;
   }
 
-  /** Distinct agents approved on a UTC day, from the evidence log (it outlives restarts). */
+  /** Distinct agents approved on a day (config.dayTimeZone), from the evidence log (it outlives restarts). */
   private agentsApprovedOn(day: string): number {
     const approved = new Set<string>();
     for (const e of this.d.evidence.entries()) {
       const outcome = (e.payload as { record?: { outcome?: string } } | undefined)?.record?.outcome;
-      if (e.kind === 'decision' && outcome === 'approved' && e.at.startsWith(day) && e.agentId) {
+      if (
+        e.kind === 'decision' &&
+        outcome === 'approved' &&
+        this.dayOf(e.at) === day &&
+        e.agentId
+      ) {
         approved.add(e.agentId);
       }
     }
     return approved.size;
+  }
+
+  /** The day a time falls on, in the issuer's time zone; daily limits count per such day. */
+  private dayOf(at: Date | string): string {
+    return dayOf(at, this.d.config.dayTimeZone);
   }
 
   private agentNumber(agentId: AgentId): string {
@@ -335,8 +346,14 @@ export class Desk {
     );
     checks.push(walletChallengeCheck('open', signature, wallet));
     checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet)));
-    const today = now.toISOString().slice(0, 10);
-    checks.push(dailyCapCheck(this.agentsApprovedOn(today), config.selfServe.maxNewAgentsPerDay));
+    const today = this.dayOf(now);
+    checks.push(
+      dailyCapCheck(
+        this.agentsApprovedOn(today),
+        config.selfServe.maxNewAgentsPerDay,
+        config.dayTimeZone,
+      ),
+    );
 
     // Tier 2 and 3: the owner's or business's proof, bound to this agent, wallet and challenge.
     const ownerAccount = agent?.ownerAccount ?? app.ownerAccount;
@@ -415,7 +432,7 @@ export class Desk {
       if (approved.firstLoad > 0n && !alreadyLoaded) {
         const listed = this.d.store.agent(agentId);
         const loadedToday = (listed?.loads ?? [])
-          .filter((l) => l.at.startsWith(today))
+          .filter((l) => this.dayOf(l.at) === today)
           .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n);
         const headroom = approved.balanceCap - (await this.d.rail.balanceOf(wallet));
         const dailyRoom =
@@ -540,13 +557,13 @@ export class Desk {
     const now = this.now();
     if (new Date(listed.limits.expiresAt) <= now)
       return { ok: false, reason: 'the listing has expired' };
-    const today = now.toISOString().slice(0, 10);
+    const today = this.dayOf(now);
     const plan = planLoad({
       requested: amount,
       balance: await this.d.rail.balanceOf(listed.agentWallet),
       balanceCap: parseAmount(listed.limits.balanceCap, decimals),
       loadedToday: listed.loads
-        .filter((l) => l.at.startsWith(today))
+        .filter((l) => this.dayOf(l.at) === today)
         .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n),
       ...(listed.limits.dailyLoad !== undefined
         ? { dailyLoad: parseAmount(listed.limits.dailyLoad, decimals) }
