@@ -19,6 +19,7 @@ interface Entry {
 export class FileCache {
   private entries: Record<string, Entry> = {};
   private dirty = 0;
+  private oldestHit: number | undefined;
 
   constructor(
     private readonly file: string,
@@ -36,12 +37,21 @@ export class FileCache {
     const e = this.entries[key];
     if (!e) return undefined;
     if (!e.forever && this.now() - e.at > this.ttlMs) return undefined;
+    if (!e.forever) this.oldestHit = Math.min(this.oldestHit ?? e.at, e.at);
     return { value: e.value as T };
   }
 
   set(key: string, value: unknown, forever = false): void {
     this.entries[key] = { at: this.now(), value, ...(forever ? { forever } : {}) };
     if (++this.dirty >= 50) this.save();
+  }
+
+  /**
+   * The oldest time any expiring entry that was used had been read. Entries kept for good
+   * (revocations, existing accounts) cannot change, so they do not count.
+   */
+  oldestHitAt(): number | undefined {
+    return this.oldestHit;
   }
 
   /** Writes atomically, so an interrupted run leaves the last good cache. */

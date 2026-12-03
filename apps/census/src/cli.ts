@@ -11,12 +11,13 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { AccountAddress, tokenAddressToBase58 } from '@concordium/web-sdk';
+import { AccountAddress } from '@concordium/web-sdk';
 import {
   BadgeService,
   REPO_ROOT,
   RegistryReader,
   TESTNET_AGENTS,
+  badgeOf,
   createGrpcClient,
   createRateLimiter,
   loadConfig,
@@ -74,6 +75,17 @@ async function main(): Promise<void> {
     limiter: badgeLimit,
     cacheMs: 0,
   });
+  // The second ask after card_fetched fails: 3 s later, and 45 s for the answer instead of 15 s.
+  const RETRY_PAUSE_MS = 3_000;
+  const RETRY_TIMEOUT_MS = 45_000;
+  const patientBadges = new BadgeService({
+    serviceUrl: config.registry.serviceUrl,
+    network: 'testnet',
+    limiter: badgeLimit,
+    cacheMs: 0,
+    fetchImpl: (url, init) =>
+      fetch(url, { ...init, signal: AbortSignal.timeout(RETRY_TIMEOUT_MS) }),
+  });
   const cache = new FileCache(
     path.join(REPO_ROOT, 'evidence/local/census-cache.json'),
     TTL_HOURS * 3_600_000,
@@ -91,7 +103,8 @@ async function main(): Promise<void> {
           return reader.agentOf(RegistryReader.tokenIdFromNumber(n));
         }),
       ),
-    (a: RegistryAgent | undefined) => (a?.status === 'revoked' ? 'forever' : 'ttl'),
+    // A missing token number is never cached, so new registrations are always found.
+    (a: RegistryAgent | undefined) => (!a ? 'no' : a.status === 'revoked' ? 'forever' : 'ttl'),
   );
 
   const sources: CensusSources = {
@@ -120,16 +133,34 @@ async function main(): Promise<void> {
       'badge',
       (agent: RegistryAgent) => agent.agentId,
       async (agent: RegistryAgent): Promise<BadgeCheck | undefined> => {
-        const badge = tokenAddressToBase58({ contract: reader.contract, id: agent.agentId });
         try {
           return await retry(`badge ${agent.agentId}`, () => {
             requests++;
-            return badges.check(badge, agent.agentId, { fresh: true });
+            return badges.check(badgeOf(reader.contract, agent.agentId), agent.agentId, {
+              fresh: true,
+            });
           });
         } catch (err) {
           console.warn(
             `badge ${agent.agentId}: no answer (${err instanceof Error ? err.message : String(err)})`,
           );
+          return undefined;
+        }
+      },
+      (b: BadgeCheck | undefined) => (b ? 'ttl' : 'no'),
+    ),
+    badgeRetry: cached(
+      cache,
+      'badge-retry',
+      (agent: RegistryAgent) => agent.agentId,
+      async (agent: RegistryAgent): Promise<BadgeCheck | undefined> => {
+        await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS));
+        try {
+          requests++;
+          return await patientBadges.check(badgeOf(reader.contract, agent.agentId), agent.agentId, {
+            fresh: true,
+          });
+        } catch {
           return undefined;
         }
       },
@@ -164,13 +195,9 @@ async function main(): Promise<void> {
   const summary = summarize(results);
   const ours = Object.entries(TESTNET_AGENTS).map(([role, a]) => {
     const r = results.find((x) => x.agentId === a.agentId);
-    return {
-      role,
-      tokenNumber: String(a.number),
-      passed: r?.passed ?? false,
-      ...(r?.failedAt ? { failedAt: r.failedAt } : {}),
-    };
+    return { role, ...(r ?? { tokenNumber: String(a.number), passed: false, note: 'not found' }) };
   });
+  const oldest = cache.oldestHitAt();
   const meta = {
     kind: 'census',
     network: config.chainId,
@@ -178,56 +205,60 @@ async function main(): Promise<void> {
     badgeService: `${config.registry.serviceUrl}/v1/check-badge/<badge>?network=testnet`,
     startedAt: started.toISOString(),
     finishedAt: finished.toISOString(),
+    /** Results reused from the cache were read from the chain or the badge service at this time or later. */
+    oldestDataReadAt: oldest ? new Date(oldest).toISOString() : started.toISOString(),
     newestTokenNumber: newest.toString(),
     question: 'How many agents in the testnet Agent Registry would pass Tier 1 today?',
     checks: {
-      'registry.active': 'Active in the CIS-8004 registry (not revoked).',
-      'wallet.registered': 'The registry names an agentWallet for the agent.',
-      'wallet.account': 'That wallet is an account on chain (getAccountInfo).',
-      'badge.valid': 'The hosted badge service returns badge_valid: true.',
+      'registry.found':
+        'kya-core registryChecks(), as the Desk: the token id is in the CIS-8004 registry.',
+      'registry.active': 'kya-core registryChecks(), as the Desk: Active, not revoked.',
+      'wallet.registered':
+        "kya-core walletRegisteredCheck(), as the Desk: the registry's agentWallet, or the owner account when none is set.",
+      'wallet.account':
+        'Census only: the wallet is an account on chain (getAccountInfo). It stands in for wallet.challenge, which needs the agent to sign and can only pass for an account.',
+      'badge.valid':
+        "kya-core badgeValidCheck(), as the Desk, on the badge service's answer for badgeOf(registry, token id).",
     },
     order: CENSUS_CHECKS,
     notChecked:
-      'The last Tier 1 check, the agent wallet signing a one-time Desk challenge, needs the agent itself. An agent counted as passing still has to sign when it applies.',
-    method:
-      'Checks run in order and stop at the first failure, so later counts cover only agents that passed the earlier checks. Requests: at most 2 a second per public endpoint. Revoked agents and existing accounts are cached for good; other results for ' +
-      `${TTL_HOURS} hours.`,
+      'wallet.challenge (the agent must sign a one-time Desk challenge when it applies), wallet.notDenied (no agent here is on the KYAJPY deny list) and selfServe.dailyCap (a Desk quota, not a property of the agent).',
+    method: [
+      'Checks run in the order above and stop at the first failure, so later counts cover only agents that passed the earlier checks.',
+      'Card fetch failures: when the badge answer has card_fetched false, the badge is asked again once, 3 s later, with a 45 s timeout instead of 15 s. The second answer counts. If the card still cannot be fetched, the badge does not verify and the agent counts under badge.valid, as the Desk would refuse it. summary.cardFetch gives the numbers.',
+      'No answer from the badge service after three tries counts as not valid, as in the Desk (summary.badgeUnreachable).',
+      `Requests: at most 2 a second per public endpoint (gRPC node, badge service). Cache: revoked agents and existing accounts for good, other results for ${TTL_HOURS} hours.`,
+    ],
     requestsThisRun: requests,
-    includesOurAgents: ours,
   };
 
   mkdirSync(path.join(REPO_ROOT, 'evidence/local'), { recursive: true });
+  // Committed: totals, method and our own agents. Rows for other teams' agents stay local.
   const out = path.join(REPO_ROOT, `evidence/census-${date}.json`);
+  const local = path.join(REPO_ROOT, `evidence/local/census-${date}.full.json`);
   writeFileSync(
     out,
     JSON.stringify(
       {
         ...meta,
         summary,
-        passing: results.filter((r) => r.passed).map((r) => r.tokenNumber),
-        agents: results.map((r) => ({
-          n: r.tokenNumber,
-          status: r.status,
-          wallet: r.wallet,
-          passed: r.passed,
-          ...(r.failedAt ? { failedAt: r.failedAt } : {}),
-          ...(r.badgeChecksFailed?.length ? { badgeChecksFailed: r.badgeChecksFailed } : {}),
-        })),
+        ourAgents: ours,
+        otherAgents: `Per-agent rows for the other ${results.length - ours.length} agents are kept out of the repository (evidence/local/census-${date}.full.json): they belong to other teams.`,
       },
       null,
       2,
     ) + '\n',
   );
-  writeFileSync(
-    path.join(REPO_ROOT, `evidence/local/census-${date}.full.json`),
-    JSON.stringify({ ...meta, summary, agents: results }, null, 2) + '\n',
-  );
+  writeFileSync(local, JSON.stringify({ ...meta, summary, agents: results }, null, 2) + '\n');
 
   console.log(
     `\n${summary.passTier1} of ${summary.registered} registered agents would pass Tier 1 today (without the wallet challenge).`,
   );
   console.log(`  active ${summary.active}, revoked ${summary.revoked}`);
   console.log(`  stopped at: ${JSON.stringify(summary.stoppedAt)}`);
+  console.log(
+    `  dedicated wallet among those that pass: ${summary.passWithDedicatedWallet}; card fetch retried ${summary.cardFetch.retried}, recovered ${summary.cardFetch.recovered}`,
+  );
   console.log(
     `  ${requests} requests in ${Math.round((finished.getTime() - started.getTime()) / 1000)} s`,
   );

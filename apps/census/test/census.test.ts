@@ -28,7 +28,9 @@ const badge = (valid: boolean, checks: Record<string, boolean> = {}): BadgeCheck
   source: 'https://badge.invalid',
 });
 
-function sources(opts: { account?: boolean; badge?: BadgeCheck | undefined } = {}) {
+function sources(
+  opts: { account?: boolean; badge?: BadgeCheck | undefined; retry?: BadgeCheck | undefined } = {},
+) {
   const calls: string[] = [];
   const s: CensusSources = {
     agentOf: () => Promise.reject(new Error('not used')),
@@ -40,6 +42,10 @@ function sources(opts: { account?: boolean; badge?: BadgeCheck | undefined } = {
       calls.push('badge');
       return Promise.resolve('badge' in opts ? opts.badge : badge(true));
     },
+    badgeRetry: () => {
+      calls.push('badgeRetry');
+      return Promise.resolve('retry' in opts ? opts.retry : badge(true));
+    },
   };
   return { s, calls };
 }
@@ -50,17 +56,28 @@ describe('judgeAgent', () => {
     const r = await judgeAgent(1n, agent(), s);
     expect(r).toMatchObject({
       passed: true,
-      wallet: 'separate',
+      wallet: 'dedicated',
       walletIsAccount: true,
       badgeValid: true,
     });
     expect(r.checks.map((c) => c.id)).toEqual([
+      'registry.found',
       'registry.active',
       'wallet.registered',
       'wallet.account',
       'badge.valid',
     ]);
     expect(calls).toEqual([`account:${WALLET}`, 'badge']);
+  });
+
+  it('uses the Desk check wording from kya-core', async () => {
+    const r = await judgeAgent(1n, agent(), sources().s);
+    expect(r.checks.find((c) => c.id === 'registry.active')?.detail).toBe(
+      'The agent is active in the registry.',
+    );
+    expect(r.checks.find((c) => c.id === 'wallet.registered')?.detail).toBe(
+      `The registered agent wallet is ${WALLET}.`,
+    );
   });
 
   it('stops at a revoked agent without asking the node or the badge service', async () => {
@@ -74,13 +91,14 @@ describe('judgeAgent', () => {
     expect(calls).toEqual([]);
   });
 
-  it('fails an agent with no agentWallet, and one whose wallet is not an account', async () => {
-    const none = sources();
-    expect(await judgeAgent(3n, agent({ agentWallet: undefined }), none.s)).toMatchObject({
-      failedAt: 'wallet.registered',
-      wallet: 'none',
-    });
-    expect(none.calls).toEqual([]);
+  it('with no agentWallet, checks the owner account as the Desk does', async () => {
+    const { s, calls } = sources();
+    const r = await judgeAgent(3n, agent({ agentWallet: undefined }), s);
+    expect(r).toMatchObject({ passed: true, wallet: 'none' });
+    expect(calls).toEqual([`account:${OWNER}`, 'badge']);
+  });
+
+  it('fails a wallet that is not an account', async () => {
     const missing = sources({ account: false });
     expect(await judgeAgent(4n, agent(), missing.s)).toMatchObject({
       failedAt: 'wallet.account',
@@ -91,17 +109,48 @@ describe('judgeAgent', () => {
 
   it('records which badge checks failed, by name, and treats no answer as a failure', async () => {
     const invalid = sources({
-      badge: badge(false, { status_active: true, card_has_badge: false, hash_matches: false }),
+      badge: badge(false, {
+        status_active: true,
+        badge_present: false,
+        hash_matches_on_chain: false,
+      }),
     });
     const r = await judgeAgent(5n, agent({ agentWallet: OWNER }), invalid.s);
     expect(r).toMatchObject({
       failedAt: 'badge.valid',
       wallet: 'owner',
       badgeValid: false,
-      badgeChecksFailed: ['card_has_badge', 'hash_matches'],
+      badgeChecksFailed: ['badge_present', 'hash_matches_on_chain'],
     });
+    expect(invalid.calls).not.toContain('badgeRetry');
     const down = sources({ badge: undefined });
-    expect(await judgeAgent(6n, agent(), down.s)).toMatchObject({ failedAt: 'badge.valid' });
+    expect(await judgeAgent(6n, agent(), down.s)).toMatchObject({
+      failedAt: 'badge.valid',
+      badgeUnreachable: true,
+    });
+  });
+
+  it('asks once more when the card was not fetched; the second answer counts', async () => {
+    const notFetched = badge(false, { card_fetched: false });
+    const recovered = sources({ badge: notFetched, retry: badge(true) });
+    expect(await judgeAgent(7n, agent(), recovered.s)).toMatchObject({
+      passed: true,
+      cardFetchRetried: true,
+    });
+    expect(recovered.calls).toEqual([`account:${WALLET}`, 'badge', 'badgeRetry']);
+
+    const still = sources({ badge: notFetched, retry: notFetched });
+    expect(await judgeAgent(8n, agent(), still.s)).toMatchObject({
+      failedAt: 'badge.valid',
+      cardFetchRetried: true,
+      badgeChecksFailed: ['card_fetched'],
+    });
+
+    const silent = sources({ badge: notFetched, retry: undefined });
+    expect(await judgeAgent(9n, agent(), silent.s)).toMatchObject({
+      failedAt: 'badge.valid',
+      badgeChecksFailed: ['card_fetched'],
+    });
   });
 });
 
@@ -132,8 +181,9 @@ describe('findNewest', () => {
 });
 
 describe('summarize', () => {
-  it('counts the funnel and the first failure of each agent', async () => {
+  it('counts the funnel, dedicated wallets among passes, and card fetch retries', async () => {
     const { s } = sources();
+    const notFetched = badge(false, { card_fetched: false });
     const results = [
       await judgeAgent(1n, agent(), s),
       await judgeAgent(2n, agent({ status: 'revoked' }), s),
@@ -141,26 +191,32 @@ describe('summarize', () => {
       await judgeAgent(
         4n,
         agent({ agentWallet: OWNER }),
-        sources({ badge: badge(false, { card_has_badge: false }) }).s,
+        sources({ badge: badge(false, { badge_present: false }) }).s,
       ),
+      await judgeAgent(5n, agent(), sources({ badge: notFetched, retry: badge(true) }).s),
+      await judgeAgent(6n, agent(), sources({ badge: notFetched, retry: notFetched }).s),
     ];
     expect(summarize(results)).toEqual({
-      registered: 4,
-      active: 3,
+      registered: 6,
+      active: 5,
       revoked: 1,
-      withWallet: 2,
+      walletNone: 1,
       walletIsOwner: 1,
-      walletSeparate: 1,
-      walletIsAccount: 2,
-      badgeValid: 1,
-      passTier1: 1,
+      walletDedicated: 3,
+      walletIsAccount: 5,
+      badgeValid: 3,
+      passTier1: 3,
+      passWithDedicatedWallet: 2,
       stoppedAt: {
+        'registry.found': 0,
         'registry.active': 1,
-        'wallet.registered': 1,
+        'wallet.registered': 0,
         'wallet.account': 0,
-        'badge.valid': 1,
+        'badge.valid': 2,
       },
-      badgeFailureReasons: { card_has_badge: 1 },
+      cardFetch: { retried: 2, recovered: 1, stillFailing: 1 },
+      badgeUnreachable: 0,
+      badgeFailureReasons: { badge_present: 1, card_fetched: 1 },
     });
   });
 });
