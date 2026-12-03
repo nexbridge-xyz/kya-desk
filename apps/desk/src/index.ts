@@ -98,6 +98,7 @@ async function main(): Promise<void> {
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
+  // Phase 3 passes onRegistryInactive: the freeze.
   const watcher = new Watcher({
     account: deskOps.address.address,
     balanceOf: async (account) =>
@@ -118,18 +119,29 @@ async function main(): Promise<void> {
             // Tier 3 sellers are receive-only (cap 0): being paid is their purpose.
             checkCap: a.tier !== 3,
           })),
-      balanceOf: (wallet) => rail.balanceOf(wallet),
+      balanceOf: (wallet) =>
+        rail.kind === 'fake'
+          ? rail.balanceOf(wallet)
+          : limiter.schedule(() => rail.balanceOf(wallet)),
       format: (v) => formatYen(v, config.token.decimals),
-      isAllowed: (wallet) => rail.isAllowed(wallet),
-      isDenied: (wallet) => rail.isDenied(wallet),
-      registry: (agentId) => reader.agentOf(agentId),
+      // Chain reads go through the Desk's limiter (2 requests a second); FakeRail's are local.
+      isAllowed: (wallet) =>
+        rail.kind === 'fake'
+          ? rail.isAllowed(wallet)
+          : limiter.schedule(() => rail.isAllowed(wallet)),
+      isDenied: (wallet) =>
+        rail.kind === 'fake'
+          ? rail.isDenied(wallet)
+          : limiter.schedule(() => rail.isDenied(wallet)),
+      registry: (agentId) => limiter.schedule(() => reader.agentOf(agentId)),
       badgeValid: async (agentId) =>
         (await badges.check(badgeOf(registryContract, agentId), agentId, { fresh: true }))
           .badgeValid,
       card: (uri, hash) => readAgentCard(uri, hash, limiter),
     },
   });
-  watcher.start(60_000);
+  // Registry status and the two lists every 5 s; badge, card, balances and desk-ops every minute.
+  watcher.start();
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),

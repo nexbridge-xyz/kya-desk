@@ -65,3 +65,13 @@ describe('drill record', () => {
     );
   });
 });
+
+describe('drill-record module', () => {
+  it('has no Node imports, so desk-web can import it', () => {
+    const src = readFileSync(new URL('../src/drill-record.ts', import.meta.url), 'utf8');
+    const imports = src.split('\n').filter((l) => l.startsWith('import'));
+    expect(imports).toEqual([
+      "import type { AgentId, Address, IsoTime, TxRef } from './types.js';",
+    ]);
+  });
+});

@@ -2,12 +2,12 @@
  * The census: how many agents in the testnet Agent Registry (CIS-8004) would pass Tier 1 today,
  * judged only on what can be checked without the agent.
  *
- * Every check the Desk also runs comes from the same kya-core function the Desk calls, so "would
- * pass" means what the Desk does:
+ * The checks the Desk also runs come from agentTier1Checks() in kya-core, the function
+ * Desk.complete() calls, so "would pass" means what the Desk does:
  *
  *   1. registry.found, registry.active  registryChecks()          (as Desk.apply and Desk.complete)
- *   2. wallet.registered                walletRegisteredCheck()   the registry's agentWallet, or
- *                                       the owner account when none is set, as the Desk uses it
+ *   2. wallet.registered                walletRegisteredCheck()   the registry must name an
+ *                                       agentWallet (CIS-8004); no owner-account stand-in
  *   3. wallet.account                   census only: the wallet is an account on chain. It stands
  *                                       in for wallet.challenge, which needs the agent to sign and
  *                                       can only pass for an account.
@@ -19,15 +19,10 @@
  * The checks run in this order and stop at the first failure, to keep requests to the public
  * endpoints few.
  *
- * A badge answer whose card_fetched check is false is asked again once, later and with a longer
- * timeout, because the card's host may only have been slow. The second answer counts.
+ * A badge answer whose card_fetched check is false is asked again once, 3 s later with a 45 s
+ * timeout (CARD_FETCH_RETRY, inside agentTier1Checks, as in the Desk). The second answer counts.
  */
-import {
-  badgeValidCheck,
-  registeredWallet,
-  registryChecks,
-  walletRegisteredCheck,
-} from '@kya-desk/kya-core';
+import { agentTier1Checks, failedBadgeChecks } from '@kya-desk/kya-core';
 import type { BadgeCheck, CheckResult, RegistryAgent } from '@kya-desk/kya-core';
 
 export type CensusCheckId =
@@ -49,10 +44,13 @@ export interface CensusSources {
   agentOf(n: bigint): Promise<RegistryAgent | undefined>;
   /** Whether this address is an account on chain. */
   accountExists(address: string): Promise<boolean>;
-  /** The badge service's verdict for this agent. Undefined when the service could not answer. */
-  badge(agent: RegistryAgent): Promise<BadgeCheck | undefined>;
-  /** The same, asked again later with a longer timeout. Used once, after card_fetched fails. */
-  badgeRetry(agent: RegistryAgent): Promise<BadgeCheck | undefined>;
+  /**
+   * Asks the badge service about this agent; throws when it does not answer. agentTier1Checks
+   * calls it again with a longer timeout when the card was not fetched.
+   */
+  checkBadge(agent: RegistryAgent, opts: { timeoutMs?: number }): Promise<BadgeCheck>;
+  /** For tests; defaults to a real pause. */
+  sleep?(ms: number): Promise<void>;
 }
 
 export interface AgentResult {
@@ -60,7 +58,7 @@ export interface AgentResult {
   agentId: string;
   status: RegistryAgent['status'];
   /**
-   * none: the registry names no agentWallet (the Desk then uses the owner account);
+   * none: the registry names no agentWallet (fails wallet.registered);
    * owner: the agentWallet is the owner's own account; dedicated: a separate account.
    */
   wallet: 'none' | 'owner' | 'dedicated';
@@ -83,18 +81,6 @@ function walletKind(agent: RegistryAgent): AgentResult['wallet'] {
   return agent.agentWallet === agent.ownerAccount ? 'owner' : 'dedicated';
 }
 
-function failedBadgeChecks(badge: BadgeCheck | undefined): string[] | undefined {
-  const checks = (badge?.details as { checks?: Record<string, unknown> } | undefined)?.checks;
-  if (!checks || typeof checks !== 'object') return undefined;
-  return Object.entries(checks)
-    .filter(([, v]) => v === false)
-    .map(([k]) => k)
-    .sort();
-}
-
-const cardNotFetched = (badge: BadgeCheck | undefined): boolean =>
-  failedBadgeChecks(badge)?.includes('card_fetched') ?? false;
-
 /** Runs the checks on one agent, stopping at the first failure. */
 export async function judgeAgent(
   n: bigint,
@@ -116,42 +102,46 @@ export async function judgeAgent(
     checks,
   });
 
-  for (const c of registryChecks(agent.agentId, agent)) {
-    checks.push(c as CensusCheck);
-    if (!c.passed) return fail(c.id as CensusCheckId);
+  let walletIsAccount: boolean | undefined;
+  const r = await agentTier1Checks(
+    agent.agentId,
+    agent,
+    {
+      checkBadge: (_id, opts) => sources.checkBadge(agent, opts),
+      ...(sources.sleep ? { sleep: (ms: number) => sources.sleep!(ms) } : {}),
+    },
+    {
+      stopAtFirstFailure: true,
+      // Census only: the wallet must be an account on chain to sign the Desk's challenge.
+      beforeBadge: async (wallet) => {
+        walletIsAccount = await sources.accountExists(wallet);
+        return walletIsAccount;
+      },
+    },
+  );
+  checks.push(...(r.checks as CensusCheck[]));
+  if (r.failedAt && r.failedAt !== 'badge.valid') return fail(r.failedAt as CensusCheckId);
+
+  // wallet.account goes after wallet.registered, in the order it ran.
+  if (walletIsAccount !== undefined) {
+    checks.splice(checks.findIndex((c) => c.id === 'wallet.registered') + 1, 0, {
+      id: 'wallet.account',
+      passed: walletIsAccount,
+      detail: walletIsAccount
+        ? 'The agent wallet is an account on chain, so it could sign the Desk challenge.'
+        : 'The agent wallet is not an account on chain, so it cannot sign the Desk challenge.',
+    });
   }
+  if (r.stoppedBeforeBadge) return fail('wallet.account', { walletIsAccount: false });
 
-  const walletCheck = walletRegisteredCheck(agent);
-  checks.push(walletCheck as CensusCheck);
-  if (!walletCheck.passed) return fail('wallet.registered');
-  const wallet = registeredWallet(agent);
-
-  const isAccount = await sources.accountExists(wallet);
-  checks.push({
-    id: 'wallet.account',
-    passed: isAccount,
-    detail: isAccount
-      ? 'The agent wallet is an account on chain, so it could sign the Desk challenge.'
-      : 'The agent wallet is not an account on chain, so it cannot sign the Desk challenge.',
-  });
-  if (!isAccount) return fail('wallet.account', { walletIsAccount: false });
-
-  let badge = await sources.badge(agent);
-  let cardFetchRetried = false;
-  if (cardNotFetched(badge)) {
-    cardFetchRetried = true;
-    badge = (await sources.badgeRetry(agent)) ?? badge;
-  }
-  const badgeCheck = badgeValidCheck(badge);
-  checks.push(badgeCheck as CensusCheck);
-  const badgeChecksFailed = failedBadgeChecks(badge);
+  const badgeChecksFailed = failedBadgeChecks(r.badge);
   const extra: Partial<AgentResult> = {
     walletIsAccount: true,
-    ...(badge ? { badgeValid: badge.badgeValid } : { badgeUnreachable: true }),
+    ...(r.badge ? { badgeValid: r.badge.badgeValid } : { badgeUnreachable: true }),
     ...(badgeChecksFailed?.length ? { badgeChecksFailed } : {}),
-    ...(cardFetchRetried ? { cardFetchRetried } : {}),
+    ...(r.cardFetchRetried ? { cardFetchRetried: true } : {}),
   };
-  if (!badgeCheck.passed) return fail('badge.valid', extra);
+  if (r.failedAt === 'badge.valid') return fail('badge.valid', extra);
   return { ...base, ...extra, passed: true, checks };
 }
 

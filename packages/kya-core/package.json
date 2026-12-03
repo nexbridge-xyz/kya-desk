@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./drill": "./src/drill-record.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

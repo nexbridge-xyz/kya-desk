@@ -175,7 +175,12 @@ describe('tier decisions', () => {
     const active = registryChecks('8f06000000000000', agent)[1];
     expect(active?.passed).toBe(false);
     expect(active?.detail).toMatch(/revoked/);
-    expect(walletRegisteredCheck(agent).detail).toContain(SELLER); // no agentWallet: the owner
+    // No agentWallet: fails, with no owner-account stand-in; the agent is named by its number.
+    expect(walletRegisteredCheck(agent)).toMatchObject({ passed: false });
+    expect(walletRegisteredCheck(agent).detail).toMatch(
+      /^Agent #1679 has no registered agent wallet/,
+    );
+    expect(registryChecks('8f06000000000000', agent)[0]?.detail).toMatch(/^Agent #1679 is in/);
     expect(walletRegisteredCheck({ ...agent, agentWallet: AGENT }, OUTSIDER).passed).toBe(false);
     expect(badgeValidCheck(undefined).passed).toBe(false);
     expect(dailyCapCheck(20, 20).passed).toBe(false);

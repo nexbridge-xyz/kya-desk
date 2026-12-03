@@ -38,13 +38,22 @@ function sources(
       calls.push(`account:${a}`);
       return Promise.resolve(opts.account ?? true);
     },
-    badge: () => {
-      calls.push('badge');
-      return Promise.resolve('badge' in opts ? opts.badge : badge(true));
+    // The first ask has no timeout of its own; the retry asks with CARD_FETCH_RETRY's 45 s.
+    checkBadge: (_agent, o) => {
+      const retry = o.timeoutMs !== undefined;
+      calls.push(retry ? `badgeRetry:${o.timeoutMs}` : 'badge');
+      const answer = retry
+        ? 'retry' in opts
+          ? opts.retry
+          : badge(true)
+        : 'badge' in opts
+          ? opts.badge
+          : badge(true);
+      return answer ? Promise.resolve(answer) : Promise.reject(new Error('no answer'));
     },
-    badgeRetry: () => {
-      calls.push('badgeRetry');
-      return Promise.resolve('retry' in opts ? opts.retry : badge(true));
+    sleep: (ms) => {
+      calls.push(`sleep:${ms}`);
+      return Promise.resolve();
     },
   };
   return { s, calls };
@@ -91,11 +100,11 @@ describe('judgeAgent', () => {
     expect(calls).toEqual([]);
   });
 
-  it('with no agentWallet, checks the owner account as the Desk does', async () => {
+  it('fails an agent with no agentWallet at wallet.registered, as the Desk does', async () => {
     const { s, calls } = sources();
     const r = await judgeAgent(3n, agent({ agentWallet: undefined }), s);
-    expect(r).toMatchObject({ passed: true, wallet: 'none' });
-    expect(calls).toEqual([`account:${OWNER}`, 'badge']);
+    expect(r).toMatchObject({ passed: false, wallet: 'none', failedAt: 'wallet.registered' });
+    expect(calls).toEqual([]);
   });
 
   it('fails a wallet that is not an account', async () => {
@@ -122,7 +131,7 @@ describe('judgeAgent', () => {
       badgeValid: false,
       badgeChecksFailed: ['badge_present', 'hash_matches_on_chain'],
     });
-    expect(invalid.calls).not.toContain('badgeRetry');
+    expect(invalid.calls).not.toContain('badgeRetry:45000');
     const down = sources({ badge: undefined });
     expect(await judgeAgent(6n, agent(), down.s)).toMatchObject({
       failedAt: 'badge.valid',
@@ -137,7 +146,12 @@ describe('judgeAgent', () => {
       passed: true,
       cardFetchRetried: true,
     });
-    expect(recovered.calls).toEqual([`account:${WALLET}`, 'badge', 'badgeRetry']);
+    expect(recovered.calls).toEqual([
+      `account:${WALLET}`,
+      'badge',
+      'sleep:3000',
+      'badgeRetry:45000',
+    ]);
 
     const still = sources({ badge: notFetched, retry: notFetched });
     expect(await judgeAgent(8n, agent(), still.s)).toMatchObject({
@@ -203,14 +217,14 @@ describe('summarize', () => {
       walletNone: 1,
       walletIsOwner: 1,
       walletDedicated: 3,
-      walletIsAccount: 5,
-      badgeValid: 3,
-      passTier1: 3,
+      walletIsAccount: 4,
+      badgeValid: 2,
+      passTier1: 2,
       passWithDedicatedWallet: 2,
       stoppedAt: {
         'registry.found': 0,
         'registry.active': 1,
-        'wallet.registered': 0,
+        'wallet.registered': 1,
         'wallet.account': 0,
         'badge.valid': 2,
       },

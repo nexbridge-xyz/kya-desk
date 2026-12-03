@@ -14,8 +14,8 @@
 import type { VerificationRequestV1 } from '@concordium/web-sdk';
 import {
   RegistryReader,
+  agentTier1Checks,
   approvedLimits,
-  badgeValidCheck,
   challengeMessage,
   dailyCapCheck,
   decideTier,
@@ -79,7 +79,11 @@ export interface DeskDeps {
   links: ExplorerLinks;
   registry: { agentOf(agentId: AgentId): Promise<RegistryAgent | undefined> };
   badges: {
-    check(badge: string, agentId: AgentId, opts?: { fresh?: boolean }): Promise<BadgeCheck>;
+    check(
+      badge: string,
+      agentId: AgentId,
+      opts?: { fresh?: boolean; timeoutMs?: number },
+    ): Promise<BadgeCheck>;
     checkUrl(badge: string): string;
   };
   badgeOf: (agentId: AgentId) => string;
@@ -90,6 +94,8 @@ export interface DeskDeps {
   evidence: EvidenceLog;
   store: DeskStore;
   now?: () => Date;
+  /** For tests: the pause before the badge is asked again. */
+  sleep?: (ms: number) => Promise<void>;
   /** How long a challenge stays open. Default 30 minutes (the owner may need to open a wallet). */
   challengeTtlMs?: number;
 }
@@ -205,6 +211,9 @@ export class Desk {
 
     const now = this.now();
     const agentWallet = registeredWallet(agent);
+    if (!agentWallet) {
+      return { ok: false, status: 409, error: walletCheck.detail, checks: [walletCheck] };
+    }
     const applicationId = `app-${randomNonce(8)}`;
     const challenge = {
       agentId,
@@ -304,19 +313,21 @@ export class Desk {
     const agentId = app.agentId;
     const checks: CheckResult[] = [];
 
-    // Tier 1: registry, wallet, badge, challenge signature, deny list, self-serve cap.
+    // Tier 1: registry, wallet and badge (the same function the census runs), then the
+    // challenge signature, the deny list and the self-serve cap.
     const agent = await this.d.registry.agentOf(agentId);
-    checks.push(...registryChecks(agentId, agent));
-    checks.push(walletRegisteredCheck(agent, app.agentWallet));
-    const wallet = agent ? registeredWallet(agent) : app.agentWallet;
-    const badge = this.d.badgeOf(agentId);
-    let badgeResult: BadgeCheck | undefined;
-    try {
-      badgeResult = await this.d.badges.check(badge, agentId, { fresh: true });
-    } catch {
-      badgeResult = undefined;
-    }
-    checks.push(badgeValidCheck(badgeResult, this.d.badges.checkUrl(badge)));
+    const tier1 = await agentTier1Checks(
+      agentId,
+      agent,
+      {
+        checkBadge: (id, o) => this.d.badges.check(this.d.badgeOf(id), id, { fresh: true, ...o }),
+        badgeUrl: (id) => this.d.badges.checkUrl(this.d.badgeOf(id)),
+        ...(this.d.sleep ? { sleep: this.d.sleep } : {}),
+      },
+      { claimedWallet: app.agentWallet },
+    );
+    checks.push(...tier1.checks);
+    const wallet = tier1.wallet ?? app.agentWallet;
     const signature = await this.d.verifyMessage(
       wallet,
       challengeMessage(app.challenge),

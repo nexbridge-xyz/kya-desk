@@ -7,11 +7,13 @@
  *   GET  /evidence[?agentId=]                                             -> evidence entries and chain check
  *   GET  /health
  */
+import path from 'node:path';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
-import { RegistryReader, toDecimalString } from '@kya-desk/kya-core';
+import { REPO_ROOT, RegistryReader, toDecimalString } from '@kya-desk/kya-core';
 import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
+import { latestCensus, latestDrill } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
@@ -27,6 +29,8 @@ export interface ServerDeps {
   sponsorBudget?: () => SponsorBudget | undefined;
   /** The watcher's view of one agent at its last check, if a watcher runs. */
   agentView?: (agentId: string) => AgentWatch | undefined;
+  /** The evidence directory for /kya/drill and /kya/census (default REPO_ROOT/evidence). */
+  evidenceDir?: string;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -146,6 +150,11 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     };
   };
   app.get<{ Querystring: { agentId?: string } }>('/kya/evidence', evidence);
+
+  // The latest drill record (written step by step while a drill runs) and census summary.
+  const evidenceDir = deps.evidenceDir ?? path.join(REPO_ROOT, 'evidence');
+  app.get('/kya/drill', () => ({ ok: true, record: latestDrill(evidenceDir) }));
+  app.get('/kya/census', () => ({ ok: true, census: latestCensus(evidenceDir) }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
   return app;

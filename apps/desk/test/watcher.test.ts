@@ -63,6 +63,8 @@ describe('watcher: sponsor budget', () => {
     expect(w.agentView('a')).toEqual({
       agentId: 'a',
       checkedAt: '2026-12-04T00:00:00.000Z',
+      statusCheckedAt: '2026-12-04T00:00:00.000Z',
+      detailsCheckedAt: '2026-12-04T00:00:00.000Z',
       allowListed: true,
       denyListed: false,
       registryStatus: 'active',
@@ -101,5 +103,66 @@ describe('watcher: sponsor budget', () => {
     });
     expect(await w.tick()).toBeUndefined();
     expect(warnings[0]).toContain('node unreachable');
+  });
+
+  it('reads registry status and the lists every round, badge and balance only in the slow one', async () => {
+    const calls: string[] = [];
+    let status: 'active' | 'revoked' = 'active';
+    let denied = false;
+    const inactive: string[] = [];
+    const w = new Watcher({
+      account: OPS,
+      balanceOf: () => Promise.resolve(10_000_000_000n),
+      minimumMicroCcd: 1n,
+      warn: () => undefined,
+      agents: {
+        listed: () => [
+          { agentId: 'a', wallet: 'W1', cap: 1000n, label: 'agent #1', checkCap: true },
+        ],
+        balanceOf: () => (calls.push('balance'), Promise.resolve(10n)),
+        format: (v) => `¥${v}`,
+        isAllowed: () => (calls.push('allow'), Promise.resolve(true)),
+        isDenied: () => (calls.push('deny'), Promise.resolve(denied)),
+        registry: (agentId) => (
+          calls.push('registry'),
+          Promise.resolve({
+            agentId,
+            ownerAccount: 'O',
+            agentWallet: 'W1',
+            registeredAt: '2026-12-01T00:00:00Z',
+            status,
+          })
+        ),
+        badgeValid: () => (calls.push('badge'), Promise.resolve(true)),
+      },
+      // Phase 3 freezes here; the test stands in for it.
+      onRegistryInactive: (agentId, s) => {
+        inactive.push(`${agentId}:${s}`);
+        denied = true;
+        return Promise.resolve();
+      },
+    });
+    await w.tickFast();
+    expect(calls).toEqual(['registry', 'allow', 'deny']);
+    calls.length = 0;
+    await w.tickSlow();
+    expect(calls).toEqual(['badge', 'balance']);
+
+    // Revoked: the freeze runs, and the view is read again at once, so it never shows active.
+    status = 'revoked';
+    calls.length = 0;
+    await w.tickFast();
+    expect(inactive).toEqual(['a:revoked']);
+    expect(w.agentView('a')).toMatchObject({ registryStatus: 'revoked', denyListed: true });
+    expect(calls).toEqual([
+      'registry',
+      'allow',
+      'deny',
+      'registry',
+      'allow',
+      'deny',
+      'badge',
+      'balance',
+    ]);
   });
 });

@@ -75,17 +75,6 @@ async function main(): Promise<void> {
     limiter: badgeLimit,
     cacheMs: 0,
   });
-  // The second ask after card_fetched fails: 3 s later, and 45 s for the answer instead of 15 s.
-  const RETRY_PAUSE_MS = 3_000;
-  const RETRY_TIMEOUT_MS = 45_000;
-  const patientBadges = new BadgeService({
-    serviceUrl: config.registry.serviceUrl,
-    network: 'testnet',
-    limiter: badgeLimit,
-    cacheMs: 0,
-    fetchImpl: (url, init) =>
-      fetch(url, { ...init, signal: AbortSignal.timeout(RETRY_TIMEOUT_MS) }),
-  });
   const cache = new FileCache(
     path.join(REPO_ROOT, 'evidence/local/census-cache.json'),
     TTL_HOURS * 3_600_000,
@@ -106,6 +95,51 @@ async function main(): Promise<void> {
     // A missing token number is never cached, so new registrations are always found.
     (a: RegistryAgent | undefined) => (!a ? 'no' : a.status === 'revoked' ? 'forever' : 'ttl'),
   );
+
+  const askBadgeUncached = async (
+    agent: RegistryAgent,
+    opts: { timeoutMs?: number },
+  ): Promise<BadgeCheck | undefined> => {
+    const ask = () => {
+      requests++;
+      return badges.check(badgeOf(reader.contract, agent.agentId), agent.agentId, {
+        fresh: true,
+        ...opts,
+      });
+    };
+    try {
+      // The patient ask is a single request; the first one gets three tries for a dropped call.
+      return await (opts.timeoutMs !== undefined ? ask() : retry(`badge ${agent.agentId}`, ask));
+    } catch (err) {
+      console.warn(
+        `badge ${agent.agentId}: no answer (${err instanceof Error ? err.message : String(err)})`,
+      );
+      return undefined;
+    }
+  };
+  const badgeCaches = {
+    badge: cached(
+      cache,
+      'badge',
+      (a: { agent: RegistryAgent }) => a.agent.agentId,
+      (a: { agent: RegistryAgent; opts: { timeoutMs?: number } }) =>
+        askBadgeUncached(a.agent, a.opts),
+      (b: BadgeCheck | undefined) => (b ? 'ttl' : 'no'),
+    ),
+    'badge-retry': cached(
+      cache,
+      'badge-retry',
+      (a: { agent: RegistryAgent }) => a.agent.agentId,
+      (a: { agent: RegistryAgent; opts: { timeoutMs?: number } }) =>
+        askBadgeUncached(a.agent, a.opts),
+      (b: BadgeCheck | undefined) => (b ? 'ttl' : 'no'),
+    ),
+  };
+  const askBadge = (
+    kind: keyof typeof badgeCaches,
+    agent: RegistryAgent,
+    opts: { timeoutMs?: number },
+  ) => badgeCaches[kind]({ agent, opts });
 
   const sources: CensusSources = {
     agentOf,
@@ -128,44 +162,14 @@ async function main(): Promise<void> {
         ),
       (exists: boolean) => (exists ? 'forever' : 'ttl'),
     ),
-    badge: cached(
-      cache,
-      'badge',
-      (agent: RegistryAgent) => agent.agentId,
-      async (agent: RegistryAgent): Promise<BadgeCheck | undefined> => {
-        try {
-          return await retry(`badge ${agent.agentId}`, () => {
-            requests++;
-            return badges.check(badgeOf(reader.contract, agent.agentId), agent.agentId, {
-              fresh: true,
-            });
-          });
-        } catch (err) {
-          console.warn(
-            `badge ${agent.agentId}: no answer (${err instanceof Error ? err.message : String(err)})`,
-          );
-          return undefined;
-        }
-      },
-      (b: BadgeCheck | undefined) => (b ? 'ttl' : 'no'),
-    ),
-    badgeRetry: cached(
-      cache,
-      'badge-retry',
-      (agent: RegistryAgent) => agent.agentId,
-      async (agent: RegistryAgent): Promise<BadgeCheck | undefined> => {
-        await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS));
-        try {
-          requests++;
-          return await patientBadges.check(badgeOf(reader.contract, agent.agentId), agent.agentId, {
-            fresh: true,
-          });
-        } catch {
-          return undefined;
-        }
-      },
-      (b: BadgeCheck | undefined) => (b ? 'ttl' : 'no'),
-    ),
+    // Cached as before: the first answer under 'badge', the patient second ask (CARD_FETCH_RETRY,
+    // run by agentTier1Checks) under 'badge-retry'. A missing answer is never cached.
+    checkBadge: async (agent: RegistryAgent, opts: { timeoutMs?: number }) => {
+      const retried = opts.timeoutMs !== undefined;
+      const answer = await askBadge(retried ? 'badge-retry' : 'badge', agent, opts);
+      if (!answer) throw new Error('the badge service did not answer');
+      return answer;
+    },
   };
 
   // The newest token number, starting from the newest one the cache already knows.
@@ -214,7 +218,7 @@ async function main(): Promise<void> {
         'kya-core registryChecks(), as the Desk: the token id is in the CIS-8004 registry.',
       'registry.active': 'kya-core registryChecks(), as the Desk: Active, not revoked.',
       'wallet.registered':
-        "kya-core walletRegisteredCheck(), as the Desk: the registry's agentWallet, or the owner account when none is set.",
+        'kya-core walletRegisteredCheck(), as the Desk: the registry must name an agentWallet (CIS-8004); there is no owner-account stand-in.',
       'wallet.account':
         'Census only: the wallet is an account on chain (getAccountInfo). It stands in for wallet.challenge, which needs the agent to sign and can only pass for an account.',
       'badge.valid':
