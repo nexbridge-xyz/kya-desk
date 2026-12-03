@@ -5,3 +5,8 @@ export * from './chain/client.js';
 export * from './chain/explorer.js';
 export * from './keyfile.js';
 export * from './registry/reader.js';
+export * from './util/jcs.js';
+export * from './util/hash.js';
+export * from './util/limiter.js';
+export * from './chain/submit.js';
+export * from './signatures.js';
