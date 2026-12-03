@@ -1,0 +1,42 @@
+/**
+ * CLI for scripts: `pnpm --filter @kya-desk/agent cli <command>`
+ *   status          the agent's KYA status, balance and spending caps
+ *   quote           buy one USD/JPY demo quote over x402 (spends one payment)
+ *   payments [n]    the last n payments from the agent's own record (default 20)
+ * Prints JSON. Exit code 1 when a quote is refused or fails.
+ */
+import { buildLiveAgent } from './wiring.js';
+
+const print = (value: unknown): void =>
+  console.log(
+    JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v), 2),
+  );
+
+async function main(): Promise<void> {
+  const [command, arg] = process.argv.slice(2);
+  if (!command || !['status', 'quote', 'payments'].includes(command)) {
+    console.error('usage: cli status | quote | payments [n]');
+    process.exitCode = 2;
+    return;
+  }
+  const { agent } = buildLiveAgent();
+  if (command === 'status') return print(await agent.status());
+  if (command === 'payments') {
+    const n = arg === undefined ? 20 : Number(arg);
+    if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('n must be between 1 and 100');
+    return print(agent.payments(n));
+  }
+  const result = await agent.quote();
+  print(result);
+  if (!result.ok) process.exitCode = 1;
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    // The gRPC channel keeps the event loop alive; a CLI run ends here.
+    setTimeout(() => process.exit(), 100).unref();
+  });
