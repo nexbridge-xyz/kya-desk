@@ -2,16 +2,39 @@
  * The apply page's logic, kept apart from React so it can be tested. The page uses only the
  * Desk's POST /kya/apply and POST /kya/complete; it never asks for a private key or seed phrase.
  */
+import { toDecimalString } from '@kya-desk/kya-core/amount';
+import { TESTNET_DEFAULTS } from '@kya-desk/kya-core/config';
+import { dayOf } from '@kya-desk/kya-core/day';
 import type { DecisionRecord, EvidenceEntry, TxRef } from './api.js';
 
-/**
- * Tier 1 self-serve limits, as the Desk enforces them (kya-core config: selfServe.firstLoad and
- * selfServe.maxNewAgentsPerDay). A unit test checks they still match.
- */
-export const SELF_SERVE = { firstLoad: '500', maxNewAgentsPerDay: 20 } as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const C = TESTNET_DEFAULTS;
 
-/** The Desk on localhost, for the curl example. */
-export const DESK_URL = 'http://127.0.0.1:8410';
+/**
+ * Tier 1 self-serve limits and the day's time zone, read from kya-core's testnet config (the
+ * Desk's defaults; the page cannot see an environment override on the Desk). Amounts are decimal
+ * strings like "500.00".
+ */
+export const SELF_SERVE = {
+  firstLoad: toDecimalString(C.selfServe.firstLoad, C.token.decimals),
+  maxNewAgentsPerDay: C.selfServe.maxNewAgentsPerDay,
+  balanceCap: toDecimalString(C.tiers.tier1.balanceCap, C.token.decimals),
+  validityDays: Math.round(C.tiers.tier1.maxValidityMs / DAY_MS),
+  dayTimeZone: C.dayTimeZone,
+} as const;
+
+/** How the page names the day's zone: "JST" for Asia/Tokyo, otherwise the zone's name. */
+export const dayZoneLabel =
+  SELF_SERVE.dayTimeZone === 'Asia/Tokyo' ? 'JST' : SELF_SERVE.dayTimeZone;
+
+/** Today, as the Desk counts days (config.dayTimeZone). */
+export const today = (now: Date = new Date()): string => dayOf(now, SELF_SERVE.dayTimeZone);
+
+/** The Desk and the agent's MCP endpoint, from the same settings the proxy uses (vite.config.ts). */
+export const DESK_URL: string =
+  typeof __KYA_DESK_URL__ === 'string' ? __KYA_DESK_URL__ : 'http://127.0.0.1:8410';
+export const AGENT_MCP_URL: string =
+  typeof __KYA_AGENT_MCP_URL__ === 'string' ? __KYA_AGENT_MCP_URL__ : 'http://127.0.0.1:8413/mcp';
 
 /** "1679", "#1679" or the 16-hex registry token id, as the Desk accepts them. */
 export function agentInputOk(value: string): boolean {
@@ -19,12 +42,20 @@ export function agentInputOk(value: string): boolean {
   return /^[0-9a-f]{16}$/.test(v) || /^#?\d{1,19}$/.test(v);
 }
 
-/** The Desk's own count: distinct agents with an approved decision logged on this UTC day. */
+/**
+ * The Desk's own count: distinct agents with an approved decision logged on this day, counted in
+ * the Desk's day time zone.
+ */
 export function approvedOn(entries: readonly EvidenceEntry[], day: string): number {
   const agents = new Set<string>();
   for (const e of entries) {
     const outcome = (e.payload as { record?: { outcome?: unknown } }).record?.outcome;
-    if (e.kind === 'decision' && outcome === 'approved' && e.at.startsWith(day) && e.agentId) {
+    if (
+      e.kind === 'decision' &&
+      outcome === 'approved' &&
+      e.agentId &&
+      dayOf(e.at, SELF_SERVE.dayTimeZone) === day
+    ) {
       agents.add(e.agentId);
     }
   }
@@ -35,11 +66,22 @@ export function approvedOn(entries: readonly EvidenceEntry[], day: string): numb
 export function decisionFor(
   entries: readonly EvidenceEntry[],
   applicationId: string,
-): { seq: number; record: DecisionRecord } | undefined {
+): { seq: number; record: DecisionRecord; alreadyListed?: true } | undefined {
   for (const e of entries) {
     if (e.kind !== 'decision') continue;
-    const p = e.payload as { applicationId?: unknown; record?: DecisionRecord };
-    if (p.applicationId === applicationId && p.record) return { seq: e.seq, record: p.record };
+    const p = e.payload as {
+      applicationId?: unknown;
+      record?: DecisionRecord;
+      firstLoad?: unknown;
+    };
+    if (p.applicationId === applicationId && p.record) {
+      // The Desk notes `firstLoad` when the wallet was already listed and loaded.
+      return {
+        seq: e.seq,
+        record: p.record,
+        ...(typeof p.firstLoad === 'string' ? { alreadyListed: true as const } : {}),
+      };
+    }
   }
   return undefined;
 }
@@ -89,12 +131,26 @@ export function curlExample(agent: string, applicationId?: string): string {
     "  -H 'content-type: application/json' \\",
     `  -d '{"agentId":"${id}","tier":1}'`,
     '',
-    '# 2. The agent signs challenge.message with its wallet,',
-    '#    then sends only the signature',
+    '# 2. The agent signs challenge.message in its own',
+    '#    process with @concordium/web-sdk:',
+    '#    signMessage(account, message, signer)',
     `curl -s ${DESK_URL}/kya/complete \\`,
     "  -H 'content-type: application/json' \\",
     `  -d '{"applicationId":"${applicationId ?? 'app-…'}",`,
     `       "walletSignature":{"0":{"0":"<signature hex>"}}}'`,
+  ].join('\n');
+}
+
+/** The same flow as one MCP tool call to the buyer agent, which signs with its own key. */
+export function mcpExample(): string {
+  return [
+    "# MCP: the buyer agent's server (or stdio)",
+    `# ${AGENT_MCP_URL}`,
+    '{"method":"tools/call",',
+    ' "params":{"name":"kya_apply","arguments":{}}}',
+    '',
+    '# returns the decision, the first failed check if any,',
+    '# and the allow-list and load transactions',
   ].join('\n');
 }
 
@@ -104,8 +160,11 @@ export interface BrowserWallet {
   signMessage(account: string, message: string): Promise<unknown>;
 }
 
-/** The wallet injects window.concordium shortly after load; waits up to `ms` for it. */
-export async function findBrowserWallet(ms = 1_000): Promise<BrowserWallet | undefined> {
+/**
+ * The wallet injects window.concordium some time after the page loads, so this is read on each
+ * click, not once at load: it checks every 100 ms for up to `ms`.
+ */
+export async function findBrowserWallet(ms = 3_000): Promise<BrowserWallet | undefined> {
   const get = () => (window as unknown as { concordium?: BrowserWallet }).concordium;
   const deadline = Date.now() + ms;
   while (!get() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));

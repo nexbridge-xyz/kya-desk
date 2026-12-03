@@ -829,3 +829,42 @@ button:disabled {
     flex-direction: column;
   }
 }
+button.link {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+button.link:hover {
+  text-decoration: underline;
+}
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.census-line {
+  margin: 4px 0 0;
+}
+.census-line .big {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+.census-card .ext {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: var(--fs-small);
+}
+.plain-line {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line-3);
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  font-size: var(--fs-small);
+}

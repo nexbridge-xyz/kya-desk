@@ -9,6 +9,8 @@ import {
   curlExample,
   decisionFor,
   loadFor,
+  mcpExample,
+  today,
   txRows,
 } from '../src/apply.js';
 
@@ -39,10 +41,23 @@ const tx = (hash: string) => ({
 });
 
 describe('apply page', () => {
-  it('states the limits the Desk enforces', () => {
-    const s = TESTNET_DEFAULTS.selfServe;
-    expect(SELF_SERVE.maxNewAgentsPerDay).toBe(s.maxNewAgentsPerDay);
-    expect(`${SELF_SERVE.firstLoad}.00`).toBe(toDecimalString(s.firstLoad, 2));
+  it('reads the limits and the day zone from kya-core config', () => {
+    const c = TESTNET_DEFAULTS;
+    expect(SELF_SERVE).toEqual({
+      firstLoad: toDecimalString(c.selfServe.firstLoad, 2),
+      maxNewAgentsPerDay: c.selfServe.maxNewAgentsPerDay,
+      balanceCap: toDecimalString(c.tiers.tier1.balanceCap, 2),
+      validityDays: 7,
+      dayTimeZone: 'Asia/Tokyo',
+    });
+    expect(SELF_SERVE.firstLoad).toBe('500.00');
+    expect(SELF_SERVE.balanceCap).toBe('1000.00');
+  });
+
+  it('counts today in Tokyo, as the Desk does', () => {
+    // 2026-12-03 15:30 UTC is already 12/4 in Tokyo.
+    expect(today(new Date('2026-12-03T15:30:00.000Z'))).toBe('2026-12-04');
+    expect(today(new Date('2026-12-03T14:59:59.000Z'))).toBe('2026-12-03');
   });
 
   it('accepts the agent forms the Desk accepts', () => {
@@ -51,16 +66,17 @@ describe('apply page', () => {
       expect(agentInputOk(bad)).toBe(false);
   });
 
-  it('counts approvals per UTC day as the Desk does: distinct agents, approved only', () => {
+  it('counts approvals per Tokyo day as the Desk does: distinct agents, approved only', () => {
     const entries = [
       e('decision', { record: { outcome: 'approved' } }, A),
       e('decision', { record: { outcome: 'approved' } }, A),
       e('decision', { record: { outcome: 'rejected' } }, B),
+      // 23:59 UTC on 12/2 is 08:59 on 12/3 in Tokyo.
       e('decision', { record: { outcome: 'approved' } }, B, '2026-12-02T23:59:59.000Z'),
       e('load', { record: { outcome: 'approved' } }, B),
     ];
-    expect(approvedOn(entries, '2026-12-03')).toBe(1);
-    expect(approvedOn(entries, '2026-12-02')).toBe(1);
+    expect(approvedOn(entries, '2026-12-03')).toBe(2);
+    expect(approvedOn(entries, '2026-12-02')).toBe(0);
   });
 
   it('finds the decision and first load for one application', () => {
@@ -89,5 +105,25 @@ describe('apply page', () => {
     expect(c).toContain('"applicationId":"app-1234"');
     expect(c).toContain('http://127.0.0.1:8410/kya/complete');
     expect(c).not.toMatch(/key|seed|private/i);
+  });
+
+  it('flags a decision the Desk made for an agent already listed and loaded', () => {
+    const r = record('approved', []);
+    const entries = [
+      e('decision', {
+        applicationId: 'app-9',
+        record: r,
+        firstLoad: 'already listed and loaded; no second first load',
+      }),
+    ];
+    expect(decisionFor(entries, 'app-9')).toMatchObject({ alreadyListed: true });
+    expect(loadFor(entries, 'app-9')).toBeUndefined();
+  });
+
+  it('names the SDK call that makes walletSignature, and shows the MCP call', () => {
+    expect(curlExample('1679')).toContain('signMessage(account, message, signer)');
+    const m = mcpExample();
+    expect(m).toContain('"name":"kya_apply"');
+    expect(m).toContain('http://127.0.0.1:8413/mcp');
   });
 });

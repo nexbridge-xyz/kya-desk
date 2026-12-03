@@ -4,21 +4,30 @@ import { api } from '../api.js';
 import type { Applied, Check, DecisionRecord, Refusal } from '../api.js';
 import {
   SELF_SERVE,
+  dayZoneLabel,
   agentInputOk,
   approvedOn,
   curlExample,
+  mcpExample,
   decisionFor,
   findBrowserWallet,
   loadFor,
+  today,
   txRows,
 } from '../apply.js';
 import { isFakeTx } from '../evidence.js';
-import { jst, short, tokenNumber, yenShort } from '../format.js';
+import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
 import { Checks } from '../ui/Checks.js';
 import { Eyebrow, State, useLoad } from '../ui/kit.js';
 
 type Open = Extract<Applied, { ok: true }>;
-type Decided = { record: DecisionRecord; seq: number; load?: { amount: string; hash: string } };
+type Decided = {
+  record: DecisionRecord;
+  seq: number;
+  load?: { amount: string; hash: string };
+  /** The wallet was already listed and loaded: the Desk recorded the decision, no new load. */
+  alreadyListed?: true;
+};
 
 type Phase =
   | { at: 'form' }
@@ -42,8 +51,9 @@ export function Apply() {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
   const log = useLoad('apply:log', () => api.evidence(), 10_000);
-  const today = new Date().toISOString().slice(0, 10);
-  const usedToday = log.state === 'ready' ? approvedOn(log.data.entries, today) : undefined;
+  const census = useLoad('apply:census', api.census);
+  const c = census.state === 'ready' && census.data.served ? census.data.data : null;
+  const usedToday = log.state === 'ready' ? approvedOn(log.data.entries, today()) : undefined;
 
   // While a challenge is open, the agent may sign it itself over HTTP: watch the log for the
   // decision on this application.
@@ -122,6 +132,8 @@ export function Apply() {
 
   const appId =
     phase.at === 'challenge' || phase.at === 'decided' ? phase.app.applicationId : undefined;
+  // One primary button per state: while a challenge waits, signing is the next step.
+  const waiting = phase.at === 'challenge';
 
   return (
     <>
@@ -143,8 +155,15 @@ export function Apply() {
           <dd className="mono">
             {SELF_SERVE.maxNewAgentsPerDay} a day
             <span className="dim">
-              {usedToday === undefined ? '' : ` · ${usedToday} approved today (UTC)`}
+              {usedToday === undefined ? '' : ` · ${usedToday} approved today (${dayZoneLabel})`}
             </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Tier 1 approval</dt>
+          <dd className="mono">
+            balance cap {yenShort(SELF_SERVE.balanceCap)} · expires after {SELF_SERVE.validityDays}{' '}
+            days
           </dd>
         </div>
       </dl>
@@ -160,20 +179,26 @@ export function Apply() {
                 inputMode="text"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="1679"
+                placeholder="e.g. 1679"
                 value={agent}
+                disabled={waiting}
                 onChange={(e) => setAgent(e.target.value)}
                 aria-invalid={agent !== '' && !inputOk}
                 aria-describedby="agent-help"
               />
               <button
-                className="primary"
+                className={waiting ? 'secondary' : 'primary'}
                 type="submit"
-                disabled={!inputOk || phase.at === 'applying'}
+                disabled={!inputOk || phase.at === 'applying' || waiting}
               >
                 {phase.at === 'applying' ? 'Applying…' : 'Apply'}
               </button>
             </div>
+            {waiting ? (
+              <button type="button" className="link" onClick={() => setPhase({ at: 'form' })}>
+                Start over
+              </button>
+            ) : null}
             <p id="agent-help" className="help">
               {agent !== '' && !inputOk
                 ? 'Use the number, like 1679, or the 16-character token id.'
@@ -199,14 +224,44 @@ export function Apply() {
           {phase.at === 'decided' ? <DecisionView app={phase.app} decided={phase.decided} /> : null}
         </div>
 
-        <aside className="panel code-panel" aria-label="The same flow over HTTP">
-          <Eyebrow>The same flow over HTTP</Eyebrow>
-          <pre className="code">{curlExample(agent, appId)}</pre>
-          <p className="help">
-            The agent signs with its own key, in its own process. Only the signature reaches the
-            Desk.
-          </p>
-        </aside>
+        <div className="side">
+          <aside className="panel code-panel" aria-label="The same flow from the agent">
+            <Eyebrow>The same flow from the agent</Eyebrow>
+            <pre className="code">{curlExample(agent, appId)}</pre>
+            <pre className="code">{mcpExample()}</pre>
+            <p className="help">
+              The agent signs with its own key, in its own process. Only the signature reaches the
+              Desk.
+            </p>
+          </aside>
+          <aside className="panel census-card" aria-label="Registry census">
+            <Eyebrow>Registry census</Eyebrow>
+            {c ? (
+              <>
+                <p className="census-line">
+                  <span className="mono big">{groupDigits(String(c.summary.passTier1))}</span> of{' '}
+                  {groupDigits(String(c.summary.registered))} registry agents would pass Tier 1
+                  today.
+                </p>
+                <p className="help">
+                  {c.summary.passWithDedicatedWallet !== undefined
+                    ? `${groupDigits(String(c.summary.passWithDedicatedWallet))} of them have a dedicated wallet. `
+                    : ''}
+                  Checked {jst(c.finishedAt)}, without the wallet challenge.
+                </p>
+              </>
+            ) : (
+              <p className="help">
+                {census.state === 'loading'
+                  ? 'Reading the census…'
+                  : 'No census from the Desk yet.'}
+              </p>
+            )}
+            <a className="ext" href="#/">
+              Overview →
+            </a>
+          </aside>
+        </div>
       </section>
     </>
   );
@@ -266,7 +321,7 @@ function ChallengeView(props: {
       </dl>
       <pre className="code challenge">{app.challenge.message}</pre>
       <div className="sign-row">
-        <button className="secondary" type="button" onClick={props.onSign} disabled={props.signing}>
+        <button className="primary" type="button" onClick={props.onSign} disabled={props.signing}>
           {props.signing ? 'Waiting for the wallet…' : 'Sign in Browser Wallet'}
         </button>
         {!props.signing ? <State tone="none">waiting for a signature</State> : null}
@@ -301,6 +356,12 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
           {passed} / {record.checks.length} passed · decision #{seq}
         </span>
       </div>
+      {approved && decided.alreadyListed ? (
+        <p className="plain-line">
+          Already listed. The Desk recorded this decision and made no new load: agent #
+          {tokenNumber(app.agentId)} was already on the allow list and had its first load.
+        </p>
+      ) : null}
       {approved ? (
         <>
           {rows.length ? (
@@ -343,10 +404,8 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p className="help">
-              No new transaction: the wallet was already on the allow list and loaded.
-            </p>
+          ) : decided.alreadyListed ? null : (
+            <p className="help">No new transaction.</p>
           )}
         </>
       ) : (

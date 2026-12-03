@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { api } from '../api.js';
+import { DESK_URL } from '../apply.js';
 import { ccd2 } from '../format.js';
 import { State, useLoad } from './kit.js';
 
@@ -23,7 +24,7 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
         <div className="rail-foot">
           <div>Issuer desk for KYAJPY</div>
           <div>A testnet demo</div>
-          <div>Desk API 127.0.0.1:8410</div>
+          <div>Desk API {DESK_URL.replace(/^https?:\/\//, '')}</div>
         </div>
       </aside>
       <main className="main">
