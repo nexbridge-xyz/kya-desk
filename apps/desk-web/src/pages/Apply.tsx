@@ -50,7 +50,9 @@ async function readDecision(app: Open): Promise<Decided | undefined> {
 export function Apply() {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
-  const log = useLoad('apply:log', () => api.evidence(), 10_000);
+  // Read again as soon as a decision lands, so "approved today" counts it.
+  const decidedSeq = phase.at === 'decided' ? phase.decided.seq : -1;
+  const log = useLoad(`apply:log:${decidedSeq}`, () => api.evidence(), 10_000);
   const census = useLoad('apply:census', api.census);
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
   const usedToday = log.state === 'ready' ? approvedOn(log.data.entries, today()) : undefined;
