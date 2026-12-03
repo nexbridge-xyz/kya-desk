@@ -36,6 +36,20 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) 
 const rel = (file: string) => path.relative(REPO_ROOT, file);
 const pause = () => new Promise((r) => setTimeout(r, 550)); // at most 2 requests a second
 
+/** Retries a chain read up to 3 times (1 s, then 3 s apart): public nodes drop the odd call. */
+async function withRetry<T>(what: string, read: () => Promise<T>): Promise<T> {
+  const waits = [1_000, 3_000];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (e) {
+      if (attempt >= waits.length) throw e;
+      console.error(`${what} failed (${e instanceof Error ? e.message : String(e)}); retrying`);
+      await new Promise((r) => setTimeout(r, waits[attempt]));
+    }
+  }
+}
+
 function collect(): { entries: Entry[]; roles: Map<string, string> } {
   const entries: Entry[] = [];
   const roles = new Map<string, string>();
@@ -245,12 +259,14 @@ async function main(): Promise<void> {
         `${faucet.has(address) ? 'testnet faucet ' : ''}${address.slice(0, 8)}…`);
   const rows: OnChain[] = [];
   for (const e of entries) {
-    const status = await client.getBlockItemStatus(TransactionHash.fromHexString(e.hash));
+    const status = await withRetry(`getBlockItemStatus ${e.hash}`, () =>
+      client.getBlockItemStatus(TransactionHash.fromHexString(e.hash)),
+    );
     await pause();
     if (status.status !== TransactionStatusEnum.Finalized)
       throw new Error(`${e.hash} is not finalized`);
     const { blockHash, summary } = status.outcome;
-    const info = await client.getBlockInfo(blockHash);
+    const info = await withRetry(`getBlockInfo ${e.hash}`, () => client.getBlockInfo(blockHash));
     await pause();
     const s = summary as unknown as {
       type: string;
@@ -284,7 +300,9 @@ async function main(): Promise<void> {
   // Completeness: transactions sent per demo account, on chain versus in this ledger.
   const checks: Array<{ role: string; address: string; onChain: bigint; listed: number }> = [];
   for (const [address, role] of roles) {
-    const next = await client.getNextAccountNonce(AccountAddress.fromBase58(address));
+    const next = await withRetry(`getNextAccountNonce ${address}`, () =>
+      client.getNextAccountNonce(AccountAddress.fromBase58(address)),
+    );
     await pause();
     checks.push({
       role,
