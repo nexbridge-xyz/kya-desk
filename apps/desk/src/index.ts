@@ -19,6 +19,7 @@ import {
   createRateLimiter,
   explorerLinks,
   formatYen,
+  readAgentCard,
   loadConfig,
   parseAmount,
   yen,
@@ -104,26 +105,35 @@ async function main(): Promise<void> {
         .microCcdAmount,
     minimumMicroCcd: BigInt(Number(process.env.KYA_SPONSOR_MIN_CCD ?? 2000) * 1_000_000),
     warn: (m) => console.warn(`[watcher] ${m}`),
-    caps: {
+    agents: {
       listed: () =>
         store
           .agents()
-          // Tier 3 sellers are receive-only (cap 0): being paid is their purpose.
-          .filter((a) => a.status === 'active' && a.tier !== 3)
+          .filter((a) => a.status === 'active')
           .map((a) => ({
             agentId: a.agentId,
             wallet: a.agentWallet,
             cap: parseAmount(a.limits.balanceCap, config.token.decimals),
-            label: `agent ${a.agentId}`,
+            label: `agent #${RegistryReader.tokenIdToNumber(a.agentId)}`,
+            // Tier 3 sellers are receive-only (cap 0): being paid is their purpose.
+            checkCap: a.tier !== 3,
           })),
       balanceOf: (wallet) => rail.balanceOf(wallet),
       format: (v) => formatYen(v, config.token.decimals),
+      isAllowed: (wallet) => rail.isAllowed(wallet),
+      isDenied: (wallet) => rail.isDenied(wallet),
+      registry: (agentId) => reader.agentOf(agentId),
+      badgeValid: async (agentId) =>
+        (await badges.check(badgeOf(registryContract, agentId), agentId, { fresh: true }))
+          .badgeValid,
+      card: (uri, hash) => readAgentCard(uri, hash, limiter),
     },
   });
   watcher.start(60_000);
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),
+    agentView: (agentId) => watcher.agentView(agentId),
     desk,
     store,
     evidence,

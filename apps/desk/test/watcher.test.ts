@@ -21,26 +21,74 @@ describe('watcher: sponsor budget', () => {
     expect(warnings[0]).toContain('below 2000.000000 CCD');
   });
 
-  it('alerts when a listed wallet holds more than its cap', async () => {
+  it("keeps each agent's view: lists, registry, badge, cap and card", async () => {
     const warnings: string[] = [];
+    let cardReads = 0;
     const w = new Watcher({
       account: OPS,
       balanceOf: () => Promise.resolve(10_000_000_000n),
       minimumMicroCcd: 1n,
       warn: (m) => warnings.push(m),
-      caps: {
+      now: () => new Date('2026-12-04T00:00:00Z'),
+      agents: {
         listed: () => [
-          { agentId: 'a', wallet: 'W1', cap: 1000n, label: 'agent #1' },
-          { agentId: 'b', wallet: 'W2', cap: 1000n, label: 'agent #2' },
+          { agentId: 'a', wallet: 'W1', cap: 1000n, label: 'agent #1', checkCap: true },
+          { agentId: 'b', wallet: 'W2', cap: 0n, label: 'agent #2', checkCap: false },
         ],
-        balanceOf: (w) => Promise.resolve(w === 'W1' ? 1500n : 1000n),
+        balanceOf: (wallet) => Promise.resolve(wallet === 'W1' ? 1500n : 700n),
         format: (v) => `¥${v}`,
+        isAllowed: () => Promise.resolve(true),
+        isDenied: (wallet) => Promise.resolve(wallet === 'W2'),
+        registry: (agentId) =>
+          agentId === 'a'
+            ? Promise.resolve({
+                agentId,
+                ownerAccount: 'O',
+                agentWallet: 'W1',
+                agentUri: 'https://example.test/card.json',
+                metadataHash: 'h',
+                registeredAt: '2026-12-01T00:00:00Z',
+                status: 'active' as const,
+              })
+            : Promise.reject(new Error('node unreachable')),
+        badgeValid: (agentId) => Promise.resolve(agentId === 'a'),
+        card: (uri) => {
+          cardReads += 1;
+          return Promise.resolve({ uri, name: 'FX quote buyer', hashMatches: true, detail: 'ok' });
+        },
       },
     });
     await w.tick();
+    await w.tick();
+    expect(w.agentView('a')).toEqual({
+      agentId: 'a',
+      checkedAt: '2026-12-04T00:00:00.000Z',
+      allowListed: true,
+      denyListed: false,
+      registryStatus: 'active',
+      badgeValid: true,
+      balance: '¥1500',
+      cap: '¥1000',
+      aboveCap: true,
+      card: {
+        uri: 'https://example.test/card.json',
+        name: 'FX quote buyer',
+        hashMatches: true,
+        detail: 'ok',
+      },
+    });
+    // A receive-only seller is not checked against its cap; a failed read is reported, not guessed.
+    expect(w.agentView('b')).toMatchObject({
+      denyListed: true,
+      badgeValid: false,
+      balance: '¥700',
+    });
+    expect(w.agentView('b')).not.toHaveProperty('aboveCap');
+    expect(w.agentView('b')).not.toHaveProperty('registryStatus');
+    expect(w.agentView('b')?.errors).toEqual(['registry: node unreachable']);
     expect(w.aboveCap()).toEqual([{ agentId: 'a', wallet: 'W1', balance: '¥1500', cap: '¥1000' }]);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/^ALERT agent #1 \(W1\) holds ¥1500, above its cap of ¥1000/);
+    expect(warnings.filter((m) => m.startsWith('ALERT agent #1 (W1) holds ¥1500'))).toHaveLength(2);
+    expect(cardReads).toBe(1); // the card is read again only when its URI or hash changes
   });
 
   it('reports a failed read and keeps going', async () => {

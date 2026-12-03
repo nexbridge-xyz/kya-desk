@@ -402,6 +402,46 @@ describe('Tier 2 and Tier 3 onboarding', () => {
 });
 
 describe('HTTP API', () => {
+  it("shows the card's name and the watcher's view when a watcher runs", async () => {
+    const { desk, store, evidence, rail } = await setup();
+    const a = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+    });
+    const watch = {
+      agentId: AGENT_A,
+      checkedAt: NOW.toISOString(),
+      allowListed: true,
+      denyListed: false,
+      registryStatus: 'active' as const,
+      badgeValid: true,
+      balance: '¥500.00',
+      cap: '¥1,000.00',
+      aboveCap: false,
+      card: { uri: 'u', name: 'FX quote buyer', hashMatches: true, detail: 'ok' },
+    };
+    const app = buildServer({
+      desk,
+      store,
+      evidence,
+      rail,
+      network: 'testnet',
+      agentView: (id) => (id === AGENT_A ? watch : undefined),
+    });
+    const one = (await app.inject({ url: '/kya/agents/1679' })).json<Record<string, unknown>>();
+    expect(one).toMatchObject({
+      number: 1679,
+      name: 'FX quote buyer',
+      nameFromVerifiedCard: true,
+      watch,
+    });
+    const all = (await app.inject({ url: '/kya/agents' })).json<{
+      agents: Array<Record<string, unknown>>;
+    }>();
+    expect(all.agents[0]).toMatchObject({ number: 1679, name: 'FX quote buyer', watch });
+  });
+
   it('serves apply, complete, the agent and the evidence', async () => {
     const { desk, store, evidence, rail } = await setup();
     const app = buildServer({ desk, store, evidence, rail, network: 'testnet' });
@@ -448,6 +488,9 @@ describe('HTTP API', () => {
       status: 'active',
     });
     expect(all.agents[0]?.balance.amount).toBe(listed.balance.amount);
+    // Without a watcher: the agent number, no name, and no watcher view yet.
+    expect(all.agents[0]).toMatchObject({ number: 1679, watch: null });
+    expect(all.agents[0]).not.toHaveProperty('name');
     expect(all.agents[0]?.expiresAt).toBe(listed.agent.limits.expiresAt);
     const log = (await app.inject({ url: '/kya/evidence' })).json<{
       entries: Array<{ seq: number }>;

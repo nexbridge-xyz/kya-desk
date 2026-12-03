@@ -9,10 +9,10 @@
  */
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
-import { toDecimalString } from '@kya-desk/kya-core';
+import { RegistryReader, toDecimalString } from '@kya-desk/kya-core';
 import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
-import type { SponsorBudget } from './watcher.js';
+import type { AgentWatch, SponsorBudget } from './watcher.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
 
@@ -25,6 +25,8 @@ export interface ServerDeps {
   logger?: boolean;
   /** The watcher's last reading of the desk-ops balance, if a watcher runs. */
   sponsorBudget?: () => SponsorBudget | undefined;
+  /** The watcher's view of one agent at its last check, if a watcher runs. */
+  agentView?: (agentId: string) => AgentWatch | undefined;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -92,6 +94,17 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     return reply.code(result.ok ? 200 : result.status).send(result);
   });
 
+  /** Agent number, card name and the watcher's last view, for desk-web's agent page. */
+  const display = (agentId: string) => {
+    const watch = deps.agentView?.(agentId);
+    const name = watch?.card?.name;
+    return {
+      number: Number(RegistryReader.tokenIdToNumber(agentId)),
+      ...(name ? { name, nameFromVerifiedCard: watch?.card?.hashMatches === true } : {}),
+      watch: watch ?? null,
+    };
+  };
+
   // Read-only views for desk-web, which reads only the Desk.
   app.get('/kya/agents', async () => {
     const agents = await Promise.all(
@@ -107,6 +120,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
         approvedAt: a.approvedAt,
         lastDecision: a.lastDecision,
         balance: await balanceOf(a.agentWallet),
+        ...display(a.agentId),
       })),
     );
     return { ok: true, rail: deps.rail.kind, agents };
@@ -118,7 +132,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     if (!listed) return reply.code(404).send({ ok: false, error: 'agent not listed by this Desk' });
     const decision = deps.evidence.entries().find((e) => e.seq === listed.lastDecision.seq);
     const balance = await balanceOf(listed.agentWallet);
-    return reply.send({ ok: true, agent: listed, balance, decision });
+    return reply.send({ ok: true, agent: listed, balance, decision, ...display(listed.agentId) });
   });
 
   // The Desk's own evidence log, entries in order (by seq). Nothing else is served: the
