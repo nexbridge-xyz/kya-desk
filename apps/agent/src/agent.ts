@@ -147,20 +147,48 @@ export class BuyerAgent {
         ...(checks ? { checks } : {}),
       };
     }
-    const wallet = applied.agentWallet as string;
-    if (wallet !== this.d.self) {
+    const result = await this.completeChallenge(
+      String(applied.applicationId),
+      (applied.challenge as { message: string }).message,
+    );
+    return result.ok && before.listing && result.outcome === 'approved'
+      ? { ...result, alreadyListed: true }
+      : result;
+  }
+
+  /**
+   * Signs a Desk challenge and completes the application, for a challenge this agent asked for
+   * or one the apply page started. It signs only a kya-desk challenge for this agent and its own
+   * wallet.
+   */
+  async completeChallenge(applicationId: string, message: string): Promise<ApplyResult> {
+    let c: { type?: unknown; agentId?: unknown; agentWallet?: unknown };
+    try {
+      c = JSON.parse(message) as typeof c;
+    } catch {
       return {
         ok: false,
         step: 'wallet',
-        reason: `The registry names wallet ${wallet} for this agent; this agent holds ${this.d.self}, so it does not sign.`,
+        reason: 'The challenge is not JSON; the agent does not sign it.',
       };
     }
-    const challenge = applied.challenge as { message: string };
-    const walletSignature = await this.d.signMessage(challenge.message);
-    const done = await this.deskPost('/kya/complete', {
-      applicationId: applied.applicationId,
-      walletSignature,
-    });
+    if (c.type !== 'kya-desk-challenge/v1' || c.agentId !== this.agentId) {
+      return {
+        ok: false,
+        step: 'wallet',
+        reason: `This is not a KYA Desk challenge for agent ${this.agentId}; the agent does not sign it.`,
+      };
+    }
+    if (c.agentWallet !== this.d.self) {
+      return {
+        ok: false,
+        step: 'wallet',
+        reason: `The registry names wallet ${String(c.agentWallet)} for this agent; this agent holds ${this.d.self}, so it does not sign.`,
+      };
+    }
+    const firstFailed = (checks: DeskCheck[] | undefined) => checks?.find((x) => !x.passed);
+    const walletSignature = await this.d.signMessage(message);
+    const done = await this.deskPost('/kya/complete', { applicationId, walletSignature });
     if (done.ok !== true) {
       const checks = done.checks as DeskCheck[] | undefined;
       const failed = firstFailed(checks);
@@ -187,7 +215,6 @@ export class BuyerAgent {
       checks: record.checks,
       decision: done.evidence as { seq: number; hash: string },
       txs: record.txs.map(({ hash, outcome, explorerUrl }) => ({ hash, outcome, explorerUrl })),
-      ...(before.listing && done.outcome === 'approved' ? { alreadyListed: true as const } : {}),
       ...(record.limits ? { limits: record.limits } : {}),
     };
   }

@@ -14,13 +14,14 @@ import {
 import { BuyerAgent } from './agent.js';
 import { CCD, loadAgentSettings } from './config.js';
 import { HttpDeskReader } from './desk.js';
-import { loadAgentKey } from './keys.js';
+import { agentIdentity, loadAgentKey } from './keys.js';
 import { ExactConcordiumMemoScheme } from './scheme.js';
 
 export function buildLiveAgent(): { agent: BuyerAgent; describe: string } {
   loadDotEnv();
   const kya = loadConfig();
   const settings = loadAgentSettings(kya);
+  const who = agentIdentity();
   const key = loadAgentKey();
   const self = key.address.address;
   const client = createGrpcClient(kya.grpc);
@@ -43,9 +44,10 @@ export function buildLiveAgent(): { agent: BuyerAgent; describe: string } {
     log,
     links,
     signMessage: (message) => signAccountMessage(key.address, message, key.signer),
+    agent: { id: who.agentId, number: who.number },
   });
   return {
     agent,
-    describe: `agent #1679 (${self}) | asset ${settings.asset} | seller ${settings.quoteUrl} | Desk ${settings.deskUrl} | log ${log.file}`,
+    describe: `agent #${who.number} (${self}, ${who.role}) | asset ${settings.asset} | seller ${settings.quoteUrl} | Desk ${settings.deskUrl} | log ${log.file}`,
   };
 }

@@ -127,7 +127,9 @@ describe('MCP over HTTP', () => {
 });
 
 const A = '8f06000000000000';
-const CHALLENGE = '{"agentId":"8f06000000000000","type":"kya-desk-challenge/v1"}';
+const challengeFor = (wallet: string) =>
+  JSON.stringify({ agentId: A, agentWallet: wallet, type: 'kya-desk-challenge/v1' });
+const CHALLENGE = challengeFor(AGENT_WALLET);
 const applied = (wallet: string = AGENT_WALLET) => ({
   ok: true,
   applicationId: 'app-1',
@@ -135,7 +137,7 @@ const applied = (wallet: string = AGENT_WALLET) => ({
   tier: 1,
   agentWallet: wallet,
   ownerAccount: 'o',
-  challenge: { message: CHALLENGE, expiresAt: '2026-12-03T10:00:00.000Z' },
+  challenge: { message: challengeFor(wallet), expiresAt: '2026-12-03T10:00:00.000Z' },
 });
 const check = (id: string, passed = true) => ({ id, passed, detail: `${id} detail` });
 const completed = (outcome: 'approved' | 'rejected', checks = [check('registry.found')]) => ({
@@ -226,5 +228,22 @@ describe('kya_apply', () => {
     };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
     expect(text(r)).toMatchObject({ ok: true, outcome: 'approved', alreadyListed: true, txs: [] });
+  });
+
+  it('signs only a KYA Desk challenge for this agent and its own wallet', async () => {
+    const { agent, deskHttp, signer } = makeAgent();
+    const other = JSON.stringify({
+      agentId: 'a106000000000000',
+      agentWallet: AGENT_WALLET,
+      type: 'kya-desk-challenge/v1',
+    });
+    for (const message of ['not json', '{"type":"something-else"}', other]) {
+      expect(await agent.completeChallenge('app-1', message)).toMatchObject({
+        ok: false,
+        step: 'wallet',
+      });
+    }
+    expect(signer.signed).toEqual([]);
+    expect(deskHttp.posted).toEqual([]);
   });
 });
