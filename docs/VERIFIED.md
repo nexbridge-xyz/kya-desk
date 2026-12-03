@@ -7,7 +7,7 @@ says how it was checked:
 - **Source**: read in official source code (`github.com/Concordium/...`, the x402 Foundation's
   `@x402/concordium` package) or in the published SDK's type definitions.
 - **Docs**: stated in official Concordium documentation or Concordium Improvement Proposals.
-- **Open**: not verified yet. Section 8 lists these and when they will be checked.
+- **Open**: not verified yet. Section 9 lists these and when they will be checked.
 
 Scripts that repeat the live checks without any key: `pnpm network:check`, `pnpm registry:schema`,
 `pnpm registry:sample`, `pnpm accounts:list`, `pnpm plt:read`, `pnpm anchor:show <tx>`,
@@ -109,7 +109,21 @@ Main sources: [CIS-7](https://proposals.concordium.com/CIS/cis-7.html), [P9](htt
 | Wallets that answer V1 requests: Browser Wallet 2.9.0 or later (the page calls the injected `requestVerifiablePresentationV1`, no project ID mentioned), Concordium Wallet for Android 1.17.0 or later and for iOS 3.5.0 or later (WalletConnect method `request_verifiable_presentation_v1`). The phone route needs an application registered in the Reown Cloud dashboard. `@concordium/verification-web-ui` 0.2.1 supports only that route; its changelog says "Removed the "Verify with Browser Wallet" button". Account claims need a wallet app, since the Concordium ID App has no accounts, and on Android a wallet without a seed phrase cannot make identity proofs. Not yet tried with a real wallet. | Docs + Source | Changelogs and code of [concordium-browser-wallet](https://github.com/Concordium/concordium-browser-wallet), [cryptox-android](https://github.com/Concordium/cryptox-android), [cryptox-ios](https://github.com/Concordium/cryptox-ios); [verification-web-ui](https://github.com/Concordium/concordium-node-sdk-js/tree/main/packages/verification-web-ui); [Integrate the verification flow](https://docs.concordium.com/en/mainnet/how-to/concordium-id/verify-and-access/integrate-verification-flow.html); [Select a verification method](https://docs.concordium.com/en/mainnet/how-to/concordium-id/verify-and-access/select-verification-method.html). |
 | Lawful disclosure needs a court order. The authority takes the encrypted identifier from the account's on-chain credential to the privacy guardians; two of the three must decrypt their shares; the identity provider then hands over the identity record, which can be linked to all accounts of that identity. Testnet identities list three privacy guardians, and ours use threshold 2. | Docs + Live | [Identity disclosure processes](https://docs.concordium.com/en/mainnet/learn/identity/identity-disclosure-processes.html); `arThreshold` of our identity requests. |
 
-## 8. Still open
+## 8. Facts behind PATH-TO-MAINNET.md
+
+Each sentence of [`PATH-TO-MAINNET.md`](PATH-TO-MAINNET.md) that states a fact about Concordium or our code, checked on 2026-12-03.
+
+| Fact | Status | How |
+| --- | --- | --- |
+| A PLT has one governance account, and only that account can mint, burn, change the allow and deny lists, and pause or unpause. (CIS-7 allows a token without one; KYAJPY was requested with one.) | Docs + Source | [CIS-7](https://proposals.concordium.com/CIS/cis-7.html): "The singular governance account that is permitted to perform mint, burn, pause, and list-update …" and "MUST NOT allow accounts other than the governance account to perform token-governance operations." [P9](https://proposals.concordium.com/updates/P9.html) gives the same condition for each operation. SDK `plt/module.d.ts`: one `governanceAccount` field. The [PLT tutorial](https://docs.concordium.com/en/mainnet/tutorials/plt/index.html) says this only for pause and unpause, so the doc cites CIS-7. |
+| Concordium account keys are Ed25519. | Live + Docs + Source | Every key of our accounts reads `schemeId: "Ed25519"` on chain (`getAccountInfo`). The gRPC API's `AccountVerifyKey` has one key type, `ed25519_key` ([types.proto](https://github.com/Concordium/concordium-grpc-api/blob/main/v2/concordium/types.proto)); the [concordium-client](https://docs.concordium.com/en/mainnet/technical-reference/concordium-client/concordium-client.html) key examples use `"schemeId": "Ed25519"`. |
+| Signature thresholds apply to every transaction an account sends: the account threshold counts credentials, each credential's threshold counts its keys. | Docs | [gRPC API](https://docs.concordium.com/concordium-grpc-api/): `AccountThreshold` "The number of credentials required to sign an account transaction."; `CredentialPublicKeys` ("Public keys of a single credential.") carries a `SignatureThreshold`. |
+| An `UpdateCredentialKeys` transaction replaces a credential's keys, and the account keeps its address. | Docs + Source | Rust SDK [`update_credential_keys`](https://docs.rs/concordium_base/1.2.0/concordium_base/transactions/send/fn.update_credential_keys.html): "Construct a transaction to update keys of a single credential on an account."; web SDK `UpdateCredentialKeysPayload` (`credId`, `keys`). The address does not depend on the keys: "An account address is defined as the SHA256(credId) where credId is the credential registration ID of the first credential" ([P3](https://proposals.concordium.com/updates/P3.html)). No page states the second half in one sentence. |
+| No KYAJPY operation moves tokens out of another account, so a frozen wallet's balance stays locked in it. | Docs + Source | P9: transfers go "from the sender account to the specified recipient account"; mint and burn change "the balance of the sender's account", and only the governance account may send them. SDK `TokenOperationType`: transfer, mint, burn, four list updates, pause, unpause; no forced transfer. |
+| The gRPC API streams finalized blocks. | Docs + Source | [gRPC API](https://docs.concordium.com/concordium-grpc-api/) `GetFinalizedBlocks`: "Return a stream of blocks that are finalized from the time the query is made onward."; web SDK `getFinalizedBlocks(abortSignal?)`. |
+| Token id and decimals are configuration in our code. | Source | `packages/kya-core/src/config.ts`: `token.id` (overridable with `KYA_TOKEN_ID`) and `token.decimals`; `PltRail` reads the token's decimals from the chain. |
+
+## 9. Still open
 
 | Item | When |
 | --- | --- |

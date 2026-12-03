@@ -47,10 +47,23 @@ holds paths only. See `.env.example`.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): parts, diagrams, tiers and design decisions.
 - [`docs/TESTNET.md`](docs/TESTNET.md): accounts, identities, agents and every transaction.
 - [`docs/VERIFIED.md`](docs/VERIFIED.md): what we checked against official sources, and how.
+- [`docs/PATH-TO-MAINNET.md`](docs/PATH-TO-MAINNET.md): who runs what in production, keys and dual
+  control, gaps before mainnet and the rollout.
+- [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md): regulatory fit (draft, under review).
 
 ## Not production-ready
 
 Testnet demo. Unaudited. All identity attributes are invented.
+
+## Path to mainnet
+
+Details in [docs/PATH-TO-MAINNET.md](docs/PATH-TO-MAINNET.md).
+
+1. A licensed bank or trust company issues its own PLT on Concordium mainnet and holds its governance key.
+2. The key sits in the issuer's HSM. Freezes run automatically; unfreezing, minting and burning need two people.
+3. The issuer's compliance team sets the KYA policy. NexBridge supplies the Desk and holds neither the key nor customer funds.
+4. First users are companies whose procurement agents pay for data and software APIs, and the sellers of those APIs.
+5. When Concordium's Protocol-Level Locks go live (scheduled for 2027-01-27), mandate limits also hold on chain.
 
 ## Team
 
