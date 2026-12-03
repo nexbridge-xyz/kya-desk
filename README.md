@@ -5,17 +5,22 @@ KYA Desk: Know-Your-Agent controls for stablecoin issuers, enforced on chain.
 A testnet demo on Concordium, in progress (Phase 1 of 5, 2026-12-03). Judges: start with
 [`docs/JUDGES.md`](docs/JUDGES.md).
 
+Today the registry, badge, Concordium ID and signature checks are live on testnet. The token
+controls are not on chain yet: they run on `FakeRail` until Concordium issues the KYAJPY test
+token.
+
 ## What works today
 
 - **Agents with valid badges.** Two agents in the Concordium Agent Registry (#1679 and #1680),
   each with a valid "Verified by Concordium" badge.
 - **The Desk's onboarding API.** An agent applies, its registered wallet signs a one-time
   challenge, and the Desk runs the checks for the tier it asked for. Tier 2 adds a Concordium ID
-  proof made in the owner's wallet (18 or over, country of residence in an allowed set, neither
-  value revealed) and a mandate signed by the owner. Every completed application writes one
-  decision record to a hash-chained evidence log.
-- **Hashes on chain, not data.** Proof requests and audit records are anchored on testnet as
-  hashes; the Desk never holds an owner's key or seed phrase.
+  proof made on the owner's side, never by the Desk (18 or over, country of residence in an
+  allowed set, neither value revealed), and a mandate signed by the owner. In the demo, a script
+  stands in for the owner's wallet. Every completed application writes one decision record to a
+  hash-chained evidence log.
+- **Hashes on chain, not data.** Each proof request, and the audit record of each approved
+  proof, is anchored on testnet as a hash. The Desk never holds an owner's key or seed phrase.
 - **Token rules.** The KYAJPY test token has been requested from Concordium. Until it is issued,
   the token steps run on `FakeRail`, which follows the same allow-list and deny-list rules;
   `PltRail` already reads live Protocol-Level Tokens.
