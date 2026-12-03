@@ -19,3 +19,6 @@ export * from './identity/request.js';
 export * from './identity/verify.js';
 export * from './mandate.js';
 export * from './evidence.js';
+export * from './rail/fake.js';
+export * from './rail/plt.js';
+export * from './tiers.js';
