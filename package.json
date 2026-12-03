@@ -31,7 +31,9 @@
     "anchor:show": "pnpm --filter @kya-desk/scripts run anchor:show",
     "plt:read": "pnpm --filter @kya-desk/scripts run plt:read",
     "desk": "pnpm --filter @kya-desk/desk start",
-    "demo:onboard": "pnpm --filter @kya-desk/scripts run demo:onboard"
+    "demo:onboard": "pnpm --filter @kya-desk/scripts run demo:onboard",
+    "testnet:ledger": "pnpm --filter @kya-desk/scripts run testnet:ledger",
+    "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

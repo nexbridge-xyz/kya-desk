@@ -1,0 +1,112 @@
+{
+  "network": "testnet",
+  "note": "Anchors sent by desk-ops in two development runs of pnpm demo:onboard on 2026-12-03, before the first committed run. Their FakeRail transaction hashes repeated between runs (fixed in 0306f0b), so their Desk log was moved out of the repository and kept privately; it holds the same kind of records as evidence/desk-log.fake.jsonl. Listed here so that docs/TESTNET.md accounts for every transaction desk-ops sent.",
+  "anchors": [
+    {
+      "run": 1,
+      "at": "2026-12-03T02:09:24.853Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "approved",
+      "anchor": "proof request anchor",
+      "hash": "093819adf6a2717116e6eccd0f3320ae63dad1df6c9bf6c6704e03e6bf38f1ce",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/093819adf6a2717116e6eccd0f3320ae63dad1df6c9bf6c6704e03e6bf38f1ce"
+    },
+    {
+      "run": 1,
+      "at": "2026-12-03T02:09:24.853Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "approved",
+      "anchor": "audit record anchor",
+      "hash": "828d1a591c0f5c71ff78605133efb9a04f4196035a1079de9502c3dbdb5f2993",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/828d1a591c0f5c71ff78605133efb9a04f4196035a1079de9502c3dbdb5f2993"
+    },
+    {
+      "run": 1,
+      "at": "2026-12-03T02:09:40.542Z",
+      "agent": "seller (#1680)",
+      "tier": 3,
+      "outcome": "approved",
+      "anchor": "proof request anchor",
+      "hash": "ea4e87b38d21b3a567b6779cf904f9cf4d40bb1e099ed5a45543f20cd7547a0c",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/ea4e87b38d21b3a567b6779cf904f9cf4d40bb1e099ed5a45543f20cd7547a0c"
+    },
+    {
+      "run": 1,
+      "at": "2026-12-03T02:09:40.542Z",
+      "agent": "seller (#1680)",
+      "tier": 3,
+      "outcome": "approved",
+      "anchor": "audit record anchor",
+      "hash": "9d0594d4607b03e9fc26811aadfb3dad701815411a35d83dc2c71c63d418b787",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/9d0594d4607b03e9fc26811aadfb3dad701815411a35d83dc2c71c63d418b787"
+    },
+    {
+      "run": 1,
+      "at": "2026-12-03T02:09:58.739Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "rejected",
+      "failed": [
+        "mandate.notExpired"
+      ],
+      "anchor": "proof request anchor",
+      "hash": "ba18079f492bb61c733001f04f38880a5ecbeb44cda02da4e115faf6b5fe5dfd",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/ba18079f492bb61c733001f04f38880a5ecbeb44cda02da4e115faf6b5fe5dfd"
+    },
+    {
+      "run": 2,
+      "at": "2026-12-03T02:11:12.875Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "approved",
+      "anchor": "proof request anchor",
+      "hash": "9275ea0a940b4e68ca2050cd350de7df6a68f8403892f4301a7c7df853d7eea3",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/9275ea0a940b4e68ca2050cd350de7df6a68f8403892f4301a7c7df853d7eea3"
+    },
+    {
+      "run": 2,
+      "at": "2026-12-03T02:11:12.875Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "approved",
+      "anchor": "audit record anchor",
+      "hash": "f5ebbe1155dae5d22c6dec4dc9f23ac952aeb62c7848f4fe941fb11d55701dd1",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/f5ebbe1155dae5d22c6dec4dc9f23ac952aeb62c7848f4fe941fb11d55701dd1"
+    },
+    {
+      "run": 2,
+      "at": "2026-12-03T02:11:28.495Z",
+      "agent": "seller (#1680)",
+      "tier": 3,
+      "outcome": "approved",
+      "anchor": "proof request anchor",
+      "hash": "4fa52adc1c3abb82918f09871b7108f917bbb5dbc18d8f393f22d147773400d5",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/4fa52adc1c3abb82918f09871b7108f917bbb5dbc18d8f393f22d147773400d5"
+    },
+    {
+      "run": 2,
+      "at": "2026-12-03T02:11:28.495Z",
+      "agent": "seller (#1680)",
+      "tier": 3,
+      "outcome": "approved",
+      "anchor": "audit record anchor",
+      "hash": "300ca0c9b51a8ec0550dc0ef223c18d20e6d8ee01d3537dcf25c435931ea3b0f",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/300ca0c9b51a8ec0550dc0ef223c18d20e6d8ee01d3537dcf25c435931ea3b0f"
+    },
+    {
+      "run": 2,
+      "at": "2026-12-03T02:11:46.789Z",
+      "agent": "agent-a (#1679)",
+      "tier": 2,
+      "outcome": "rejected",
+      "failed": [
+        "mandate.notExpired"
+      ],
+      "anchor": "proof request anchor",
+      "hash": "74161e9665ef2b167928bc29852458885ad087ef32134535fce0ab0489a563af",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/74161e9665ef2b167928bc29852458885ad087ef32134535fce0ab0489a563af"
+    }
+  ]
+}
