@@ -192,6 +192,17 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
       );
   }
 
+  const loopFile = evidenceDir('phase2', 'ccd-loop.json');
+  for (const p of readJson<{ payments: Array<{ path: string; hash: string }> }>(loopFile)
+    .payments) {
+    entries.push({
+      group: 'x402 payments in CCD (Phase 2)',
+      what: `agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (${p.path.split(':')[0]})`,
+      hash: p.hash,
+      source: rel(loopFile),
+    });
+  }
+
   const devFile = evidenceDir('phase1', 'dev-runs.json');
   for (const d of readJson<{
     anchors: Array<{
