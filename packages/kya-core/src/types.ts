@@ -208,7 +208,16 @@ export interface FreezeRecord {
 }
 
 export type EvidenceKind =
-  'decision' | 'load' | 'payment' | 'freeze' | 'unfreeze' | 'offboard' | 'anchor' | 'drill';
+  | 'decision'
+  | 'load'
+  | 'payment'
+  | 'freeze'
+  | 'unfreeze'
+  | 'offboard'
+  | 'anchor'
+  | 'drill'
+  /** A later note on earlier entries; it never changes them. */
+  | 'annotation';
 
 /** One line of the append-only JSONL evidence log. */
 export interface EvidenceEntry<P = unknown> {

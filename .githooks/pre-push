@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses a push while TypeScript files under apps/, packages/ or scripts/ are untracked, so a
+# file left out of a commit fails here and not in CI. Installed by `pnpm install` (prepare).
+untracked=$(git ls-files --others --exclude-standard -- apps packages scripts | grep -E '\.(ts|tsx)$')
+if [ -n "$untracked" ]; then
+  echo "pre-push: these TypeScript files are not tracked by git:" >&2
+  echo "$untracked" | sed 's/^/  /' >&2
+  echo "Commit them (or delete them) before pushing." >&2
+  exit 1
+fi

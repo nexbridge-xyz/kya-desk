@@ -1,0 +1,14 @@
+{
+  "network": "testnet",
+  "note": "Proof request anchors that desk-ops sent while testing the owner-proof checks outside pnpm owner:proof and pnpm demo:onboard. Listed so that docs/TESTNET.md accounts for every transaction desk-ops sent.",
+  "anchors": [
+    {
+      "at": "2026-12-03T01:49:22.605Z",
+      "agent": "agent-a (#1679)",
+      "anchor": "proof request anchor",
+      "purpose": "A second request for agent #1679. The Desk refused a proof made for an earlier request when it was checked against this one (owner.binding).",
+      "hash": "0d297d5c986c46c710884e0019806a8769a3a3eadb87550a5d2a6d2a80b6ce4b",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/0d297d5c986c46c710884e0019806a8769a3a3eadb87550a5d2a6d2a80b6ce4b"
+    }
+  ]
+}

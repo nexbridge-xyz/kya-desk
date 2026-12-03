@@ -25,6 +25,7 @@ const KINDS: readonly EvidenceKind[] = [
   'offboard',
   'anchor',
   'drill',
+  'annotation',
 ];
 
 type Unhashed<P> = Omit<EvidenceEntry<P>, 'hash'>;

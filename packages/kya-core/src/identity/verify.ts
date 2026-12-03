@@ -1,9 +1,10 @@
 /**
  * Desk-side verification of an owner's or business's proof (Verify and Access, SDK V1 types).
  *
- * Every step runs here and is awaited: the request anchor, the zero-knowledge proofs against chain
- * data, the credential's status, the context (binding and block), the statements, the identity
- * provider and the account behind the credential.
+ * Every step runs here, one by one, and each becomes a named check in the decision record: the
+ * request anchor, the zero-knowledge proofs against chain data, the credential's status, the
+ * context (binding and block), the statements, the identity provider and the account behind the
+ * credential.
  *
  * After a pass, the Desk keeps the full audit record privately and anchors only its hash.
  */
