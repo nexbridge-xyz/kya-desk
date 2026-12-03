@@ -44,9 +44,10 @@ listed, and the KYAJPY token's allow and deny lists are enforced by the chain.
 The seller issues a one-time nonce in each 402 answer and checks that the finalized transfer
 carries it as its memo. The official `@x402/concordium` client cannot add a memo: its CCD transfer
 has none and its PLT transfer sets `memo: undefined`, and its builders are private, so they cannot
-be overridden. `src/scheme.ts` is therefore adapted from the official client (credited in the
-file): the same flow, plus the nonce as memo (a CCD `transferWithMemo`, or the PLT transfer's
-`CborMemo`).
+be overridden. So `src/scheme.ts` is adapted from the official client: the same flow, plus the
+nonce as memo (a CCD `transferWithMemo`, or the PLT transfer's `CborMemo`). That file stays under
+Apache-2.0. It carries the original notice and a line on what changed; see
+`THIRD_PARTY_NOTICES.md`.
 
 ## Its record
 
