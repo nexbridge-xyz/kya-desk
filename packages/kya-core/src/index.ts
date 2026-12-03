@@ -10,3 +10,6 @@ export * from './util/hash.js';
 export * from './util/limiter.js';
 export * from './chain/submit.js';
 export * from './signatures.js';
+export * from './registry/writer.js';
+export * from './registry/card.js';
+export * from './registry/badge.js';

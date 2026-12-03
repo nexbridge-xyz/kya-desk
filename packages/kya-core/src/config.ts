@@ -25,6 +25,8 @@ export interface TierLimits {
 
 export interface KyaConfig {
   network: NetworkName;
+  /** CAIP-2 chain id: "ccd:" + the first 32 hex characters of the genesis block hash. */
+  chainId: string;
   grpc: GrpcEndpoint;
   walletProxyUrl: string;
   explorer: {
@@ -38,10 +40,15 @@ export interface KyaConfig {
     governanceAccount: string;
   };
   registry: {
+    /** The CIS-8004 Agent Registry instance. */
     contract: { index: bigint; subindex: bigint };
-    badgeApi: string;
+    /** The CIS-8 external key registry linked to it. */
+    cis8: { index: bigint; subindex: bigint };
+    /** Concordium's hosted Agent Registry service: REST under /v1, MCP at /mcp. */
+    serviceUrl: string;
     mcpUrl: string;
     appUrl: string;
+    badgeDocsUrl: string;
   };
   /** Requests per second we allow ourselves against public endpoints. */
   publicRateLimitPerSecond: number;
@@ -67,6 +74,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const TESTNET_DEFAULTS: KyaConfig = {
   network: 'testnet',
+  chainId: 'ccd:4221332d34e1694168c2a0c0b3fd0f27',
   grpc: { host: 'grpc.testnet.concordium.com', port: 20000, tls: true },
   walletProxyUrl: 'https://wallet-proxy.testnet.concordium.com',
   explorer: {
@@ -80,9 +88,12 @@ export const TESTNET_DEFAULTS: KyaConfig = {
   },
   registry: {
     contract: { index: 12802n, subindex: 0n },
-    badgeApi: 'https://agent-registry-mcp.concordium.com/v1/check-badge',
+    cis8: { index: 12801n, subindex: 0n },
+    serviceUrl: 'https://agent-registry-mcp.concordium.com',
     mcpUrl: 'https://agent-registry-mcp.concordium.com/mcp',
     appUrl: 'https://agent-registry.concordium.com',
+    badgeDocsUrl:
+      'https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html',
   },
   publicRateLimitPerSecond: 2,
   tiers: {

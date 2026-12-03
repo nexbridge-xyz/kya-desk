@@ -57,7 +57,7 @@ async function checkBadge(agent: RegistryAgent): Promise<{ badge: string; result
     contract: reader.contract,
     id: agent.agentId,
   });
-  const url = `${config.registry.badgeApi}/${badge}?network=testnet`;
+  const url = `${config.registry.serviceUrl}/v1/check-badge/${badge}?network=testnet`;
   await politePause(700);
   const res = await fetch(url, { headers: { accept: 'application/json' } });
   const text = await res.text();

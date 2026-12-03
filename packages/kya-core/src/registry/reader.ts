@@ -16,7 +16,29 @@ import {
 import type { ConcordiumGRPCClient } from '@concordium/web-sdk';
 import type { RegistryAgent } from '../types.js';
 
-const CONTRACT_NAME = ContractName.fromString('CIS-8004');
+export const CIS8004_CONTRACT_NAME = ContractName.fromString('CIS-8004');
+const CONTRACT_NAME = CIS8004_CONTRACT_NAME;
+
+/**
+ * CIS-8004 rejection error codes, from the standard's "Rejection errors" table
+ * (proposals.concordium.com/CIS/cis-8004.html). Checked live: an unauthorized setAgentURI
+ * rejects with -7201 and a bad setAgentWallet proof with -7212.
+ */
+export const CIS8004_ERROR_CODES: Readonly<Record<number, string>> = {
+  [-7200]: 'AgentNotFound',
+  [-7201]: 'Unauthorized',
+  [-7202]: 'AgentRevoked',
+  [-7204]: 'ExternalReferenceTaken',
+  [-7206]: 'InvalidExternalReference',
+  [-7208]: 'InvalidMetadata',
+  [-7211]: 'ReservedKey',
+  [-7212]: 'InvalidAgentWalletProof',
+  [-7213]: 'InvalidTransfer',
+};
+
+export function nameCis8004Error(code: number): string | undefined {
+  return CIS8004_ERROR_CODES[code];
+}
 
 /** A contract view that the contract itself rejected (e.g. AgentNotFound) or that failed to run. */
 export class RegistryViewError extends Error {
@@ -56,7 +78,7 @@ interface AgentOfJson {
 }
 
 export class RegistryReader {
-  private schema: ArrayBuffer | undefined;
+  private schemaCache: ArrayBuffer | undefined;
 
   constructor(
     private readonly client: ConcordiumGRPCClient,
@@ -67,13 +89,14 @@ export class RegistryReader {
     return new RegistryReader(client, ContractAddress.create(index, subindex));
   }
 
-  private async moduleSchema(): Promise<ArrayBuffer> {
-    if (this.schema) return this.schema;
+  /** The registry module's embedded schema (cached). */
+  async schema(): Promise<ArrayBuffer> {
+    if (this.schemaCache) return this.schemaCache;
     const instance = await this.client.getInstanceInfo(this.contract);
     const raw = await this.client.getEmbeddedSchema(instance.sourceModule);
     if (!raw) throw new Error('registry module has no embedded schema');
-    this.schema = raw.buffer;
-    return this.schema;
+    this.schemaCache = raw.buffer;
+    return this.schemaCache;
   }
 
   /** Token ids are u64, rendered by the schema as 16 lowercase hex chars, little-endian. */
@@ -89,7 +112,7 @@ export class RegistryReader {
   }
 
   private async view(entrypoint: string, parameter: unknown): Promise<unknown> {
-    const schema = await this.moduleSchema();
+    const schema = await this.schema();
     const ep = EntrypointName.fromString(entrypoint);
     const result = await this.client.invokeContract({
       contract: this.contract,
