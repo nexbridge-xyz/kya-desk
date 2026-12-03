@@ -1,6 +1,5 @@
 {
   "network": "testnet",
-  "createdAt": "2026-12-03",
   "note": "Demo accounts created headlessly (scripts/src/accounts/create.ts) and funded from the testnet faucet (scripts/src/accounts/fund.ts). Identity attributes are invented. Keys are not in this repository.",
   "identityProvider": "Concordium testnet IP (index 0)",
   "accounts": [
@@ -10,7 +9,8 @@
       "credentialCounter": 0,
       "address": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
       "creationTx": "8d469a758be4f717dfd06a8dd53690d1d54babf08dc3dcdd12e592023c925985",
-      "faucetTx": "4757654476d69d5251e5fc22ac9d3460c51b67beeeb86e0d015a025d48d1d20b"
+      "faucetTx": "4757654476d69d5251e5fc22ac9d3460c51b67beeeb86e0d015a025d48d1d20b",
+      "createdAt": "2026-12-03"
     },
     {
       "role": "agent-a",
@@ -18,7 +18,8 @@
       "credentialCounter": 1,
       "address": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
       "creationTx": "d8de450c919fc0300dd17a348a0fb003e23586c449ce76df5d6762165f5d455d",
-      "faucetTx": "ba06267d0751aed9fc465416b67f51fbfec8b01c1dc50c62c5908c7aeee6b53f"
+      "faucetTx": "ba06267d0751aed9fc465416b67f51fbfec8b01c1dc50c62c5908c7aeee6b53f",
+      "createdAt": "2026-12-03"
     },
     {
       "role": "owner-b",
@@ -26,7 +27,8 @@
       "credentialCounter": 0,
       "address": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
       "creationTx": "c8e82bc2b1f13e077def019d747e6d2551edc5d67f9e4afb42fa354f4a800856",
-      "faucetTx": "c8a0ae8b642ea6498ecffe7544bc1f2bbccdf1b5d24fde8e17133ec50145af03"
+      "faucetTx": "c8a0ae8b642ea6498ecffe7544bc1f2bbccdf1b5d24fde8e17133ec50145af03",
+      "createdAt": "2026-12-03"
     },
     {
       "role": "agent-b",
@@ -34,7 +36,8 @@
       "credentialCounter": 1,
       "address": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
       "creationTx": "5ec54fd412f61a1c6a59eb0b7375fd653dfea5bfa135adfc5e871498587e7952",
-      "faucetTx": "7b9ada52bc1120c7d7c42841e1b64e7272b092039f83c0420612e14347b30ddd"
+      "faucetTx": "7b9ada52bc1120c7d7c42841e1b64e7272b092039f83c0420612e14347b30ddd",
+      "createdAt": "2026-12-03"
     },
     {
       "role": "seller",
@@ -42,13 +45,24 @@
       "credentialCounter": 0,
       "address": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
       "creationTx": "4b38bcfaf3ef22a66dcfadfe135698d5da2143cdad8e9902b1ed145f8af04ed0",
-      "faucetTx": "f641f1ff2e9f1f5a248a3f8fbec6ca6b2c95c207fc2a0555b4a1e4e8a6304789"
+      "faucetTx": "f641f1ff2e9f1f5a248a3f8fbec6ca6b2c95c207fc2a0555b4a1e4e8a6304789",
+      "createdAt": "2026-12-03"
+    },
+    {
+      "role": "desk-ops",
+      "identity": "desk-ops (company attributes)",
+      "credentialCounter": 0,
+      "address": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "creationTx": "500c88138ac6f88d2133abc9c342937241e23b42197fb2a4580d04e5858aa483",
+      "faucetTx": "fa534ead36b1882e644ab537f59a7ff4c9e3bf9b29b327fb3b1f3b49725dee3f",
+      "createdAt": "2026-12-03",
+      "note": "The issuer's operations account: pays for on-chain anchoring and sponsors fees, so the governance key is used only for governance operations and treasury transfers."
     },
     {
       "role": "issuer",
       "identity": "the issuer's Browser Wallet testnet identity",
       "address": "37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj",
-      "note": "Governance account requested for KYAJPY. Created in the Browser Wallet, not by these scripts."
+      "note": "Governance account of KYAJPY, created in the Browser Wallet, not by these scripts. Used only for token governance (allow list, deny list, mint, burn) and treasury transfers."
     }
   ]
 }

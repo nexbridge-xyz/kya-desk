@@ -2,9 +2,13 @@
  * The demo identities and accounts. Every attribute is invented for testnet; none belongs to a
  * real person or company. Each agent wallet is an account of its owner's identity, so the
  * lawful disclosure route from the wallet leads to the accountable owner.
+ *
+ * `desk-ops` is the issuer's operations account: it pays for on-chain anchoring and sponsors
+ * fees, so the token's governance key (Jack's `issuer` export) is only used for governance
+ * operations and treasury transfers.
  */
 
-export type Role = 'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b';
+export type Role = 'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b' | 'desk-ops';
 
 export interface IdentitySpec {
   name: string;
@@ -68,6 +72,17 @@ export const IDENTITIES: IdentitySpec[] = [
       registrationAuth: 'Fictional testnet registry',
     },
     accounts: [{ role: 'seller', credNumber: 0 }],
+  },
+  {
+    name: 'desk-ops',
+    kind: 'company',
+    attributes: {
+      legalName: 'Example Issuer Operations K.K.',
+      legalCountry: 'JP',
+      businessNumber: 'KYA-TEST-0002',
+      registrationAuth: 'Fictional testnet registry',
+    },
+    accounts: [{ role: 'desk-ops', credNumber: 0 }],
   },
 ];
 
