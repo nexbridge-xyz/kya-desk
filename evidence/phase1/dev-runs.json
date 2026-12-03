@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "note": "Anchors sent by desk-ops in two development runs of pnpm demo:onboard on 2026-12-03, before the first committed run. Their FakeRail transaction hashes repeated between runs (fixed in 0306f0b), so their Desk log was moved out of the repository and kept privately; it holds the same kind of records as evidence/desk-log.fake.jsonl. Listed here so that docs/TESTNET.md accounts for every transaction desk-ops sent.",
+  "note": "Anchors sent by desk-ops in two development runs of pnpm demo:onboard on 2026-12-03, before the first committed run. Their FakeRail transaction hashes repeated between runs (fixed in 0306f0b), so their Desk log was moved out of the repository and kept privately; it holds the same kind of records as evidence/desk-log.fake.jsonl. Listed here so that docs/TESTNET.md accounts for every transaction desk-ops sent. Their decisions are not in evidence/desk-log.fake.jsonl, so they do not count toward that log's self-serve daily cap.",
   "anchors": [
     {
       "run": 1,
