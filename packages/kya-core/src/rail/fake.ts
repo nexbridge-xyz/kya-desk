@@ -25,12 +25,23 @@ export interface FakeRailOptions {
   now?: () => Date;
 }
 
+/** One FakeRail transaction, with what it asked for, whether or not it succeeded. */
 export interface FakeTransaction {
   seq: number;
   sender: Address;
   operation: string;
+  /** Transfers: the recipient. */
+  to?: Address;
+  /** Transfers, mint and burn, in the smallest unit. */
+  amount?: bigint;
+  /** Transfers: the memo as sent. */
+  memo?: string;
+  /** List updates: the account added to or removed from the list. */
+  target?: Address;
   ref: TxRef;
 }
+
+type TxDetails = Pick<FakeTransaction, 'to' | 'amount' | 'memo' | 'target'>;
 
 /** Memo limit we keep to (CIS-7 allows 256 bytes; P9 says 255). */
 export const MEMO_MAX_BYTES = 255;
@@ -87,39 +98,60 @@ export class FakeRail implements TokenRail {
   }
 
   allow(account: Address): Promise<TxRef> {
-    return this.governance('addAllowList', this.o.allowList, () => this.allowed.add(account));
+    return this.governance('addAllowList', this.o.allowList, () => this.allowed.add(account), {
+      target: account,
+    });
   }
 
   disallow(account: Address): Promise<TxRef> {
-    return this.governance('removeAllowList', this.o.allowList, () => this.allowed.delete(account));
+    return this.governance(
+      'removeAllowList',
+      this.o.allowList,
+      () => this.allowed.delete(account),
+      { target: account },
+    );
   }
 
   deny(account: Address): Promise<TxRef> {
-    return this.governance('addDenyList', this.o.denyList, () => this.denied.add(account));
+    return this.governance('addDenyList', this.o.denyList, () => this.denied.add(account), {
+      target: account,
+    });
   }
 
   undeny(account: Address): Promise<TxRef> {
-    return this.governance('removeDenyList', this.o.denyList, () => this.denied.delete(account));
+    return this.governance('removeDenyList', this.o.denyList, () => this.denied.delete(account), {
+      target: account,
+    });
   }
 
   mint(amount: bigint): Promise<TxRef> {
     if (amount <= 0n) return Promise.reject(new Error('mint amount must be positive'));
-    return this.governance('mint', this.o.mintable, () => {
-      this.supply += amount;
-      this.credit(this.o.governanceAccount, amount);
-    });
+    return this.governance(
+      'mint',
+      this.o.mintable,
+      () => {
+        this.supply += amount;
+        this.credit(this.o.governanceAccount, amount);
+      },
+      { amount },
+    );
   }
 
   burn(amount: bigint): Promise<TxRef> {
     if (amount <= 0n) return Promise.reject(new Error('burn amount must be positive'));
     const gov = this.o.governanceAccount;
     if ((this.balances.get(gov) ?? 0n) < amount) {
-      return Promise.resolve(this.record(gov, 'burn', 'tokenBalanceInsufficient'));
+      return Promise.resolve(this.record(gov, 'burn', 'tokenBalanceInsufficient', { amount }));
     }
-    return this.governance('burn', this.o.burnable, () => {
-      this.supply -= amount;
-      this.credit(gov, -amount);
-    });
+    return this.governance(
+      'burn',
+      this.o.burnable,
+      () => {
+        this.supply -= amount;
+        this.credit(gov, -amount);
+      },
+      { amount },
+    );
   }
 
   /** A transfer from the governance account (the issuer treasury). */
@@ -135,18 +167,28 @@ export class FakeRail implements TokenRail {
     if (request.memo !== undefined && Buffer.byteLength(request.memo, 'utf8') > MEMO_MAX_BYTES) {
       return Promise.reject(new Error(`memo is longer than ${MEMO_MAX_BYTES} bytes`));
     }
+    const details: TxDetails = {
+      to: request.to,
+      amount: request.amount,
+      ...(request.memo !== undefined ? { memo: request.memo } : {}),
+    };
     const reason = this.transferRejection(sender, request);
-    if (reason) return Promise.resolve(this.record(sender, 'transfer', reason));
+    if (reason) return Promise.resolve(this.record(sender, 'transfer', reason, details));
     this.credit(sender, -request.amount);
     this.credit(request.to, request.amount);
-    return Promise.resolve(this.record(sender, 'transfer'));
+    return Promise.resolve(this.record(sender, 'transfer', undefined, details));
   }
 
   /** Test helper: pause or unpause, as the governance account would. */
   setPaused(paused: boolean): Promise<TxRef> {
-    return this.governance(paused ? 'pause' : 'unpause', true, () => {
-      this.paused = paused;
-    });
+    return this.governance(
+      paused ? 'pause' : 'unpause',
+      true,
+      () => {
+        this.paused = paused;
+      },
+      {},
+    );
   }
 
   private transferRejection(sender: Address, { to, amount }: TransferRequest): string | undefined {
@@ -162,27 +204,40 @@ export class FakeRail implements TokenRail {
     return undefined;
   }
 
-  private governance(operation: string, supported: boolean, apply: () => unknown): Promise<TxRef> {
+  private governance(
+    operation: string,
+    supported: boolean,
+    apply: () => unknown,
+    details: TxDetails,
+  ): Promise<TxRef> {
     const gov = this.o.governanceAccount;
-    if (!supported) return Promise.resolve(this.record(gov, operation, 'unsupportedOperation'));
+    if (!supported) {
+      return Promise.resolve(this.record(gov, operation, 'unsupportedOperation', details));
+    }
     if (this.paused && (operation === 'mint' || operation === 'burn')) {
       return Promise.resolve(
         this.record(
           gov,
           operation,
           `operationNotPermitted {"reason":"token operation ${operation} is paused"}`,
+          details,
         ),
       );
     }
     apply();
-    return Promise.resolve(this.record(gov, operation));
+    return Promise.resolve(this.record(gov, operation, undefined, details));
   }
 
   private credit(account: Address, delta: bigint): void {
     this.balances.set(account, (this.balances.get(account) ?? 0n) + delta);
   }
 
-  private record(sender: Address, operation: string, rejection?: string): TxRef {
+  private record(
+    sender: Address,
+    operation: string,
+    rejection?: string,
+    details: TxDetails = {},
+  ): TxRef {
     const seq = this.ledger.length;
     const hash = sha256Hex(`fake-rail|${this.instance}|${seq}|${sender}|${operation}`);
     const ref: TxRef = {
@@ -192,7 +247,7 @@ export class FakeRail implements TokenRail {
       finalizedAt: this.o.now().toISOString(),
       explorerUrl: `fake://${this.o.tokenId.toLowerCase()}/tx/${hash}`,
     };
-    this.ledger.push({ seq, sender, operation, ref });
+    this.ledger.push({ seq, sender, operation, ...details, ref });
     return ref;
   }
 }
