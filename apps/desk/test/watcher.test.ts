@@ -21,6 +21,28 @@ describe('watcher: sponsor budget', () => {
     expect(warnings[0]).toContain('below 2000.000000 CCD');
   });
 
+  it('alerts when a listed wallet holds more than its cap', async () => {
+    const warnings: string[] = [];
+    const w = new Watcher({
+      account: OPS,
+      balanceOf: () => Promise.resolve(10_000_000_000n),
+      minimumMicroCcd: 1n,
+      warn: (m) => warnings.push(m),
+      caps: {
+        listed: () => [
+          { agentId: 'a', wallet: 'W1', cap: 1000n, label: 'agent #1' },
+          { agentId: 'b', wallet: 'W2', cap: 1000n, label: 'agent #2' },
+        ],
+        balanceOf: (w) => Promise.resolve(w === 'W1' ? 1500n : 1000n),
+        format: (v) => `¥${v}`,
+      },
+    });
+    await w.tick();
+    expect(w.aboveCap()).toEqual([{ agentId: 'a', wallet: 'W1', balance: '¥1500', cap: '¥1000' }]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^ALERT agent #1 \(W1\) holds ¥1500, above its cap of ¥1000/);
+  });
+
   it('reports a failed read and keeps going', async () => {
     const warnings: string[] = [];
     const w = new Watcher({

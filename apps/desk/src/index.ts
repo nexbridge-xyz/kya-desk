@@ -18,7 +18,9 @@ import {
   createGrpcClient,
   createRateLimiter,
   explorerLinks,
+  formatYen,
   loadConfig,
+  parseAmount,
   yen,
 } from '@kya-desk/kya-core';
 import type { TokenRail } from '@kya-desk/kya-core';
@@ -102,6 +104,21 @@ async function main(): Promise<void> {
         .microCcdAmount,
     minimumMicroCcd: BigInt(Number(process.env.KYA_SPONSOR_MIN_CCD ?? 2000) * 1_000_000),
     warn: (m) => console.warn(`[watcher] ${m}`),
+    caps: {
+      listed: () =>
+        store
+          .agents()
+          // Tier 3 sellers are receive-only (cap 0): being paid is their purpose.
+          .filter((a) => a.status === 'active' && a.tier !== 3)
+          .map((a) => ({
+            agentId: a.agentId,
+            wallet: a.agentWallet,
+            cap: parseAmount(a.limits.balanceCap, config.token.decimals),
+            label: `agent ${a.agentId}`,
+          })),
+      balanceOf: (wallet) => rail.balanceOf(wallet),
+      format: (v) => formatYen(v, config.token.decimals),
+    },
   });
   watcher.start(60_000);
 
