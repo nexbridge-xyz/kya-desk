@@ -49,7 +49,7 @@ export function buildMcpServer(agent: BuyerAgent): McpServer {
     {
       title: 'Apply to the KYA Desk (Tier 1)',
       description:
-        "Applies to the issuer's KYA Desk for Tier 1 (self-serve). Asks for a one-time challenge, signs it with this agent's own wallet key in this process, and completes. Returns the decision, the first failed check if any, and the allow-list and load transactions. Does not apply if the Desk already lists the agent above Tier 1.",
+        "Applies to the issuer's KYA Desk for Tier 1 (self-serve). Asks for a one-time challenge, signs it with this agent's own wallet key in this process, and completes. Returns the decision, the first failed check if any, and the allow-list and load transactions. Does not apply if the Desk already lists the agent.",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

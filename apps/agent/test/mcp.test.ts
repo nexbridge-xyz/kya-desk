@@ -218,16 +218,13 @@ describe('kya_apply', () => {
     expect(deskHttp.posted).toEqual([]);
   });
 
-  it('marks a Tier 1 re-application of a listed agent as already listed', async () => {
-    const { client, desk, deskHttp } = await connect();
+  it('does not apply again when the Desk lists it at Tier 1', async () => {
+    const { client, desk, deskHttp, signer } = await connect();
     desk.answer = { reachable: true, listing: listing({ tier: 1 }) };
-    deskHttp.answers['/kya/apply'] = applied();
-    deskHttp.answers['/kya/complete'] = {
-      ...completed('approved'),
-      record: { ...completed('approved').record, txs: [] },
-    };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
-    expect(text(r)).toMatchObject({ ok: true, outcome: 'approved', alreadyListed: true, txs: [] });
+    expect(text(r)).toMatchObject({ ok: false, step: 'listing' });
+    expect(deskHttp.posted).toEqual([]);
+    expect(signer.signed).toEqual([]);
   });
 
   it('signs only a KYA Desk challenge for this agent and its own wallet', async () => {

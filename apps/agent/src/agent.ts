@@ -118,19 +118,24 @@ export class BuyerAgent {
    * own wallet, signs it with the agent's key in this process, and completes. Only the signature
    * leaves the process.
    *
-   * An agent the Desk already lists above Tier 1 does not apply: a Tier 1 approval would replace
-   * that listing with Tier 1 limits.
+   * An agent the Desk already lists does not apply: today an approval rewrites the listing, and
+   * above Tier 1 it would replace it with Tier 1 limits.
    */
   async apply(): Promise<ApplyResult> {
     const agentId = this.agentId;
     const before = await this.d.desk.status(agentId);
     if (!before.reachable)
       return { ok: false, step: 'listing', reason: before.error ?? 'the Desk is not reachable' };
-    if (before.listing && before.listing.tier > 1) {
+    // Until the Desk records an explicit already_listed outcome, any approval of a listed agent
+    // rewrites its listing (and above Tier 1 would downgrade it), so a listed agent does not apply.
+    if (before.listing) {
       return {
         ok: false,
         step: 'listing',
-        reason: `The Desk already lists this agent at Tier ${before.listing.tier}. A Tier 1 application would replace that listing, so the agent does not apply.`,
+        reason:
+          before.listing.tier > 1
+            ? `The Desk already lists this agent at Tier ${before.listing.tier}. A Tier 1 application would replace that listing, so the agent does not apply.`
+            : 'The Desk already lists this agent at Tier 1. It does not apply again until the Desk records re-applications as already listed.',
       };
     }
     const firstFailed = (checks: DeskCheck[] | undefined) => checks?.find((c) => !c.passed);
