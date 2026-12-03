@@ -18,7 +18,8 @@
     "agents:register": "tsx src/phase1/register-agents.ts",
     "owner:proof": "tsx src/phase1/owner-proof.ts",
     "anchor:show": "tsx src/tools/anchor-show.ts",
-    "plt:read": "tsx src/phase1/plt-read.ts"
+    "plt:read": "tsx src/phase1/plt-read.ts",
+    "demo:onboard": "tsx src/demo/onboard.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",

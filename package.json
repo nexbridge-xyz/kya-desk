@@ -30,7 +30,8 @@
     "owner:proof": "pnpm --filter @kya-desk/scripts run owner:proof",
     "anchor:show": "pnpm --filter @kya-desk/scripts run anchor:show",
     "plt:read": "pnpm --filter @kya-desk/scripts run plt:read",
-    "desk": "pnpm --filter @kya-desk/desk start"
+    "desk": "pnpm --filter @kya-desk/desk start",
+    "demo:onboard": "pnpm --filter @kya-desk/scripts run demo:onboard"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
