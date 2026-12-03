@@ -1,8 +1,9 @@
 /**
  * Records that the Desk's token steps move to another rail, as one more entry in the same hash
- * chain. Every listing before it ends and no balance carries over; agents are then onboarded
- * again through the normal paths. Run it with the Desk stopped: the Desk keeps the chain's head
- * in memory, and a Desk on the new rail refuses to start until this entry exists.
+ * chain. Every listing before it ends, no balance carries over and open applications are
+ * dropped; agents are then onboarded again through the normal paths. Run it with the Desk that
+ * writes this log stopped (it keeps the chain's head in memory); a Desk on the new rail refuses
+ * to start until this entry exists. A rehearsal on a copy (--log <copy>) can run beside a Desk.
  *
  *   pnpm evidence:switch-rail --to plt [--log evidence/desk-log.jsonl] [--note "<extra text>"]
  */
@@ -17,13 +18,18 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-async function deskAnswers(): Promise<boolean> {
+/** The log a Desk on the local port writes, as /kya/status names it; undefined when none answers. */
+async function runningDeskLog(): Promise<string | undefined> {
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);
   try {
-    await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1_000) });
-    return true;
+    const res = await fetch(`http://127.0.0.1:${port}/kya/status`, {
+      signal: AbortSignal.timeout(1_000),
+    });
+    const status = (await res.json()) as { evidenceLog?: string };
+    // A Desk too old to say which log it writes is treated as writing the live one.
+    return path.resolve(REPO_ROOT, status.evidenceLog ?? 'evidence/desk-log.jsonl');
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -35,8 +41,12 @@ async function main(): Promise<void> {
     );
     process.exit(2);
   }
-  if (await deskAnswers()) throw new Error('A Desk answers on its port: stop it first.');
-  const log = new EvidenceLog(path.resolve(REPO_ROOT, arg('log') ?? 'evidence/desk-log.jsonl'));
+  const file = path.resolve(REPO_ROOT, arg('log') ?? 'evidence/desk-log.jsonl');
+  // The Desk keeps the chain's head in memory: never append to the log a running Desk writes.
+  if ((await runningDeskLog()) === file) {
+    throw new Error(`A running Desk writes ${file}: stop it first.`);
+  }
+  const log = new EvidenceLog(file);
   const check = log.verify();
   if (!check.ok) throw new Error(`the log is broken: ${JSON.stringify(check)}`);
 
@@ -73,7 +83,7 @@ async function main(): Promise<void> {
     endedListings: [...listings.values()],
     note:
       `Every token step before this entry ran on ${before}. From here on the Desk's token steps run on the ${to} rail. ` +
-      'Every listing above ends here and no balance carries over; agents are onboarded again through the normal paths.' +
+      'Every listing above ends here, no balance carries over, and applications opened before it are dropped; agents are onboarded again through the normal paths.' +
       (arg('note') ? ` ${arg('note')}` : ''),
   };
   const entry = log.append('rail.switch', payload, { at: new Date() });

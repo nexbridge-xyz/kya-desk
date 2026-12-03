@@ -8,7 +8,8 @@
  *
  * Listings and loads come only from the log, never from the Desk's state file. A rail.switch entry
  * ends every listing before it: only the entries after the last switch build listings and loads
- * (and are replayed on FakeRail). Used mandate nonces count from the whole log.
+ * (and are replayed on FakeRail), and applications opened before it are dropped. Used mandate
+ * nonces count from the whole log, before and after any switch, whatever the state file holds.
  */
 import { parseAmount } from '@kya-desk/kya-core';
 import type { EvidenceEntry, FakeRail, RailSwitchPayload, TokenRail } from '@kya-desk/kya-core';
@@ -43,6 +44,8 @@ export interface RestoreSummary {
   railReplayed: boolean;
   /** The rail the log's latest token steps ran on: the last rail.switch's `to`, else fake. */
   logRail: TokenRail['kind'];
+  /** Applications opened before the last rail.switch, dropped from the state file. */
+  droppedApplications: number;
 }
 
 /** Index of the last rail.switch entry, or -1. */
@@ -67,6 +70,8 @@ export async function restoreFromEvidence(
   let loads = 0;
   const from = lastRailSwitch(entries) + 1;
   store.clearAgents();
+  // Applications opened before the switch were for the old rail: they never complete.
+  const droppedApplications = from > 0 ? store.dropApplicationsBefore(entries[from - 1]!.at) : 0;
   for (const [i, e] of entries.entries()) {
     if (e.kind === 'decision') {
       const p = e.payload as DecisionPayload;
@@ -107,5 +112,6 @@ export async function restoreFromEvidence(
     loads,
     railReplayed: fake !== undefined,
     logRail: railOfLog(entries),
+    droppedApplications,
   };
 }

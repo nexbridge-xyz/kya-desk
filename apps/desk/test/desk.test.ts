@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -600,7 +600,13 @@ describe('restart', () => {
     await rail2.allow(ISSUER);
     const summary = await restoreFromEvidence(evidence.entries(), store2, rail2, 2);
 
-    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true, logRail: 'fake' });
+    expect(summary).toEqual({
+      agents: 2,
+      loads: 1,
+      railReplayed: true,
+      logRail: 'fake',
+      droppedApplications: 0,
+    });
     expect(store2.agents()).toEqual(store.agents());
     for (const wallet of [WALLET, SELLER, ISSUER]) {
       expect(await rail2.balanceOf(wallet)).toBe(await rail.balanceOf(wallet));
@@ -1010,6 +1016,80 @@ describe('rail switch', () => {
     const restarted = await setup({ chain, restartFrom: live.evidence });
     expect(restarted.store.agent(AGENT_A)?.loads).toHaveLength(1);
     expect(fakeEra.evidence.verify()).toMatchObject({ ok: true });
+  });
+
+  const switchToPlt = (evidence: EvidenceLog, at: Date) =>
+    evidence.append(
+      'rail.switch',
+      {
+        from: 'fake',
+        to: 'plt',
+        endedListings: [],
+        note: 'Every token step before this entry ran on FakeRail.',
+      } satisfies RailSwitchPayload,
+      { at },
+    );
+
+  it('refuses after the switch a mandate nonce used before it, with the state file deleted', async () => {
+    const fakeEra = await setup();
+    const a = await applyAndSign(fakeEra.desk, AGENT_A, 2);
+    const first = await fakeEra.desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(first.ok && first.outcome).toBe('approved');
+    switchToPlt(fakeEra.evidence, NOW);
+
+    const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');
+    // The verifier refuses a nonce the Desk has seen, as kya-core's verifyMandate does.
+    const nonceRule = (expect: MandateExpectation): CheckResult[] => {
+      const used = expect.nonceUsed('cd'.repeat(32));
+      return (
+        ['mandate.signature', 'mandate.matches', 'mandate.limits', 'mandate.notExpired'] as const
+      ).map((id) => ({
+        id,
+        passed: id !== 'mandate.matches' || !used,
+        detail: id === 'mandate.matches' && used ? 'nonce used' : id,
+      }));
+    };
+    // No state file before the restart: the used nonce can only come from the log.
+    expect(existsSync(storeFile)).toBe(false);
+    const live = await setup({
+      chain: await treasury(),
+      storeFile,
+      restartFrom: fakeEra.evidence,
+      mandateChecks: nonceRule,
+    });
+    expect(live.store.mandateNonceUsed('cd'.repeat(32))).toBe(true);
+    const b = await applyAndSign(live.desk, AGENT_A, 2);
+    const again = await live.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(again.ok && again.outcome).toBe('rejected');
+    expect(again.ok && again.failed.map((c) => c.id)).toEqual(['mandate.matches']);
+  });
+
+  it('drops applications opened before the switch, so a FakeRail challenge never completes on chain', async () => {
+    const chain = await treasury();
+    const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');
+    const before = await setup({ chain, storeFile });
+    const { applied, walletSignature } = await applyAndSign(before.desk, AGENT_A, 1);
+    switchToPlt(before.evidence, new Date(NOW.getTime() + 1000));
+
+    const after = await setup({ chain, storeFile, restartFrom: before.evidence });
+    expect(after.store.application(applied.applicationId)).toBeUndefined();
+    const done = await after.desk.complete({
+      applicationId: applied.applicationId,
+      walletSignature,
+    });
+    expect(done).toMatchObject({ ok: false, status: 404, error: 'unknown application' });
+    expect(after.store.agents()).toEqual([]);
+    expect(await chain.balanceOf(WALLET)).toBe(0n);
   });
 
   it('reads fake from a log without a switch', async () => {
