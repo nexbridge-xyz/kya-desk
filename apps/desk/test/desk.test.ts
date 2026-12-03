@@ -35,6 +35,8 @@ interface Setup {
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
+  /** A restarted Desk: reuse this log and rebuild store and rail from it. */
+  restartFrom?: EvidenceLog;
 }
 
 async function setup(s: Setup = {}) {
@@ -57,10 +59,11 @@ async function setup(s: Setup = {}) {
   const rail = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
   await rail.mint(yen(1_000_000));
   await rail.allow(ISSUER);
-  const evidence = new EvidenceLog(
-    path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'),
-  );
+  const evidence =
+    s.restartFrom ??
+    new EvidenceLog(path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'));
   const store = new DeskStore();
+  if (s.restartFrom) await restoreFromEvidence(evidence.entries(), store, rail, 2);
   const anchor = (n: string) => ({
     hash: sha256Hex(n),
     outcome: 'success' as const,
@@ -469,5 +472,56 @@ describe('restart', () => {
       expect(await rail2.isAllowed(wallet)).toBe(await rail.isAllowed(wallet));
     }
     expect(store2.mandateNonceUsed('cd'.repeat(32))).toBe(true);
+  });
+});
+
+describe('red team: loads across a restart', () => {
+  async function approveAgentA(desk: Desk) {
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+
+  it('refuses a second load on the same day above the daily load, after a restart', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    expect(await first.rail.balanceOf(WALLET)).toBe(yen(10_000)); // the mandate's daily load
+
+    const { desk, rail } = await setup({ restartFrom: first.evidence });
+    const refused = await desk.load(AGENT_A, yen(1), 'top-up');
+    expect(refused).toEqual({
+      ok: false,
+      reason: "today's loads would be ¥10,001.00, above the daily load of ¥10,000.00",
+    });
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
+  });
+
+  it('does not load again when onboarding reruns for a listed, loaded wallet', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    const { desk, rail, evidence } = await setup({ restartFrom: first.evidence });
+    const before = evidence.entries().length;
+    await approveAgentA(desk);
+    const added = evidence.entries().slice(before);
+    expect(added.map((e) => e.kind)).toEqual(['decision']);
+    expect((added[0]?.payload as { firstLoad?: string }).firstLoad).toContain(
+      'already listed and loaded',
+    );
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
+  });
+
+  it('allows a top-up within the limits on the next day', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    const nextDay = new Date(NOW.getTime() + 24 * 3600 * 1000);
+    const { desk, rail } = await setup({ restartFrom: first.evidence, now: () => nextDay });
+    const loaded = await desk.load(AGENT_A, yen(5_000), 'top-up');
+    expect(loaded.ok).toBe(true);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(15_000));
   });
 });
