@@ -3,6 +3,7 @@ import type { Check } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
 import { watchRows } from '../watch.js';
+import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { loadRows } from '../evidence.js';
 
@@ -166,18 +167,7 @@ export function Agent({ agentId }: { agentId: string }) {
             Identity attributes come from the testnet identity provider and are invented.
           </p>
         ) : null}
-        <ol className="checks">
-          {checks.map((c, i) => (
-            <li key={`${c.id}-${i}`}>
-              <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <span>
-                <span className="id">{c.id}</span>
-                <span className="detail">{c.detail}</span>
-              </span>
-              <State tone={c.passed ? 'ok' : 'bad'}>{c.passed ? 'passed' : 'failed'}</State>
-            </li>
-          ))}
-        </ol>
+        <Checks checks={checks} />
       </section>
 
       {!receiveOnly ? (

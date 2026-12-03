@@ -1,6 +1,6 @@
 /**
- * Read-only client for the Desk API, proxied at /api. desk-web reads only the Desk: no evidence
- * file is read directly. The UI never writes.
+ * Client for the Desk API, proxied at /api. desk-web talks only to the Desk: no evidence file is
+ * read directly. The only writes are the apply page's POST /kya/apply and POST /kya/complete.
  */
 import type { DrillRecord } from '@kya-desk/kya-core/drill';
 import type { AgentWatch } from './watch.js';
@@ -122,7 +122,73 @@ async function maybe<T>(
   return { served: true, data: pick((await res.json()) as Record<string, unknown>) };
 }
 
+export interface TxRef {
+  hash: string;
+  outcome: 'success' | 'rejected';
+  rejectReason?: string;
+  explorerUrl: string;
+}
+
+export interface DecisionRecord {
+  agentId: string;
+  agentWallet: string;
+  ownerAccount: string;
+  tier: number;
+  outcome: 'approved' | 'rejected';
+  checks: Check[];
+  limits?: { balanceCap: string; dailyLoad?: string; expiresAt: string };
+  txs: TxRef[];
+  decidedAt: string;
+}
+
+/** The Desk's refusal: the request did not get as far as a decision. */
+export interface Refusal {
+  ok: false;
+  status: number;
+  error: string;
+  checks?: Check[];
+}
+
+export type Applied =
+  | {
+      ok: true;
+      applicationId: string;
+      agentId: string;
+      tier: number;
+      agentWallet: string;
+      ownerAccount: string;
+      challenge: { message: string; expiresAt: string };
+    }
+  | Refusal;
+
+export type Completed =
+  | {
+      ok: true;
+      outcome: 'approved' | 'rejected';
+      failed: Check[];
+      record: DecisionRecord;
+      evidence: { seq: number; hash: string };
+    }
+  | Refusal;
+
+/** Posts JSON and returns the Desk's JSON answer, refusals included (they carry checks). */
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as T | null;
+  if (json && typeof json === 'object' && 'ok' in json) return json;
+  throw new Error(`${url}: HTTP ${res.status}`);
+}
+
 export const api = {
+  /** Tier 1 self-serve: asks the Desk for a challenge for the agent's registered wallet. */
+  apply: (agentId: string) => post<Applied>('/api/kya/apply', { agentId, tier: 1 }),
+  /** Sends the wallet's signature over the challenge; the Desk decides. */
+  complete: (applicationId: string, walletSignature: unknown) =>
+    post<Completed>('/api/kya/complete', { applicationId, walletSignature }),
   health: () => get<Health>('/api/health'),
   agents: () => get<AgentsList>('/api/kya/agents'),
   agent: (agentId: string) => get<AgentView>(`/api/kya/agents/${encodeURIComponent(agentId)}`),

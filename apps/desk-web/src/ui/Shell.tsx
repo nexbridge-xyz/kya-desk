@@ -16,6 +16,9 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           <a href="#/" aria-current={route === 'overview' ? 'page' : undefined}>
             Overview
           </a>
+          <a href="#/apply" aria-current={route === 'apply' ? 'page' : undefined}>
+            Apply
+          </a>
         </nav>
         <div className="rail-foot">
           <div>Issuer desk for KYAJPY</div>
