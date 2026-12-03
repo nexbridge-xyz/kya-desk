@@ -1,0 +1,41 @@
+{
+  "network": "testnet",
+  "chainId": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "date": "2026-12-03",
+  "note": "First live x402 loop with CCD, a placeholder until KYAJPY is issued. Agent #1679 (wallet agent-a) paid the seller 0.05 CCD per call; desk-ops sponsored the fee through the local facilitator. Each transfer carries the seller's one-time 402 nonce as its memo. The seller served the data only after it read the finalized transaction and all eight checks passed. Records: evidence/seller-log.ccd.jsonl and evidence/agent-log.ccd.jsonl.",
+  "deskCheck": "The Desk keeps its fake-rail state in memory, so a fresh Desk did not list agent #1679. For this run the agent read its listing from a local stand-in on 127.0.0.1:8414 that replayed the approval in evidence/desk-log.fake.jsonl seq 5 (tier 2, expires 2027-01-02T02:40:00.000Z). The stand-in is not part of the repository. The payments, the sponsorship and the seller's checks did not depend on it.",
+  "payments": [
+    {
+      "path": "CLI: pnpm --filter @kya-desk/agent cli quote",
+      "hash": "0dd21dc837f69ebb5e3a059d0fd4c20e8f6e2c97fdefaa028e22ae31a8d46c54",
+      "blockHash": "5b25bc9738d16a53a0bca90dcb06534ac06c492f719c597ad4e61af4c9af3d51",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/0dd21dc837f69ebb5e3a059d0fd4c20e8f6e2c97fdefaa028e22ae31a8d46c54",
+      "type": "transferWithMemo",
+      "sender": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+      "to": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "amountMicroCcd": "50000",
+      "sponsor": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "sponsorFeeMicroCcd": "6167857",
+      "memoOnChainHex": "781f6b79612d783430323a506151775864766c68326b354836454739515a4c6f67",
+      "memoText": "kya-x402:PaQwXdvlh2k5H6EG9QZLog",
+      "outcome": "served"
+    },
+    {
+      "path": "MCP over HTTP: tools/call get_fx_quote on 127.0.0.1:8413",
+      "hash": "71a286886588932984e6e36eef1dd49ab23532ada3f5cda2dc2270bf4e76ece6",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/71a286886588932984e6e36eef1dd49ab23532ada3f5cda2dc2270bf4e76ece6",
+      "amountMicroCcd": "50000",
+      "sponsorFeeMicroCcd": "6167857",
+      "outcome": "served"
+    }
+  ],
+  "balances": {
+    "agent-a": { "before": "20000.000000", "afterFirst": "19999.950000" },
+    "desk-ops": { "before": "19895.600605", "afterFirst": "19889.432748" }
+  },
+  "findings": [
+    "The sender paid only the 0.05 CCD; desk-ops paid the whole fee (balances above).",
+    "The sponsor fee was 6.167857 CCD for each of the two transfers.",
+    "In the signed transaction JSON a CCD memo is a DataBlob with a 2-byte length prefix. In the finalized summary (getBlockItemStatus, memo.memo) it is the raw CBOR, without the prefix."
+  ]
+}

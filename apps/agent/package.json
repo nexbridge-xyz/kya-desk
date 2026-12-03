@@ -1,0 +1,22 @@
+{
+  "name": "@kya-desk/agent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Buyer agent #1679: an MCP server and CLI that pays sellers over x402.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "mcp": "tsx src/mcp/stdio.ts",
+    "mcp:http": "tsx src/mcp/http.ts",
+    "cli": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@kya-desk/kya-core": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0",
+    "zod": "4.6.7"
+  }
+}

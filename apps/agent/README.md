@@ -1,3 +1,70 @@
 # Buyer agent
 
-A registered agent with an MCP server (stdio and HTTP: `kya_status`, `get_fx_quote`, `list_my_payments`) and a CLI.
+Agent #1679 in the Concordium Agent Registry. Its registered wallet is `agent-a`, a second account
+of its owner's identity. It buys USD/JPY demo data from the seller over x402, with fees sponsored
+by the issuer's `desk-ops` account.
+
+There is no Anthropic API key here. The LLM is the MCP client: it calls this agent's tools, and
+this process holds the agent's key and does the paying, within the agent's own caps.
+
+```sh
+pnpm --filter @kya-desk/agent mcp             # MCP over stdio
+pnpm --filter @kya-desk/agent mcp:http        # MCP over HTTP: POST http://127.0.0.1:8413/mcp
+pnpm --filter @kya-desk/agent cli status      # the same operations from a script, as JSON
+pnpm --filter @kya-desk/agent cli quote
+pnpm --filter @kya-desk/agent cli payments 10
+```
+
+It needs the Desk (127.0.0.1:8410), the seller (8411) and the facilitator (8412) running.
+**This process loads one key: `agent-a`.**
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `kya_status` | Tier, limits and status as the Desk lists them (`GET /kya/agents/:id`), the wallet's balance, and the agent's own spending caps. |
+| `get_fx_quote` | Buys one USD/JPY quote (demo data, not a market quote) over x402. Returns the data, the transaction and its CCDExplorer link. |
+| `list_my_payments` | The agent's payments from its own hash-chained record. |
+
+## Before it pays
+
+1. **The Desk lists it.** The agent pays only while the Desk lists it as `active`, with this
+   wallet, and the approval has not expired. If the Desk is not reachable, it does not pay.
+2. **The offer passes its own rules** (`src/guard.ts`): scheme `exact` on testnet, the configured
+   asset, the known seller as recipient, a separate fee payer, a nonce for the memo, and an amount
+   within the caps: 0.05 CCD a payment and 0.5 CCD a UTC day for the CCD placeholder (¥5 and ¥50
+   for KYAJPY).
+3. Payments run one at a time, so two calls never race for the account's next nonce.
+
+These are the agent's own limits. The issuer's controls are elsewhere: the Desk decides who is
+listed, and the KYAJPY token's allow and deny lists are enforced by the chain.
+
+## The memo
+
+The seller issues a one-time nonce in each 402 answer and checks that the finalized transfer
+carries it as its memo. The official `@x402/concordium` client cannot add a memo: its CCD transfer
+has none and its PLT transfer sets `memo: undefined`, and its builders are private, so they cannot
+be overridden. `src/scheme.ts` is therefore adapted from the official client (credited in the
+file): the same flow, plus the nonce as memo (a CCD `transferWithMemo`, or the PLT transfer's
+`CborMemo`).
+
+## Its record
+
+Every payment where money may have moved (served, or paid but not served) is one entry in
+`evidence/agent-log.<rail>.jsonl`, a hash-chained kya-core `EvidenceLog`. The daily cap counts
+both kinds. A request the seller refused before settling moved no money and is not recorded.
+
+## Settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KYA_X402_ASSET` | `CCD` | `CCD` (placeholder until KYAJPY is issued) or `KYAJPY`. |
+| `KYA_DESK_URL` | `http://127.0.0.1:8410` | Localhost only for now. |
+| `KYA_SELLER_URL` | `http://127.0.0.1:8411` | Localhost only for now. |
+| `KYA_AGENT_MCP_PORT` | `8413` | MCP over HTTP. |
+| `KYA_AGENT_LOG` | `evidence/agent-log.<rail>.jsonl` | The agent's record. |
+| `KYA_KEYS_DIR` | `~/.kya-desk/keys` | Where `agent-a.export` is. |
+
+**No authentication yet.** The MCP HTTP server signs payments with the agent's key, so it listens
+on 127.0.0.1 only, refuses any other host, and the MCP SDK's DNS-rebinding protection accepts only
+localhost `Host` headers.
