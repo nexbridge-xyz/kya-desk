@@ -6,6 +6,7 @@
  * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token.
  * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
@@ -27,10 +28,10 @@ import {
 import type { TokenRail } from '@kya-desk/kya-core';
 import { Desk } from './desk.js';
 import { loadDeskKey } from './keys.js';
-import { deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
+import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
-import { restoreFromEvidence } from './restore.js';
+import { railOfLog, restoreFromEvidence } from './restore.js';
 import { Watcher } from './watcher.js';
 import { DeskStore } from './store.js';
 
@@ -40,6 +41,26 @@ async function fakeTreasury(governanceAccount: string): Promise<FakeRail> {
   await rail.mint(yen(10_000_000));
   await rail.allow(governanceAccount);
   return rail;
+}
+
+/** The commit this Desk runs, read once at startup, and whether the tree had changes. */
+function buildInfo(): { commit: string; dirty: boolean; startedAt: string } {
+  const git = (args: string[]) =>
+    execFileSync('git', args, {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  let commit = 'unknown';
+  let dirty = false;
+  try {
+    commit = git(['rev-parse', 'HEAD']);
+    // Code changes only: the Desk itself writes to the evidence log under evidence/.
+    dirty = git(['status', '--porcelain', '--untracked-files=no', '--', '.', ':!evidence']) !== '';
+  } catch {
+    // Not a git checkout: the status endpoint says so.
+  }
+  return { commit, dirty, startedAt: new Date().toISOString() };
 }
 
 async function main(): Promise<void> {
@@ -72,7 +93,15 @@ async function main(): Promise<void> {
   // Listed agents are rebuilt from the evidence log, which outlives restarts. On FakeRail the
   // token effects (allow list, loads) are replayed too, since that rail lives in memory.
   const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
-  const evidence = new EvidenceLog(evidenceLogPath(rail.kind));
+  const evidence = new EvidenceLog(evidenceLogPath());
+  // One log for every rail: refuse to write this rail's steps after another rail's.
+  const logRail = railOfLog(evidence.entries());
+  if (logRail !== rail.kind) {
+    throw new Error(
+      `The evidence log's token steps run on ${logRail}, and this Desk runs ${rail.kind}. ` +
+        `Stop the Desk and record the switch first: pnpm evidence:switch-rail --to ${rail.kind}`,
+    );
+  }
   const restored = await restoreFromEvidence(
     evidence.entries(),
     store,
@@ -151,6 +180,8 @@ async function main(): Promise<void> {
     evidence,
     rail,
     network: config.network,
+    build: buildInfo(),
+    evidenceLog: path.relative(REPO_ROOT, evidenceLogPath()),
     logger: process.env.KYA_DESK_LOG === '1',
   });
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);

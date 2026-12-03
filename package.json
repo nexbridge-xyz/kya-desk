@@ -40,6 +40,7 @@
     "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify",
     "test:report": "pnpm --filter @kya-desk/scripts run test:report",
     "evidence:annotate": "pnpm --filter @kya-desk/scripts run evidence:annotate",
+    "evidence:switch-rail": "pnpm --filter @kya-desk/scripts run evidence:switch-rail",
     "census": "pnpm --filter @kya-desk/census census"
   },
   "devDependencies": {

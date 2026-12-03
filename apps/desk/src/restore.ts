@@ -5,9 +5,13 @@
  * state in memory, the token effects are replayed too: every approved wallet goes back on the
  * allow list and every load is transferred again, so balances match the log. On a chain rail the
  * token state is already on chain and is not touched.
+ *
+ * Listings and loads come only from the log, never from the Desk's state file. A rail.switch entry
+ * ends every listing before it: only the entries after the last switch build listings and loads
+ * (and are replayed on FakeRail). Used mandate nonces count from the whole log.
  */
 import { parseAmount } from '@kya-desk/kya-core';
-import type { EvidenceEntry, FakeRail, TokenRail } from '@kya-desk/kya-core';
+import type { EvidenceEntry, FakeRail, RailSwitchPayload, TokenRail } from '@kya-desk/kya-core';
 import type { ListedAgent } from './store.js';
 import type { DeskStore } from './store.js';
 
@@ -37,6 +41,20 @@ export interface RestoreSummary {
   agents: number;
   loads: number;
   railReplayed: boolean;
+  /** The rail the log's latest token steps ran on: the last rail.switch's `to`, else fake. */
+  logRail: TokenRail['kind'];
+}
+
+/** Index of the last rail.switch entry, or -1. */
+export function lastRailSwitch(entries: readonly EvidenceEntry[]): number {
+  for (let i = entries.length - 1; i >= 0; i--) if (entries[i]?.kind === 'rail.switch') return i;
+  return -1;
+}
+
+/** The rail the log's token steps run on now: the last switch's target, or fake before any. */
+export function railOfLog(entries: readonly EvidenceEntry[]): TokenRail['kind'] {
+  const i = lastRailSwitch(entries);
+  return i < 0 ? 'fake' : (entries[i]!.payload as RailSwitchPayload).to;
 }
 
 export async function restoreFromEvidence(
@@ -47,13 +65,16 @@ export async function restoreFromEvidence(
 ): Promise<RestoreSummary> {
   const fake = rail.kind === 'fake' ? (rail as FakeRail) : undefined;
   let loads = 0;
-  for (const e of entries) {
+  const from = lastRailSwitch(entries) + 1;
+  store.clearAgents();
+  for (const [i, e] of entries.entries()) {
     if (e.kind === 'decision') {
       const p = e.payload as DecisionPayload;
       const r = p.record;
       if (p.mandateNonce && !store.mandateNonceUsed(p.mandateNonce)) {
         store.useMandateNonce(p.mandateNonce);
       }
+      if (i < from) continue;
       if (!r || r.outcome !== 'approved' || !r.limits) continue;
       const previous = store.agent(r.agentId);
       store.putAgent({
@@ -69,7 +90,7 @@ export async function restoreFromEvidence(
         lastDecision: { seq: e.seq, hash: e.hash },
       });
       if (fake && !(await fake.isAllowed(r.agentWallet))) await fake.allow(r.agentWallet);
-    } else if (e.kind === 'load' && e.agentId) {
+    } else if (e.kind === 'load' && e.agentId && i >= from) {
       const p = e.payload as LoadPayload;
       const agent = store.agent(e.agentId);
       if (!agent) continue;
@@ -81,5 +102,10 @@ export async function restoreFromEvidence(
       if (fake) await fake.transfer({ to: p.wallet, amount: parseAmount(p.amount, decimals) });
     }
   }
-  return { agents: store.agents().length, loads, railReplayed: fake !== undefined };
+  return {
+    agents: store.agents().length,
+    loads,
+    railReplayed: fake !== undefined,
+    logRail: railOfLog(entries),
+  };
 }

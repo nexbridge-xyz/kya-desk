@@ -20,7 +20,7 @@ The registry transactions are in `evidence/phase1/agents.json`. The cards declar
 
 ## 2. One decision record (2 minutes)
 
-[`evidence/desk-log.fake.jsonl`](../evidence/desk-log.fake.jsonl), entry 5: agent #1679 applied for
+[`evidence/desk-log.jsonl`](../evidence/desk-log.jsonl), entry 5: agent #1679 applied for
 Tier 2 and was approved. Entries 5 to 9 come from the latest run of `pnpm demo:onboard`; entries
 0 to 4 from the run before it. The record lists 15 checks, each with what was checked:
 

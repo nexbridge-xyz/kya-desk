@@ -57,6 +57,7 @@ import type {
   TokenRail,
   TxRef,
 } from '@kya-desk/kya-core';
+import { lastRailSwitch } from './restore.js';
 import type { Application, DeskStore, ListedAgent } from './store.js';
 
 export interface ProofService {
@@ -177,12 +178,14 @@ export class Desk {
    * outlives restarts. A Tier 1 approval counts when the agent and its wallet had no current
    * listing at that moment, so re-applications (already_listed, and the two approvals recorded
    * before that outcome existed, evidence #13 and #16) do not count. Tier 2 and 3 approvals are
-   * not self-serve and do not count.
+   * not self-serve and do not count. Only entries after the last rail.switch count.
    */
   private selfServeApprovedOn(day: string): number {
     const listedUntil = new Map<string, number>();
     const counted = new Set<string>();
-    for (const e of this.d.evidence.entries()) {
+    const entries = this.d.evidence.entries();
+    // A rail switch ends every earlier listing: count from the last one.
+    for (const e of entries.slice(lastRailSwitch(entries) + 1)) {
       if (e.kind !== 'decision') continue;
       const r = (e.payload as { record?: Partial<DecisionRecord> } | undefined)?.record;
       if (!r?.agentId || !r.agentWallet || r.outcome !== 'approved' || !r.limits) continue;

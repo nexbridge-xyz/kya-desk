@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,13 +18,15 @@ import type {
   MandateVerification,
   ProofExpectation,
   ProofVerification,
+  RailSwitchPayload,
   RegistryAgent,
+  TokenRail,
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
 import { evidenceLogPath } from '../src/paths.js';
 import { buildServer } from '../src/server.js';
-import { restoreFromEvidence } from '../src/restore.js';
+import { railOfLog, restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
@@ -48,6 +50,39 @@ interface Setup {
   restartFrom?: EvidenceLog;
   /** Overrides config.dayTimeZone (default Asia/Tokyo). */
   dayTimeZone?: string;
+  /**
+   * Stands in for a chain rail: this FakeRail keeps its state across restarts, and the Desk sees
+   * it as kind 'plt', so a restart does not replay the log onto it.
+   */
+  chain?: FakeRail;
+  /** The Desk's state file (default: memory only). */
+  storeFile?: string;
+}
+
+/** A chain rail for tests: the given FakeRail's state, reported as kind 'plt'. */
+function asChainRail(fake: FakeRail): TokenRail {
+  return {
+    kind: 'plt',
+    info: () => fake.info(),
+    balanceOf: (a) => fake.balanceOf(a),
+    isAllowed: (a) => fake.isAllowed(a),
+    isDenied: (a) => fake.isDenied(a),
+    allow: (a) => fake.allow(a),
+    disallow: (a) => fake.disallow(a),
+    deny: (a) => fake.deny(a),
+    undeny: (a) => fake.undeny(a),
+    mint: (n) => fake.mint(n),
+    burn: (n) => fake.burn(n),
+    transfer: (r) => fake.transfer(r),
+  };
+}
+
+/** A FakeRail with the issuer's treasury, as setup() makes it. */
+async function treasury(): Promise<FakeRail> {
+  const rail = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
+  await rail.mint(yen(1_000_000));
+  await rail.allow(ISSUER);
+  return rail;
 }
 
 async function setup(s: Setup = {}) {
@@ -67,14 +102,13 @@ async function setup(s: Setup = {}) {
       status: 'active',
     },
   };
-  const rail = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
-  await rail.mint(yen(1_000_000));
-  await rail.allow(ISSUER);
+  const rail = s.chain ?? (await treasury());
+  const deskRail: TokenRail = s.chain ? asChainRail(s.chain) : rail;
   const evidence =
     s.restartFrom ??
     new EvidenceLog(path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'));
-  const store = new DeskStore();
-  if (s.restartFrom) await restoreFromEvidence(evidence.entries(), store, rail, 2);
+  const store = new DeskStore(s.storeFile);
+  if (s.restartFrom) await restoreFromEvidence(evidence.entries(), store, deskRail, 2);
   const anchor = (n: string) => ({
     hash: sha256Hex(n),
     outcome: 'success' as const,
@@ -121,7 +155,7 @@ async function setup(s: Setup = {}) {
       checkUrl: (badge) => `https://badge.example/${badge}`,
     },
     badgeOf: (id) => `badge-${id}`,
-    rail,
+    rail: deskRail,
     verifyMessage: (address, message, signature) =>
       Promise.resolve(
         JSON.stringify(signature) === JSON.stringify(fakeSign(address, message))
@@ -566,7 +600,7 @@ describe('restart', () => {
     await rail2.allow(ISSUER);
     const summary = await restoreFromEvidence(evidence.entries(), store2, rail2, 2);
 
-    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true });
+    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true, logRail: 'fake' });
     expect(store2.agents()).toEqual(store.agents());
     for (const wallet of [WALLET, SELLER, ISSUER]) {
       expect(await rail2.balanceOf(wallet)).toBe(await rail.balanceOf(wallet));
@@ -885,7 +919,7 @@ describe('red team: self-serve never changes a listing', () => {
 
 describe('the committed FakeRail log, rebuilt', () => {
   it('rebuilds #1697 as #13 and #16 left it, and counts one self-serve agent on 2026-12-03', async () => {
-    const lines = readFileSync(path.join(REPO_ROOT, 'evidence/desk-log.fake.jsonl'), 'utf8')
+    const lines = readFileSync(path.join(REPO_ROOT, 'evidence/desk-log.jsonl'), 'utf8')
       .split('\n')
       .filter((l) => l && (JSON.parse(l) as { seq: number }).seq <= 16);
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl');
@@ -906,11 +940,111 @@ describe('the committed FakeRail log, rebuilt', () => {
   });
 });
 
+describe('restart on a chain rail: listings and loads come only from the log', () => {
+  async function onboard(desk: Desk) {
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+
+  it('rebuilds the same state with the state file kept, and with it deleted', async () => {
+    const chain = await treasury();
+    const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');
+    const first = await setup({ chain, storeFile });
+    await onboard(first.desk);
+    const listing = structuredClone(first.store.agent(AGENT_A));
+    expect(listing?.loads.map((l) => l.amount)).toEqual(['10000.00']);
+    expect(JSON.parse(readFileSync(storeFile, 'utf8'))).not.toHaveProperty('agents');
+
+    // Twice with the file, then with the file deleted: the same listing, loads counted once.
+    for (const deleteFile of [false, false, true]) {
+      if (deleteFile) rmSync(storeFile);
+      const again = await setup({ chain, storeFile, restartFrom: first.evidence });
+      expect(again.store.agents()).toEqual([listing]);
+      expect(await chain.balanceOf(WALLET)).toBe(yen(10_000));
+      // The daily load counts the rebuilt loads once: ¥10,000 of ¥10,000, so ¥1 more is refused.
+      expect(await again.desk.load(AGENT_A, yen(1), 'top-up')).toEqual({
+        ok: false,
+        reason: "today's loads would be ¥10,001.00, above the daily load of ¥10,000.00",
+      });
+    }
+  });
+});
+
+describe('rail switch', () => {
+  async function selfServeA(desk: Desk) {
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
+    return done;
+  }
+
+  it('ends every earlier listing, carries no balance and counts self-serve from the switch', async () => {
+    const fakeEra = await setup();
+    expect((await selfServeA(fakeEra.desk)).outcome).toBe('approved');
+    const payload: RailSwitchPayload = {
+      from: 'fake',
+      to: 'plt',
+      endedListings: [{ agentId: AGENT_A, agentWallet: WALLET, tier: 1 }],
+      note: 'Every token step before this entry ran on FakeRail.',
+    };
+    fakeEra.evidence.append('rail.switch', payload, { at: NOW });
+    expect(railOfLog(fakeEra.evidence.entries())).toBe('plt');
+
+    const chain = await treasury();
+    const live = await setup({ chain, restartFrom: fakeEra.evidence });
+    expect(live.store.agents()).toEqual([]);
+    expect(await chain.balanceOf(WALLET)).toBe(0n);
+    expect(live.desk.selfServeToday().approved).toBe(0);
+
+    // The same agent onboards again through self-serve: a new approval, a new first load.
+    expect((await selfServeA(live.desk)).outcome).toBe('approved');
+    expect(await chain.balanceOf(WALLET)).toBe(yen(500));
+    expect(live.desk.selfServeToday().approved).toBe(1);
+
+    const restarted = await setup({ chain, restartFrom: live.evidence });
+    expect(restarted.store.agent(AGENT_A)?.loads).toHaveLength(1);
+    expect(fakeEra.evidence.verify()).toMatchObject({ ok: true });
+  });
+
+  it('reads fake from a log without a switch', async () => {
+    const { evidence } = await setup();
+    expect(railOfLog(evidence.entries())).toBe('fake');
+  });
+
+  it('GET /kya/status gives the running commit and the rail', async () => {
+    const { desk, store, evidence, rail } = await setup();
+    const app = buildServer({
+      desk,
+      store,
+      evidence,
+      rail,
+      network: 'testnet',
+      build: { commit: 'abc123', dirty: false, startedAt: NOW.toISOString() },
+      evidenceLog: 'evidence/desk-log.jsonl',
+    });
+    expect((await app.inject({ url: '/kya/status' })).json()).toEqual({
+      ok: true,
+      commit: 'abc123',
+      dirty: false,
+      startedAt: NOW.toISOString(),
+      rail: 'fake',
+      network: 'testnet',
+      evidenceLog: 'evidence/desk-log.jsonl',
+    });
+  });
+});
+
 describe('evidence log path', () => {
   it('refuses a public log under evidence/local/', () => {
-    expect(() =>
-      evidenceLogPath('fake', { KYA_EVIDENCE_LOG: 'evidence/local/desk.jsonl' }),
-    ).toThrow(/evidence\/local/);
-    expect(evidenceLogPath('fake', {})).toMatch(/evidence\/desk-log\.fake\.jsonl$/);
+    expect(() => evidenceLogPath({ KYA_EVIDENCE_LOG: 'evidence/local/desk.jsonl' })).toThrow(
+      /evidence\/local/,
+    );
+    expect(evidenceLogPath({})).toMatch(/evidence\/desk-log\.jsonl$/);
   });
 });
