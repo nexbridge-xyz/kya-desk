@@ -1,0 +1,22 @@
+{
+  "tokenId": "EUDemo",
+  "readAt": "2026-12-03T01:58:31.250Z",
+  "info": {
+    "tokenId": "EUDemo",
+    "decimals": 6,
+    "totalSupply": "20700.000000",
+    "governanceAccount": "37SGSzmnnJ6uqoGG8igaobY3H8WG3dKzy1F36zC71ArJBWFDRL",
+    "allowList": true,
+    "denyList": false,
+    "mintable": true,
+    "burnable": true,
+    "paused": false,
+    "metadataUrl": "https://test.plt"
+  },
+  "governanceAccount": {
+    "address": "37SGSzmnnJ6uqoGG8igaobY3H8WG3dKzy1F36zC71ArJBWFDRL",
+    "balance": "1199.000000",
+    "allowList": true,
+    "denyList": false
+  }
+}
