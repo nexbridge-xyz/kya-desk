@@ -4,8 +4,7 @@
  */
 import { toDecimalString } from '@kya-desk/kya-core/amount';
 import { TESTNET_DEFAULTS } from '@kya-desk/kya-core/config';
-import type { DecisionRecord, EvidenceEntry, Refusal, TxRef } from './api.js';
-import { tokenNumber } from './format.js';
+import type { DecisionRecord, EvidenceEntry, TxRef } from './api.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const C = TESTNET_DEFAULTS;
@@ -49,19 +48,6 @@ export function decisionFor(
     if (p.applicationId === applicationId && p.record) return { seq: e.seq, record: p.record };
   }
   return undefined;
-}
-
-/** True when the Desk answered /kya/apply with already_listed: it wrote nothing. */
-export function listedRefusal(
-  r: Refusal,
-): r is Refusal & { listing: NonNullable<Refusal['listing']> } {
-  return r.outcome === 'already_listed' && r.listing !== undefined;
-}
-
-/** Whether what was typed ("1697", "#1697" or the token id) names this registry agent. */
-export function sameAgent(typed: string, agentId: string): boolean {
-  const v = typed.trim().replace(/^#/, '');
-  return v === agentId || (/^\d+$/.test(v) && v === tokenNumber(agentId));
 }
 
 /** The first load the Desk logged for this application: its amount and transaction. */

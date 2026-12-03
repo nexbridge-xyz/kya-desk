@@ -41,14 +41,6 @@ export interface AgentDeps {
   now?: () => Date;
 }
 
-type DeskListingRef = {
-  agentId: string;
-  agentWallet: string;
-  tier: number;
-  expiresAt: string;
-  decision: { seq: number; hash: string };
-};
-
 type ListingRef = { agentId: string; tier: number; decision?: { seq: number; hash: string } };
 
 interface DeskCheck {
@@ -80,10 +72,6 @@ export type ApplyResult =
       reason: string;
       failed?: DeskCheck;
       checks?: DeskCheck[];
-      /** already_listed: the Desk already lists this agent or wallet; it wrote nothing. */
-      outcome?: 'already_listed';
-      /** With already_listed: the current listing, as the Desk names it. */
-      listing?: DeskListingRef;
     };
 
 export type QuoteResult =
@@ -133,9 +121,9 @@ export class BuyerAgent {
    * own wallet, signs it with the agent's key in this process, and completes. Only the signature
    * leaves the process.
    *
-   * For an agent or wallet the Desk already lists, the result reports the Desk's answer: a 409
-   * already_listed at /kya/apply that names the listing (nothing written), or, if two
-   * applications raced, an already_listed decision at /kya/complete.
+   * For an agent or wallet the Desk already lists, the Desk runs every check and, if they pass,
+   * records an already_listed decision that names the listing and changes nothing; the result
+   * reports it as the Desk gives it.
    */
   async apply(): Promise<ApplyResult> {
     const agentId = this.agentId;
@@ -151,8 +139,6 @@ export class BuyerAgent {
         reason: String(applied.error),
         ...(failed ? { failed } : {}),
         ...(checks ? { checks } : {}),
-        ...(applied.outcome === 'already_listed' ? { outcome: 'already_listed' as const } : {}),
-        ...(applied.listing ? { listing: applied.listing as DeskListingRef } : {}),
       };
     }
     return this.completeChallenge(

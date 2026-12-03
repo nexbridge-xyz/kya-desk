@@ -10,9 +10,7 @@ import {
   mcpExample,
   decisionFor,
   findBrowserWallet,
-  listedRefusal,
   loadFor,
-  sameAgent,
   txRows,
 } from '../apply.js';
 import { isFakeTx } from '../evidence.js';
@@ -213,7 +211,7 @@ export function Apply() {
           </form>
 
           {phase.at === 'refused' ? (
-            <RefusalView refusal={phase.refusal} step={phase.step} typed={agent} />
+            <RefusalView refusal={phase.refusal} step={phase.step} />
           ) : null}
           {phase.at === 'challenge' ? (
             <ChallengeView
@@ -269,42 +267,17 @@ export function Apply() {
   );
 }
 
-function RefusalView(props: { refusal: Refusal; step: 'apply' | 'complete'; typed: string }) {
-  const { refusal, step } = props;
+/** A refusal before any decision: an unknown agent, a frozen or offboarded wallet, an expired challenge. */
+function RefusalView({ refusal, step }: { refusal: Refusal; step: 'apply' | 'complete' }) {
   const checks = refusal.checks ?? [];
-  const listed = listedRefusal(refusal) ? refusal.listing : undefined;
   return (
     <section className="result" role="status">
       <div className="section-head">
-        <h2>{listed ? <State tone="none">already listed</State> : 'Refused'}</h2>
-        <span className="meta mono">
-          {listed
-            ? `listing decision #${listed.decision.seq}`
-            : step === 'apply'
-              ? 'at /kya/apply'
-              : 'at /kya/complete'}
-        </span>
+        <h2>Refused</h2>
+        <span className="meta mono">{step === 'apply' ? 'at /kya/apply' : 'at /kya/complete'}</span>
       </div>
-      {listed ? (
-        <>
-          <p className="plain-line">
-            {sameAgent(props.typed, listed.agentId)
-              ? `Already listed. The Desk lists agent #${tokenNumber(listed.agentId)} at Tier ${listed.tier} until ${jst(listed.expiresAt)}.`
-              : `This wallet is already listed for agent #${tokenNumber(listed.agentId)}, at Tier ${listed.tier} until ${jst(listed.expiresAt)}.`}{' '}
-            Self-serve does not change a listing, so the Desk issued no challenge and wrote nothing.
-          </p>
-          <p>
-            <a className="ext" href={`#/agents/${listed.agentId}`}>
-              Agent #{tokenNumber(listed.agentId)} →
-            </a>
-          </p>
-        </>
-      ) : (
-        <>
-          <FailedLine checks={checks} fallback={refusal.error} />
-          {checks.length ? <Checks checks={checks} /> : null}
-        </>
-      )}
+      <FailedLine checks={checks} fallback={refusal.error} />
+      {checks.length ? <Checks checks={checks} /> : null}
     </section>
   );
 }

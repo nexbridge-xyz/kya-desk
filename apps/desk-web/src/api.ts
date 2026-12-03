@@ -150,15 +150,6 @@ export interface Refusal {
   status: number;
   error: string;
   checks?: Check[];
-  /** Set when a self-serve application finds a current listing; the Desk wrote nothing. */
-  outcome?: 'already_listed';
-  listing?: {
-    agentId: string;
-    agentWallet: string;
-    tier: number;
-    expiresAt: string;
-    decision: { seq: number; hash: string };
-  };
 }
 
 /** Today's self-serve count, as the Desk counts it (GET /kya/self-serve). */

@@ -60,8 +60,7 @@ export function buildMcpServer(agent: BuyerAgent): McpServer {
     async () => {
       try {
         const result = await agent.apply();
-        // already_listed is the Desk's answer, not a failure.
-        return json(result, !result.ok && result.outcome !== 'already_listed');
+        return json(result, !result.ok);
       } catch (error) {
         return failure(error);
       }

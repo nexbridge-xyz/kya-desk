@@ -7,10 +7,8 @@ import {
   agentInputOk,
   curlExample,
   decisionFor,
-  listedRefusal,
   loadFor,
   mcpExample,
-  sameAgent,
   txRows,
 } from '../src/apply.js';
 
@@ -86,7 +84,7 @@ describe('apply page', () => {
     expect(c).not.toMatch(/key|seed|private/i);
   });
 
-  it("reads already listed from the Desk's answer, at apply or in a decision", () => {
+  it("reads already listed from the Desk's decision, not from the page's own check", () => {
     const listedAs = { agentId: A, tier: 1, decision: { seq: 11, hash: 'h11' } };
     const r = {
       ...record('approved', []),
@@ -99,19 +97,6 @@ describe('apply page', () => {
       alreadyListed: listedAs,
     });
     expect(loadFor(entries, 'app-9')).toBeUndefined();
-    const listing = {
-      agentId: A,
-      agentWallet: 'w',
-      tier: 1,
-      expiresAt: '2026-12-10T13:46:49.091Z',
-      decision: { seq: 11, hash: 'h11' },
-    };
-    expect(
-      listedRefusal({ ok: false, status: 409, error: 'x', outcome: 'already_listed', listing }),
-    ).toBe(true);
-    expect(
-      listedRefusal({ ok: false, status: 404, error: 'agent not found in the registry' }),
-    ).toBe(false);
   });
 
   it('names the SDK call that makes walletSignature, and shows the MCP call', () => {
@@ -119,12 +104,5 @@ describe('apply page', () => {
     const m = mcpExample();
     expect(m).toContain('"name":"kya_apply"');
     expect(m).toContain('http://127.0.0.1:8413/mcp');
-  });
-
-  it('tells whether what was typed names the listed agent', () => {
-    expect(sameAgent('1679', A)).toBe(true);
-    expect(sameAgent('#1679', A)).toBe(true);
-    expect(sameAgent(A, A)).toBe(true);
-    expect(sameAgent('1697', A)).toBe(false);
   });
 });
