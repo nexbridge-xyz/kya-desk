@@ -25,7 +25,8 @@
     "keys:check": "pnpm --filter @kya-desk/scripts run keys:check",
     "registry:sample": "pnpm --filter @kya-desk/scripts run registry:sample",
     "registry:schema": "pnpm --filter @kya-desk/scripts run registry:schema",
-    "tx:check": "pnpm --filter @kya-desk/scripts run tx:check"
+    "tx:check": "pnpm --filter @kya-desk/scripts run tx:check",
+    "agents:register": "pnpm --filter @kya-desk/scripts run agents:register"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

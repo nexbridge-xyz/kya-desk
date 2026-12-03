@@ -1,0 +1,171 @@
+{
+  "network": "testnet",
+  "registry": "<12802,0>",
+  "updatedAt": "2026-12-03T01:28:08.988Z",
+  "note": "Demo agents registered by scripts/src/phase1/register-agents.ts. Card text stays neutral until the public repository opens.",
+  "agents": [
+    {
+      "role": "agent-a",
+      "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+      "tokenId": "8f06000000000000",
+      "tokenNumber": "1679",
+      "registerTx": {
+        "hash": "3cb9f1d4d3203672c3b2ecdbf624abd21c7b5570094d2a04772e046308b1c6c3",
+        "blockHash": "1b1a6f8b80f599dd91a4e710a1c8a914feceb872451f275b73e1dc8b91b9a6fb",
+        "finalizedAt": "2026-12-03T01:25:56.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/3cb9f1d4d3203672c3b2ecdbf624abd21c7b5570094d2a04772e046308b1c6c3",
+        "outcome": "success"
+      },
+      "badge": "JyP9WawYY6odg3HPwkBkW",
+      "setWalletTx": {
+        "hash": "e4be7c5eecb57c3091b81f72b6e4e5a2151c2365b44922a32339ba3c5fb607d5",
+        "blockHash": "04f548e48d44fc676b26638d4fbbed27f7c3a5ea1ed0a23420580cbd38feeb71",
+        "finalizedAt": "2026-12-03T01:27:10.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/e4be7c5eecb57c3091b81f72b6e4e5a2151c2365b44922a32339ba3c5fb607d5",
+        "outcome": "success"
+      },
+      "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+      "card": {
+        "gistId": "7688a87df0c4b6b9790cb7c551f7ddd2",
+        "url": "https://gist.githubusercontent.com/WonderParty/7688a87df0c4b6b9790cb7c551f7ddd2/raw/c2faec4493cd99aed7cb3731f2d7e6abf2e2afd3/demo-buyer-agent-a.json",
+        "sha256": "bc306efa7ae68cb5a0634d22998a154778b51e6699161990db7a12e95354890b",
+        "file": "demo-buyer-agent-a.json"
+      },
+      "setUriTx": {
+        "hash": "e2c3ecf6a53da4dd0f0c7806d7d88fd5fcc2fda37784ae37230db0f123022946",
+        "blockHash": "e12e2982b6b2e4d8f2f2cc47c1000260e6eeb7e4f2fccade540be95690484af2",
+        "finalizedAt": "2026-12-03T01:27:20.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/e2c3ecf6a53da4dd0f0c7806d7d88fd5fcc2fda37784ae37230db0f123022946",
+        "outcome": "success"
+      },
+      "badgeCheck": {
+        "agentId": "8f06000000000000",
+        "badgeValid": true,
+        "checkedAt": "2026-12-03T01:28:07.441Z",
+        "details": {
+          "token_id": 1679,
+          "token_address": "JyP9WawYY6odg3HPwkBkW",
+          "agent_uri": "https://gist.githubusercontent.com/WonderParty/7688a87df0c4b6b9790cb7c551f7ddd2/raw/c2faec4493cd99aed7cb3731f2d7e6abf2e2afd3/demo-buyer-agent-a.json",
+          "http_status": 200,
+          "card_sha256": "bc306efa7ae68cb5a0634d22998a154778b51e6699161990db7a12e95354890b",
+          "on_chain": {
+            "owner_account": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+            "status": "Active",
+            "agent_uri": "https://gist.githubusercontent.com/WonderParty/7688a87df0c4b6b9790cb7c551f7ddd2/raw/c2faec4493cd99aed7cb3731f2d7e6abf2e2afd3/demo-buyer-agent-a.json",
+            "metadata_hash_hex": "bc306efa7ae68cb5a0634d22998a154778b51e6699161990db7a12e95354890b"
+          },
+          "checks": {
+            "on_chain_agent_found": true,
+            "status_active": true,
+            "has_agent_uri": true,
+            "card_fetched": true,
+            "hash_matches_on_chain": true,
+            "badge_present": true,
+            "badge_embedding": "extension",
+            "badge_well_formed": true,
+            "token_address_matches": true,
+            "owner_matches": true,
+            "contracts_match": true,
+            "verify_present": true,
+            "extension_conformant": true,
+            "verification_present": true,
+            "verify_url_matches": true
+          },
+          "badge_valid": true,
+          "issues": [],
+          "network": "testnet",
+          "expected": {
+            "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+            "contracts": {
+              "cis8004": "12802,0",
+              "cis8": "12801,0"
+            }
+          }
+        },
+        "source": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
+      },
+      "ownCardCheck": {
+        "match": true,
+        "servedSha256": "bc306efa7ae68cb5a0634d22998a154778b51e6699161990db7a12e95354890b"
+      }
+    },
+    {
+      "role": "seller",
+      "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "tokenId": "9006000000000000",
+      "tokenNumber": "1680",
+      "registerTx": {
+        "hash": "b604b81b5ffbf6f7b0822c548714ad8bf1cae6b216bf37cbe2ae65bc0db352c3",
+        "blockHash": "913045256c4db7d020e3b4a3a9b3caa28c30e346b58528cba4194c7dfcbe2fe7",
+        "finalizedAt": "2026-12-03T01:27:28.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b604b81b5ffbf6f7b0822c548714ad8bf1cae6b216bf37cbe2ae65bc0db352c3",
+        "outcome": "success"
+      },
+      "badge": "JyP9Wc32U8JZWAXCPbBpy",
+      "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "card": {
+        "gistId": "ab776adf2ca73e756d3ba1dd59c5d981",
+        "url": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
+        "sha256": "b1708e9605a88f56a99d6bb28cc43d873e6957bc7f1242e52de9c0f2847d54df",
+        "file": "demo-fx-data-seller.json"
+      },
+      "setUriTx": {
+        "hash": "805034633a394581ec6c32b05ba453fb58e217b2da77394a24af5a235a88daf6",
+        "blockHash": "a941a66e482aa1b431322287f98e99a32c108a79a708193938b560b7e4307b5f",
+        "finalizedAt": "2026-12-03T01:27:38.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/805034633a394581ec6c32b05ba453fb58e217b2da77394a24af5a235a88daf6",
+        "outcome": "success"
+      },
+      "badgeCheck": {
+        "agentId": "9006000000000000",
+        "badgeValid": true,
+        "checkedAt": "2026-12-03T01:28:08.988Z",
+        "details": {
+          "token_id": 1680,
+          "token_address": "JyP9Wc32U8JZWAXCPbBpy",
+          "agent_uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
+          "http_status": 200,
+          "card_sha256": "b1708e9605a88f56a99d6bb28cc43d873e6957bc7f1242e52de9c0f2847d54df",
+          "on_chain": {
+            "owner_account": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+            "status": "Active",
+            "agent_uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
+            "metadata_hash_hex": "b1708e9605a88f56a99d6bb28cc43d873e6957bc7f1242e52de9c0f2847d54df"
+          },
+          "checks": {
+            "on_chain_agent_found": true,
+            "status_active": true,
+            "has_agent_uri": true,
+            "card_fetched": true,
+            "hash_matches_on_chain": true,
+            "badge_present": true,
+            "badge_embedding": "extension",
+            "badge_well_formed": true,
+            "token_address_matches": true,
+            "owner_matches": true,
+            "contracts_match": true,
+            "verify_present": true,
+            "extension_conformant": true,
+            "verification_present": true,
+            "verify_url_matches": true
+          },
+          "badge_valid": true,
+          "issues": [],
+          "network": "testnet",
+          "expected": {
+            "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+            "contracts": {
+              "cis8004": "12802,0",
+              "cis8": "12801,0"
+            }
+          }
+        },
+        "source": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet"
+      },
+      "ownCardCheck": {
+        "match": true,
+        "servedSha256": "b1708e9605a88f56a99d6bb28cc43d873e6957bc7f1242e52de9c0f2847d54df"
+      }
+    }
+  ]
+}
