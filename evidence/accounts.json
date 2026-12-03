@@ -40,6 +40,15 @@
       "createdAt": "2026-12-02T15:36:10.605Z"
     },
     {
+      "role": "agent-c",
+      "identity": "owner-b (personal)",
+      "credentialCounter": 2,
+      "address": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+      "creationTx": "5d0d42a42f13d7fa24861275eb50a4d7da1801f0cac1f113dec867935b1f51f4",
+      "createdAt": "2026-12-03T13:31:36Z",
+      "note": "The self-serve demo agent wallet (#1697), for a Tier 1 application from the apply page. Not funded: it only signs messages."
+    },
+    {
       "role": "seller",
       "identity": "seller (company attributes)",
       "credentialCounter": 0,
