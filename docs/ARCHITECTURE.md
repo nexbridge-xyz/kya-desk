@@ -1,0 +1,127 @@
+# Architecture
+
+KYA Desk is the issuer's side of Know-Your-Agent: it decides which agent wallets may hold the
+issuer's stablecoin, sets their limits, and keeps a record of every decision. The control sits in
+the token itself. A wallet the Desk has not listed cannot send or receive KYAJPY, whatever app or
+key is used.
+
+This page describes the state after Phase 1 (2026-12-03). Parts marked *planned* come in later
+phases.
+
+## Parts
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| `kya-core` | Rules and chain access: tier checks, mandates, owner-proof requests and verification, the evidence log, the registry reader and writer, badge checks, token rails. | `packages/kya-core` |
+| Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
+| Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
+| Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
+| Watcher | Freezes a wallet on chain when its agent is revoked in the registry (*planned*, Phase 3). | `apps/desk` |
+
+## How the pieces connect
+
+```mermaid
+flowchart LR
+  subgraph owner_side["Owner side"]
+    OW["Owner wallet<br/>proof, signed mandate"]
+    AW["Agent wallet<br/>signs challenges, pays"]
+  end
+  subgraph issuer_side["Issuer side"]
+    DESK["KYA Desk<br/>tier checks, decisions"]
+    LOG[("Evidence log<br/>hash chain")]
+    OPS["desk-ops account<br/>anchors and fees"]
+    GOV["issuer account<br/>governance key"]
+  end
+  subgraph chain["Concordium testnet"]
+    REG["Agent Registry CIS-8004<br/>and badge service"]
+    VA["Verify and Access<br/>anchored requests"]
+    PLT["KYAJPY PLT<br/>allow list, deny list"]
+  end
+  SELLER["Seller agent<br/>checks the memo"]
+  FAC["x402 facilitator<br/>local, sponsors fees"]
+
+  AW -- "apply, signed challenge" --> DESK
+  OW -- "proof, mandate" --> DESK
+  DESK -- "agent, owner, wallet, status" --> REG
+  DESK -- "verifies proofs" --> VA
+  OPS -- "RegisterData: hashes only" --> VA
+  DESK -- "decision records" --> LOG
+  GOV -- "allow, deny, mint, load" --> PLT
+  AW -- "pays (planned)" --> FAC
+  FAC -- "submits transfer" --> PLT
+  FAC -. "settled" .-> SELLER
+  SELLER -- "memo check (planned)" --> PLT
+```
+
+## Onboarding
+
+```mermaid
+sequenceDiagram
+  participant A as Agent wallet
+  participant O as Owner wallet
+  participant D as Desk
+  participant C as Concordium testnet
+  A->>D: POST /kya/apply {agentId, tier}
+  D->>C: agentOf: active? owner? registered wallet?
+  D->>C: RegisterData: hash of the proof request (Tier 2 and 3, paid by desk-ops)
+  D-->>A: one-time challenge, proof request, mandate fields
+  A->>A: sign the challenge with the registered wallet
+  O->>O: make the proof bound to agent, wallet and challenge; sign the mandate
+  A->>D: POST /kya/complete {signature, proof, mandate}
+  D->>C: badge, keys, deny list, proof and anchor checks
+  D->>D: decide: every check for the tier must pass
+  D->>C: allow-list the wallet and make the first load (issuer key)
+  D->>C: RegisterData: hash of the audit record (desk-ops)
+  D->>D: append the decision record to the evidence log
+```
+
+The Desk consumes the challenge before it runs any check, so a challenge is accepted once, even
+when the checks fail. Refusals before a decision (unknown, used or expired challenge) are answered
+with an error and write no record; every completed application writes one decision record,
+approved or rejected.
+
+## Tiers
+
+| Tier | Who | Checks | Limits (testnet defaults in `packages/kya-core/src/config.ts`) |
+| --- | --- | --- | --- |
+| 1 | Any agent in the registry with a wallet | Agent found and active in the registry; badge valid; the registered wallet signed the one-time challenge; wallet not on the deny list; self-serve cap (20 new agents a day) | Balance cap ¥1,000, first load ¥500, 7 days |
+| 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
+| 3 | Business sellers | Tier 1, plus a business identity proof that reveals the legal name | Receive only (balance cap 0), 90 days |
+
+The residence set, the minimum age and the accepted identity providers are configuration: on
+mainnet the issuer's compliance team owns them.
+
+## Decisions
+
+1. **Owner proofs are made on the owner's side.** The Desk builds and anchors the request and
+   verifies the answer; it never creates a proof and never loads an owner's or agent's seed phrase,
+   identity file or key. `apps/desk/test/no-owner-secrets.test.ts` scans `apps/desk` and
+   `kya-core` for such code, and the key loader refuses every role except `issuer` and `desk-ops`.
+   The demo runs the Desk as its own process, and the scripts that stand in for wallets run in
+   another.
+2. **Only hashes go on chain.** Proof requests and audit records are anchored with `RegisterData`
+   as CBOR `{type, version, hash}`. Statements, attribute values and nonces stay off chain; the
+   full audit record stays in the Desk's private data folder.
+3. **Two issuer keys.** The `issuer` account is KYAJPY's governance account and is used for token
+   governance (allow list, deny list, mint, burn) and treasury transfers, nothing else. A separate
+   `desk-ops` account pays for anchors and sponsored fees, so the governance key stays out of
+   routine use. On mainnet the governance key sits in an HSM with dual control.
+4. **Each agent wallet is an account of its owner's identity.** That keeps a lawful route from any
+   allow-listed wallet to an accountable owner, through Concordium's identity disclosure process,
+   without the Desk holding personal data ([TESTNET.md](TESTNET.md#why-each-agent-wallet-sits-under-its-owners-identity)).
+5. **Business identities.** In production, sellers prove a business identity from a business
+   identity provider such as Global FinReg. On testnet the demo seller uses invented company
+   attributes from the Concordium testnet IP, because Global FinReg's verifier cannot be scripted.
+6. **x402 with a local facilitator** (*planned*, Phase 2). No hosted Concordium testnet
+   facilitator was available on 2026-12-03, so we run the facilitator from the official
+   `@x402/concordium` package with a testnet sponsor account. The facilitator does not inspect the
+   memo, so the seller checks it.
+7. **The Desk runs its own proof checks.** It runs each verification step from the SDK itself
+   (the request anchor, the proof, the credential's status) and checks that the proof is bound to
+   this agent, wallet and challenge, so every check appears by name in the decision record.
+8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `FakeRail` follows the
+   same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
+   and `fake://` links, and the Desk writes a separate evidence log per rail.
+9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
+   (JCS, SHA-256), so a changed, removed or reordered line is detected
+   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for the drill.

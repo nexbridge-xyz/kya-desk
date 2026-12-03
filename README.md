@@ -2,7 +2,23 @@
 
 KYA Desk: Know-Your-Agent controls for stablecoin issuers, enforced on chain.
 
-A testnet demo on Concordium. Work in progress; the full README comes with v0.1.0.
+A testnet demo on Concordium, in progress (Phase 1 of 5, 2026-12-03). Judges: start with
+[`docs/JUDGES.md`](docs/JUDGES.md).
+
+## What works today
+
+- **Agents with valid badges.** Two agents in the Concordium Agent Registry (#1679 and #1680),
+  each with a valid "Verified by Concordium" badge.
+- **The Desk's onboarding API.** An agent applies, its registered wallet signs a one-time
+  challenge, and the Desk runs the checks for the tier it asked for. Tier 2 adds a Concordium ID
+  proof made in the owner's wallet (18 or over, country of residence in an allowed set, neither
+  value revealed) and a mandate signed by the owner. Every completed application writes one
+  decision record to a hash-chained evidence log.
+- **Hashes on chain, not data.** Proof requests and audit records are anchored on testnet as
+  hashes; the Desk never holds an owner's key or seed phrase.
+- **Token rules.** The KYAJPY test token has been requested from Concordium. Until it is issued,
+  the token steps run on `FakeRail`, which follows the same allow-list and deny-list rules;
+  `PltRail` already reads live Protocol-Level Tokens.
 
 ## Development
 
@@ -10,15 +26,31 @@ Requires Node 22 and pnpm.
 
 ```sh
 pnpm install
-pnpm check             # format, lint, typecheck, unit tests
-pnpm network:check     # read-only testnet check: gRPC, identity providers, PLTs, registry
-pnpm registry:sample   # three testnet agents and their badge checks
-pnpm accounts:list     # demo accounts, balances and explorer links
+pnpm check              # format, lint, typecheck, unit tests
+pnpm evidence:verify    # check the evidence log's hash chain (no key, no network)
+pnpm testnet:ledger     # every testnet transaction we sent, checked against the chain
+pnpm demo:onboard       # onboard agent #1679 (Tier 2) and the seller (Tier 3); needs the key files
+pnpm desk               # run the Desk API on 127.0.0.1:8410
 ```
 
 Keys never live in this repository: they stay in `~/.kya-desk/keys/` (mode 600), and `.env`
-holds paths only. See `.env.example`. What was checked against official sources, and how, is in
-[`docs/VERIFIED.md`](docs/VERIFIED.md).
+holds paths only. See `.env.example`.
+
+## Docs
+
+- [`docs/JUDGES.md`](docs/JUDGES.md): a five-minute path and the red-team table.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): parts, diagrams, tiers and design decisions.
+- [`docs/TESTNET.md`](docs/TESTNET.md): accounts, identities, agents and every transaction.
+- [`docs/VERIFIED.md`](docs/VERIFIED.md): what we checked against official sources, and how.
+
+## Not production-ready
+
+Testnet demo. Unaudited. All identity attributes are invented.
+
+## Team
+
+NexBridge Inc., a Tokyo startup building payment infrastructure for licensed financial
+institutions. [nexbridge.xyz](https://nexbridge.xyz) · [x.com/0xNexBridge](https://x.com/0xNexBridge)
 
 ## License
 
