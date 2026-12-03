@@ -9,9 +9,8 @@ import {
   cborDecode,
 } from '@concordium/web-sdk';
 import type { ConcordiumGRPCClient } from '@concordium/web-sdk';
-import { AGENT_WALLET, SELLER_ACCOUNT } from '../src/config.js';
 import { ExactConcordiumMemoScheme } from '../src/scheme.js';
-import { DESK_OPS, offer } from './fakes.js';
+import { AGENT_WALLET, DESK_OPS, SELLER_ACCOUNT, offer } from './fakes.js';
 
 /** Only the two node calls the scheme makes. */
 const node = {

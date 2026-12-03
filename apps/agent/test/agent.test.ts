@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TESTNET_DEFAULTS } from '@kya-desk/kya-core';
-import { AGENT_WALLET, loadAgentSettings } from '../src/config.js';
+import { loadAgentSettings } from '../src/config.js';
 import { checkListing, checkOffer } from '../src/guard.js';
-import { DESK_OPS, NOW, TX, listing, makeAgent, offer } from './fakes.js';
+import { AGENT_WALLET, DESK_OPS, NOW, TX, listing, makeAgent, offer } from './fakes.js';
 
 const settings = loadAgentSettings(TESTNET_DEFAULTS, {});
 

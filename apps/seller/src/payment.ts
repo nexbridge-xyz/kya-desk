@@ -15,7 +15,7 @@ import {
   TransactionSummaryType,
 } from '@concordium/web-sdk';
 import type { BlockItemSummary } from '@concordium/web-sdk';
-import { decodeMemo, decodeMemoHex } from './memo.js';
+import { decodeMemo, decodeMemoHex } from '@kya-desk/kya-core';
 
 export const CCD = 'CCD';
 

@@ -6,17 +6,8 @@
  * issued yet, so the default asset is CCD, a placeholder (0.05 CCD per quote).
  */
 import path from 'node:path';
-import { yen } from '@kya-desk/kya-core';
+import { REPO_ROOT, TESTNET_ACCOUNTS, yen } from '@kya-desk/kya-core';
 import type { KyaConfig } from '@kya-desk/kya-core';
-import { REPO_ROOT } from './paths.js';
-
-/** Agent #1679 in the CIS-8004 registry <12802,0>, as the registry contract spells token ids. */
-export const AGENT_ID = '8f06000000000000';
-export const AGENT_NUMBER = 1679;
-/** agent-a's registered wallet. Public; see docs/TESTNET.md. */
-export const AGENT_WALLET = '36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63';
-/** The demo seller's account. The agent pays no one else. */
-export const SELLER_ACCOUNT = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
 
 export const CCD = 'CCD';
 
@@ -70,7 +61,8 @@ export function loadAgentSettings(
     deskUrl: localUrl('KYA_DESK_URL', env.KYA_DESK_URL ?? 'http://127.0.0.1:8410'),
     quoteUrl:
       localUrl('KYA_SELLER_URL', env.KYA_SELLER_URL ?? 'http://127.0.0.1:8411') + '/fx/usdjpy',
-    payTo: [SELLER_ACCOUNT],
+    // The demo seller is the only recipient this agent pays.
+    payTo: [TESTNET_ACCOUNTS.seller],
     // CCD placeholder: 0.05 CCD a payment, 0.5 CCD a day. KYAJPY: ¥5 a payment, ¥50 a day.
     maxPerPayment: isCcd ? 50_000n : yen(5, kya.token.decimals),
     maxPerDay: isCcd ? 500_000n : yen(50, kya.token.decimals),

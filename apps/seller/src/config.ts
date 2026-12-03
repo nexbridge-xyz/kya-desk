@@ -6,11 +6,8 @@
  * Concordium but not issued yet, so until it is the price is 0.05 CCD (50,000 microCCD), a
  * placeholder that lets the x402 loop run live. `KYA_X402_ASSET=KYAJPY` switches.
  */
-import { yen } from '@kya-desk/kya-core';
+import { TESTNET_ACCOUNTS, yen } from '@kya-desk/kya-core';
 import type { KyaConfig } from '@kya-desk/kya-core';
-
-/** The demo seller's account (role `seller`, agent #1680). Public; see docs/TESTNET.md. */
-export const SELLER_ACCOUNT = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
 
 export const CCD = 'CCD';
 /** 0.05 CCD in microCCD. Placeholder until KYAJPY exists. */
@@ -65,7 +62,7 @@ export function loadSellerSettings(
     asset: isCcd ? CCD : asset,
     price: isCcd ? CCD_PLACEHOLDER_PRICE : yen(5, kya.token.decimals),
     priceLabel: isCcd ? '0.05 CCD (placeholder until KYAJPY is issued)' : '¥5.00 KYAJPY',
-    payTo: SELLER_ACCOUNT,
+    payTo: TESTNET_ACCOUNTS.seller,
     facilitatorUrl,
     maxTimeoutSeconds: 120,
     rail: isCcd ? 'ccd' : 'plt',
