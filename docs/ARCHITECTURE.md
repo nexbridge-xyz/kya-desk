@@ -16,7 +16,7 @@ phases.
 | Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
-| Watcher | Freezes a wallet on chain when its agent is revoked in the registry (*planned*, Phase 3). | `apps/desk` |
+| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. Freezing a wallet on chain when its agent is revoked is *planned* (Phase 3). | `apps/desk` |
 
 ## How the pieces connect
 
@@ -87,6 +87,17 @@ approved or rejected.
 | 1 | Any agent in the registry with a wallet | Agent found and active in the registry; badge valid; the registered wallet signed the one-time challenge; wallet not on the deny list; self-serve cap (20 new agents a day) | Balance cap ¥1,000, first load ¥500, 7 days |
 | 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner; plus a dedicated agent wallet (not the owner's own account) | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
 | 3 | Business sellers | Tier 1, plus a business identity proof that reveals the legal name | Receive only (balance cap 0), 90 days |
+
+**Agent wallet when the registry names none (our policy).** CIS-8004 leaves an agent without a
+wallet after its token is transferred, until the new owner sets one; the standard does not name a
+stand-in. The Desk then uses the owner account as the agent wallet: the owner signs the challenge
+and receives the loads. Tier 2 still refuses it, because the owner account is not a dedicated
+wallet. The census counts the agents that pass Tier 1 only through this policy.
+
+**Watcher intervals.** Registry status and the two lists: every 5 seconds. Badge, card and
+balances: every minute. Chain reads go through the Desk's limit of 2 requests a second, so with
+many listed agents a round takes longer than 5 seconds; a round never overlaps the one before it.
+After the watcher acts on a revoked agent, it reads that agent again at once.
 
 The caps bound what the Desk loads, not what a wallet holds: other allow-listed wallets can
 still send KYAJPY to an agent wallet. Tier 2 therefore needs a dedicated agent wallet, so that it
