@@ -81,11 +81,11 @@ with an error and write no record; every completed application writes one decisi
 approved, rejected or already_listed.
 
 **Self-serve never changes a listing.** A Tier 1 application for an agent or wallet with a
-current listing (active and not expired), at any tier, is answered `already_listed` at
-`/kya/apply`, with the listing's tier, before any challenge is issued, and nothing is written.
-`/kya/complete` decides one application at a time per agent and per wallet and checks again, so
-of two applications that run at once the second is recorded as `already_listed`: no load, and
-the tier, cap and expiry stay as they are. **The self-serve cap counts new Tier 1 agents.** A
+current listing (active and not expired), at any tier, runs every check like any other; if they
+pass, the decision is `already_listed`, naming the listing and its tier: no load, and the tier,
+cap and expiry stay as they are. `/kya/complete` decides one application at a time per agent and
+per wallet, so of two applications that run at once one is approved and the other is
+`already_listed`. **The self-serve cap counts new Tier 1 agents.** A
 Tier 1 approval counts toward the 20 a day when the agent and its wallet had no current listing
 at that moment; re-applications and Tier 2 and 3 approvals do not count. `GET /kya/self-serve`
 gives today's count. **A wallet stopped for a trigger does not come back through the Desk.** An

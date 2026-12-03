@@ -106,15 +106,6 @@ export type Refusal = {
   status: 400 | 404 | 409;
   error: string;
   checks?: CheckResult[];
-  /** Set when a self-serve application finds a current listing; nothing was written. */
-  outcome?: 'already_listed';
-  listing?: {
-    agentId: AgentId;
-    agentWallet: Address;
-    tier: Tier;
-    expiresAt: IsoTime;
-    decision: { seq: number; hash: Sha256Hex };
-  };
 };
 
 export type ApplyResult =
@@ -274,22 +265,6 @@ export class Desk {
     return this.d.store.agents().find((a) => a.agentWallet === wallet && current(a));
   }
 
-  private alreadyListedRefusal(listing: ListedAgent): Refusal {
-    return {
-      ok: false,
-      status: 409,
-      outcome: 'already_listed',
-      error: `agent #${this.agentNumber(listing.agentId)} is already listed at Tier ${listing.tier} until ${listing.limits.expiresAt}; self-serve does not change a listing.`,
-      listing: {
-        agentId: listing.agentId,
-        agentWallet: listing.agentWallet,
-        tier: listing.tier,
-        expiresAt: listing.limits.expiresAt,
-        decision: listing.lastDecision,
-      },
-    };
-  }
-
   private agentNumber(agentId: AgentId): string {
     return RegistryReader.tokenIdToNumber(agentId).toString();
   }
@@ -329,9 +304,6 @@ export class Desk {
     }
     const stopped = this.stoppedListing(agentId, agentWallet);
     if (stopped) return this.stoppedRefusal(stopped);
-    // Self-serve never changes a listing: answer already_listed before any challenge is issued.
-    const listing = tier === 1 ? this.currentListing(agentId, agentWallet, now) : undefined;
-    if (listing) return this.alreadyListedRefusal(listing);
     const applicationId = `app-${randomNonce(8)}`;
     const challenge = {
       agentId,
@@ -512,7 +484,8 @@ export class Desk {
     const decision = decideTier(app.tier, checks);
     // Self-serve never changes a listing, at any tier: an agent or wallet the Desk already lists
     // gets an already_listed decision, with no load and the same tier, cap and expiry.
-    // Checked again here, inside the per-agent lock, for two applications that ran at once.
+    // All checks run; a listed agent or wallet that passes them gets already_listed. Checked
+    // inside the per-agent lock, so two applications that run at once list the agent once.
     const listedBefore = app.tier === 1 ? this.currentListing(agentId, wallet, now) : undefined;
     const outcome: DecisionRecord['outcome'] =
       decision.outcome === 'approved' && listedBefore ? 'already_listed' : decision.outcome;

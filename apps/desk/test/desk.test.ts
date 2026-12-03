@@ -735,30 +735,10 @@ describe('red team: self-serve never changes a listing', () => {
     return done;
   }
 
-  it('answers already_listed at apply for #1679 at Tier 2, issues no challenge and writes nothing', async () => {
+  it('Tier 1 self-serve on #1679 at Tier 2: already_listed, tier, cap, balance and expiry unchanged', async () => {
     const { desk, rail, evidence, store } = await setup();
     await approveTier2(desk);
-    const listing = structuredClone(store.agent(AGENT_A));
-    const balance = await rail.balanceOf(WALLET);
-    const before = evidence.entries().length;
-
-    const refused = await desk.apply({ agentId: AGENT_A, tier: 1 });
-    expect(refused).toMatchObject({
-      ok: false,
-      status: 409,
-      outcome: 'already_listed',
-      listing: { agentId: AGENT_A, tier: 2, expiresAt: listing?.limits.expiresAt },
-    });
-    expect(refused).not.toHaveProperty('challenge');
-    expect(evidence.entries()).toHaveLength(before);
-    expect(store.agent(AGENT_A)).toEqual(listing);
-    expect(await rail.balanceOf(WALLET)).toBe(balance);
-  });
-
-  it('records already_listed at complete when the listing appeared after apply: tier, cap, balance and expiry unchanged', async () => {
-    const { desk, rail, evidence, store } = await setup();
     const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
-    await approveTier2(desk);
     const listing = structuredClone(store.agent(AGENT_A));
     const balance = await rail.balanceOf(WALLET);
     expect(listing).toMatchObject({ tier: 2, limits: { balanceCap: '30000.00' } });
