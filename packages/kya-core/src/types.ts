@@ -120,6 +120,8 @@ export type CheckId =
   | 'wallet.registered'
   | 'wallet.challenge'
   | 'wallet.notDenied'
+  /** The agent wallet is not the owner's own account. Required for Tier 2; noted for Tier 1. */
+  | 'wallet.dedicated'
   | 'owner.proof'
   | 'owner.age'
   | 'owner.residence'

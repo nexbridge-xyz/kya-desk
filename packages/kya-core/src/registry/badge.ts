@@ -120,3 +120,57 @@ export async function verifyCardHash(
     };
   }
 }
+
+export interface AgentCardInfo {
+  uri: string;
+  /** The card's `name`, when it has one (a string of at most 128 characters). */
+  name?: string;
+  /** The served bytes hash to the metadata hash pinned on chain. */
+  hashMatches: boolean;
+  detail: string;
+}
+
+/**
+ * Reads an agent card for display: its name, and whether the served bytes match the hash pinned
+ * on chain. A name from a card that does not match is still returned, flagged, so a UI can say so.
+ */
+export async function readAgentCard(
+  agentUri: string,
+  pinnedHash: string | undefined,
+  limiter: RateLimiter,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AgentCardInfo> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await limiter.schedule(async () => {
+      const res = await fetchImpl(agentUri, { signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return new Uint8Array(await res.arrayBuffer());
+    });
+  } catch (err) {
+    return {
+      uri: agentUri,
+      hashMatches: false,
+      detail: `card not fetched: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+  const hashMatches = pinnedHash !== undefined && sha256Hex(bytes) === pinnedHash;
+  let name: string | undefined;
+  try {
+    const card: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    const n = card && typeof card === 'object' ? (card as { name?: unknown }).name : undefined;
+    if (typeof n === 'string' && n.trim() !== '' && n.length <= 128) name = n.trim();
+  } catch {
+    // Not JSON: no name.
+  }
+  return {
+    uri: agentUri,
+    ...(name ? { name } : {}),
+    hashMatches,
+    detail: !pinnedHash
+      ? 'no metadata hash pinned on chain'
+      : hashMatches
+        ? 'served card bytes hash to the pinned value'
+        : 'served card does not match the pinned hash',
+  };
+}

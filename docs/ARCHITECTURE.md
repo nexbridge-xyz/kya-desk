@@ -85,8 +85,14 @@ approved or rejected.
 | Tier | Who | Checks | Limits (testnet defaults in `packages/kya-core/src/config.ts`) |
 | --- | --- | --- | --- |
 | 1 | Any agent in the registry with a wallet | Agent found and active in the registry; badge valid; the registered wallet signed the one-time challenge; wallet not on the deny list; self-serve cap (20 new agents a day) | Balance cap ¥1,000, first load ¥500, 7 days |
-| 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
+| 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner; plus a dedicated agent wallet (not the owner's own account) | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
 | 3 | Business sellers | Tier 1, plus a business identity proof that reveals the legal name | Receive only (balance cap 0), 90 days |
+
+The caps bound what the Desk loads, not what a wallet holds: other allow-listed wallets can
+still send KYAJPY to an agent wallet. Tier 2 therefore needs a dedicated agent wallet, so that it
+holds only what the Desk loads and what others pay it; Tier 1 allows the owner's own account and
+the decision record notes it. A stolen agent key can spend the wallet's whole balance, and only
+until the freeze. The watcher alerts when a balance is above its cap.
 
 The residence set, the minimum age and the accepted identity providers are configuration: on
 mainnet the issuer's compliance team owns them.

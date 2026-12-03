@@ -47,6 +47,7 @@ export const TIER_CHECKS: Readonly<Record<Tier, readonly CheckId[]>> = {
     'mandate.matches',
     'mandate.limits',
     'mandate.notExpired',
+    'wallet.dedicated',
   ],
   3: [...TIER1_CHECKS, 'owner.proof', 'owner.binding', 'business.identity', 'business.legalName'],
 };
@@ -170,6 +171,36 @@ export function notDeniedCheck(wallet: Address, denied: boolean): CheckResult {
   return denied
     ? { id: 'wallet.notDenied', passed: false, detail: `${wallet} is on the KYAJPY deny list.` }
     : { id: 'wallet.notDenied', passed: true, detail: `${wallet} is not on the KYAJPY deny list.` };
+}
+
+/**
+ * Is the agent wallet a dedicated account, not the owner's own? A Tier 2 cap only bounds what
+ * the Desk loads; it means something when the wallet holds only what the Desk loads, so Tier 2
+ * requires a dedicated wallet. For other tiers the result passes and only records the fact.
+ */
+export function dedicatedWalletCheck(
+  wallet: Address,
+  ownerAccount: Address | undefined,
+  required: boolean,
+): CheckResult {
+  if (ownerAccount === undefined || wallet !== ownerAccount) {
+    return {
+      id: 'wallet.dedicated',
+      passed: true,
+      detail: `The agent wallet ${wallet} is not the owner's account.`,
+    };
+  }
+  return required
+    ? {
+        id: 'wallet.dedicated',
+        passed: false,
+        detail: `The agent wallet ${wallet} is the owner's own account; Tier 2 needs a dedicated agent wallet that holds only what the Desk loads.`,
+      }
+    : {
+        id: 'wallet.dedicated',
+        passed: true,
+        detail: `Noted: the agent wallet ${wallet} is the owner's own account, so it may hold funds the Desk did not load.`,
+      };
 }
 
 export function dailyCapCheck(approvedToday: number, maxPerDay: number): CheckResult {

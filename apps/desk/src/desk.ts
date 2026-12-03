@@ -19,6 +19,7 @@ import {
   challengeMessage,
   dailyCapCheck,
   decideTier,
+  dedicatedWalletCheck,
   identityPolicy,
   notDeniedCheck,
   parseAmount,
@@ -328,6 +329,7 @@ export class Desk {
 
     // Tier 2 and 3: the owner's or business's proof, bound to this agent, wallet and challenge.
     const ownerAccount = agent?.ownerAccount ?? app.ownerAccount;
+    checks.push(dedicatedWalletCheck(wallet, ownerAccount, app.tier === 2));
     const binding = proofBinding(agentId, wallet, app.challenge.deskNonce);
     let proof: ProofVerification | undefined;
     if (app.tier >= 2) {

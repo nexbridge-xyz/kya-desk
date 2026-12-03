@@ -9,10 +9,10 @@
  */
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
-import { toDecimalString } from '@kya-desk/kya-core';
+import { RegistryReader, toDecimalString } from '@kya-desk/kya-core';
 import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
-import type { SponsorBudget } from './watcher.js';
+import type { AgentWatch, SponsorBudget } from './watcher.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
 
@@ -25,6 +25,8 @@ export interface ServerDeps {
   logger?: boolean;
   /** The watcher's last reading of the desk-ops balance, if a watcher runs. */
   sponsorBudget?: () => SponsorBudget | undefined;
+  /** The watcher's view of one agent at its last check, if a watcher runs. */
+  agentView?: (agentId: string) => AgentWatch | undefined;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -92,23 +94,59 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     return reply.code(result.ok ? 200 : result.status).send(result);
   });
 
+  /** Agent number, card name and the watcher's last view, for desk-web's agent page. */
+  const display = (agentId: string) => {
+    const watch = deps.agentView?.(agentId);
+    const name = watch?.card?.name;
+    return {
+      number: Number(RegistryReader.tokenIdToNumber(agentId)),
+      ...(name ? { name, nameFromVerifiedCard: watch?.card?.hashMatches === true } : {}),
+      watch: watch ?? null,
+    };
+  };
+
+  // Read-only views for desk-web, which reads only the Desk.
+  app.get('/kya/agents', async () => {
+    const agents = await Promise.all(
+      deps.store.agents().map(async (a) => ({
+        agentId: a.agentId,
+        wallet: a.agentWallet,
+        ownerAccount: a.ownerAccount,
+        tier: a.tier,
+        status: a.status,
+        balanceCap: a.limits.balanceCap,
+        ...(a.limits.dailyLoad !== undefined ? { dailyLoad: a.limits.dailyLoad } : {}),
+        expiresAt: a.limits.expiresAt,
+        approvedAt: a.approvedAt,
+        lastDecision: a.lastDecision,
+        balance: await balanceOf(a.agentWallet),
+        ...display(a.agentId),
+      })),
+    );
+    return { ok: true, rail: deps.rail.kind, agents };
+  });
+
   app.get<{ Params: { id: string } }>('/kya/agents/:id', async (request, reply) => {
     const agentId = normalizeAgentId(request.params.id);
     const listed = agentId ? deps.store.agent(agentId) : undefined;
     if (!listed) return reply.code(404).send({ ok: false, error: 'agent not listed by this Desk' });
     const decision = deps.evidence.entries().find((e) => e.seq === listed.lastDecision.seq);
     const balance = await balanceOf(listed.agentWallet);
-    return reply.send({ ok: true, agent: listed, balance, decision });
+    return reply.send({ ok: true, agent: listed, balance, decision, ...display(listed.agentId) });
   });
 
-  app.get<{ Querystring: { agentId?: string } }>('/evidence', (request) => {
-    const entries = deps.evidence.entries();
+  // The Desk's own evidence log, entries in order (by seq). Nothing else is served: the
+  // log's path is never under evidence/local/ (see paths.ts).
+  const evidence = (request: { query: { agentId?: string } }) => {
+    const entries = [...deps.evidence.entries()].sort((a, b) => a.seq - b.seq);
     const agentId = request.query.agentId ? normalizeAgentId(request.query.agentId) : undefined;
     return {
       chain: deps.evidence.verify(),
       entries: agentId ? entries.filter((e) => e.agentId === agentId) : entries,
     };
-  });
+  };
+  app.get<{ Querystring: { agentId?: string } }>('/kya/evidence', evidence);
+  app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
   return app;
 }
