@@ -157,6 +157,18 @@ export class Desk {
     this.ttl = d.challengeTtlMs ?? 30 * 60_000;
   }
 
+  /** Distinct agents approved on a UTC day, from the evidence log (it outlives restarts). */
+  private agentsApprovedOn(day: string): number {
+    const approved = new Set<string>();
+    for (const e of this.d.evidence.entries()) {
+      const outcome = (e.payload as { record?: { outcome?: string } } | undefined)?.record?.outcome;
+      if (e.kind === 'decision' && outcome === 'approved' && e.at.startsWith(day) && e.agentId) {
+        approved.add(e.agentId);
+      }
+    }
+    return approved.size;
+  }
+
   private agentNumber(agentId: AgentId): string {
     return RegistryReader.tokenIdToNumber(agentId).toString();
   }
@@ -311,9 +323,7 @@ export class Desk {
     checks.push(walletChallengeCheck('open', signature, wallet));
     checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet)));
     const today = now.toISOString().slice(0, 10);
-    checks.push(
-      dailyCapCheck(this.d.store.approvalsOn(today), config.selfServe.maxNewAgentsPerDay),
-    );
+    checks.push(dailyCapCheck(this.agentsApprovedOn(today), config.selfServe.maxNewAgentsPerDay));
 
     // Tier 2 and 3: the owner's or business's proof, bound to this agent, wallet and challenge.
     const ownerAccount = agent?.ownerAccount ?? app.ownerAccount;
@@ -355,14 +365,17 @@ export class Desk {
     }
 
     const decision = decideTier(app.tier, checks);
+    // The checks ran against `now`; the decision is dated when it was made, and each evidence
+    // entry when it is written, after the transactions it records.
+    const decidedAt = this.now();
     const txs: TxRef[] = app.proofRequestTx ? [app.proofRequestTx] : [];
     const decimals = config.token.decimals;
     let limits: DecisionRecord['limits'];
     let auditRecordHash: Sha256Hex | undefined;
-    let load: { amount: bigint; tx: TxRef } | undefined;
+    let load: { amount: bigint; tx: TxRef; at: Date } | undefined;
 
     if (decision.outcome === 'approved') {
-      const approved = approvedLimits(app.tier, config, now, mandate?.terms);
+      const approved = approvedLimits(app.tier, config, decidedAt, mandate?.terms);
       limits = {
         balanceCap: toDecimalString(approved.balanceCap, decimals),
         ...(approved.dailyLoad !== undefined
@@ -398,14 +411,13 @@ export class Desk {
             memo: `kya ${app.id} first load`,
           });
           txs.push(tx);
-          if (tx.outcome === 'success') load = { amount, tx };
+          if (tx.outcome === 'success') load = { amount, tx, at: this.now() };
         }
       }
       if (mandate?.mandate && mandate.hash) {
         this.d.store.useMandateNonce(mandate.mandate.nonce);
         this.d.store.putMandate(mandate.hash, input.mandate);
       }
-      this.d.store.recordApproval(now.toISOString());
     }
 
     const record: DecisionRecord = {
@@ -419,7 +431,7 @@ export class Desk {
       ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
       ...(app.tier >= 2 ? { proofBinding: binding } : {}),
       txs,
-      decidedAt: now.toISOString(),
+      decidedAt: decidedAt.toISOString(),
     };
     const entry = this.d.evidence.append(
       'decision',
@@ -429,7 +441,7 @@ export class Desk {
         ...(auditRecordHash ? { auditRecordHash } : {}),
         ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
       },
-      { agentId, at: now },
+      { agentId, at: this.now() },
     );
     if (load) {
       this.d.evidence.append(
@@ -442,7 +454,7 @@ export class Desk {
           tx: load.tx,
           decision: entry.hash,
         },
-        { agentId, at: now },
+        { agentId, at: this.now() },
       );
     }
 
@@ -454,7 +466,7 @@ export class Desk {
         ownerAccount,
         tier: app.tier,
         status: 'active',
-        approvedAt: now.toISOString(),
+        approvedAt: decidedAt.toISOString(),
         limits,
         ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
         loads: [
@@ -462,7 +474,7 @@ export class Desk {
           ...(load
             ? [
                 {
-                  at: now.toISOString(),
+                  at: load.at.toISOString(),
                   amount: toDecimalString(load.amount, decimals),
                   tx: load.tx.hash,
                 },

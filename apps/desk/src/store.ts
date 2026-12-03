@@ -1,6 +1,6 @@
 /**
  * The Desk's working state: open applications (one-time challenges), listed agents, used mandate
- * nonces and approval times for the self-serve cap. Kept as one JSON file in the private Desk data
+ * nonces and signed mandates. The self-serve cap counts approvals in the evidence log instead. Kept as one JSON file in the private Desk data
  * directory, written atomically; or in memory for tests.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -50,7 +50,6 @@ interface DeskState {
   mandateNonces: string[];
   /** Signed mandates by hash: the public decision record holds only the hash. */
   mandates: Record<Sha256Hex, unknown>;
-  approvals: IsoTime[];
 }
 
 const empty = (): DeskState => ({
@@ -59,7 +58,6 @@ const empty = (): DeskState => ({
   agents: {},
   mandateNonces: [],
   mandates: {},
-  approvals: [],
 });
 
 export class DeskStore {
@@ -114,15 +112,6 @@ export class DeskStore {
 
   mandate(hash: Sha256Hex): unknown {
     return this.state.mandates[hash];
-  }
-
-  approvalsOn(day: string): number {
-    return this.state.approvals.filter((t) => t.startsWith(day)).length;
-  }
-
-  recordApproval(at: IsoTime): void {
-    this.state.approvals.push(at);
-    this.save();
   }
 
   agent(agentId: AgentId): ListedAgent | undefined {

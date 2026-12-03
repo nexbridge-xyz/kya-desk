@@ -231,14 +231,56 @@ describe('Tier 1 onboarding', () => {
     });
 
     const capped = await setup();
-    for (let i = 0; i < TESTNET_DEFAULTS.selfServe.maxNewAgentsPerDay; i++)
-      capped.store.recordApproval(NOW.toISOString());
+    for (let i = 0; i < TESTNET_DEFAULTS.selfServe.maxNewAgentsPerDay; i++) {
+      const agentId = (0x1000 + i).toString(16).padStart(16, '0');
+      capped.evidence.append('decision', { record: { outcome: 'approved' } }, { agentId, at: NOW });
+    }
     const c = await applyAndSign(capped.desk, AGENT_A, 1);
     const d3 = await capped.desk.complete({
       applicationId: c.applied.applicationId,
       walletSignature: c.walletSignature,
     });
     expect(d3.ok && d3.failed.map((x) => x.id)).toEqual(['selfServe.dailyCap']);
+  });
+
+  it('counts the self-serve cap as distinct agents approved today, from the evidence log', async () => {
+    const { desk, evidence } = await setup();
+    const yesterday = new Date(NOW.getTime() - 86_400_000);
+    evidence.append(
+      'decision',
+      { record: { outcome: 'approved' } },
+      { agentId: SELLER_AGENT, at: yesterday },
+    );
+    evidence.append(
+      'decision',
+      { record: { outcome: 'rejected' } },
+      { agentId: SELLER_AGENT, at: NOW },
+    );
+    for (let round = 0; round < 2; round++) {
+      const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+      const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+      if (!done.ok) throw new Error(done.error);
+      const cap = done.record.checks.find((c) => c.id === 'selfServe.dailyCap');
+      expect(cap?.detail).toMatch(round === 0 ? /^0 of 20/ : /^1 of 20/);
+    }
+  });
+
+  it('dates the decision after its checks, and each entry after the transactions it records', async () => {
+    let tick = 0;
+    const { desk, evidence, store } = await setup({
+      now: () => new Date(NOW.getTime() + 1000 * tick++),
+    });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const started = NOW.getTime() + 1000 * tick;
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
+    const decidedAt = Date.parse(done.record.decidedAt);
+    const loadedAt = Date.parse(store.agent(AGENT_A)!.loads[0]!.at);
+    const [decisionEntry, loadEntry] = evidence.entries().map((e) => Date.parse(e.at));
+    expect(started).toBeLessThan(decidedAt);
+    expect(decidedAt).toBeLessThan(loadedAt);
+    expect(loadedAt).toBeLessThan(decisionEntry!);
+    expect(decisionEntry).toBeLessThan(loadEntry!);
   });
 });
 
