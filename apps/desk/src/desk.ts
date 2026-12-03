@@ -439,6 +439,10 @@ export class Desk {
         applicationId: app.id,
         record,
         ...(auditRecordHash ? { auditRecordHash } : {}),
+        // Kept so that a restarted Desk still refuses a used mandate nonce.
+        ...(decision.outcome === 'approved' && mandate?.mandate
+          ? { mandateNonce: mandate.mandate.nonce }
+          : {}),
         ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
       },
       { agentId, at: this.now() },
@@ -452,6 +456,7 @@ export class Desk {
           amount: toDecimalString(load.amount, decimals),
           reason: 'first load after approval',
           tx: load.tx,
+          at: load.at.toISOString(),
           decision: entry.hash,
         },
         { agentId, at: this.now() },

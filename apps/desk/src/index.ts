@@ -27,6 +27,7 @@ import { loadDeskKey } from './keys.js';
 import { deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
+import { restoreFromEvidence } from './restore.js';
 import { DeskStore } from './store.js';
 
 /** FakeRail with a minted treasury and the issuer on its own allow list (the first governance step). */
@@ -64,9 +65,20 @@ async function main(): Promise<void> {
     limiter,
   });
   const dataDir = deskDataDir();
-  // FakeRail keeps its ledger in memory, so the Desk state that refers to it does too.
+  // Listed agents are rebuilt from the evidence log, which outlives restarts. On FakeRail the
+  // token effects (allow list, loads) are replayed too, since that rail lives in memory.
   const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
   const evidence = new EvidenceLog(evidenceLogPath(rail.kind));
+  const restored = await restoreFromEvidence(
+    evidence.entries(),
+    store,
+    rail,
+    config.token.decimals,
+  );
+  console.log(
+    `Restored ${restored.agents} listed agents and ${restored.loads} loads from the evidence log` +
+      (restored.railReplayed ? ' (replayed on FakeRail)' : ''),
+  );
 
   const desk = new Desk({
     config,

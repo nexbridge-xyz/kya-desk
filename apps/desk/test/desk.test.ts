@@ -15,6 +15,7 @@ import type {
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
 import { buildServer } from '../src/server.js';
+import { restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
@@ -432,5 +433,41 @@ describe('HTTP API', () => {
       (await app.inject({ method: 'POST', url: '/kya/complete', payload: {} })).statusCode,
     ).toBe(400);
     await app.close();
+  });
+});
+
+describe('restart', () => {
+  it('rebuilds the same state from the evidence log after a restart', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const doneA = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(doneA.ok && doneA.outcome).toBe('approved');
+    const s = await applyAndSign(desk, SELLER_AGENT, 3);
+    const doneS = await desk.complete({
+      applicationId: s.applied.applicationId,
+      walletSignature: s.walletSignature,
+      ownerProof: {},
+    });
+    expect(doneS.ok && doneS.outcome).toBe('approved');
+
+    // A restarted Desk: a new store and a new in-memory treasury, the same log.
+    const store2 = new DeskStore();
+    const rail2 = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
+    await rail2.mint(yen(1_000_000));
+    await rail2.allow(ISSUER);
+    const summary = await restoreFromEvidence(evidence.entries(), store2, rail2, 2);
+
+    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true });
+    expect(store2.agents()).toEqual(store.agents());
+    for (const wallet of [WALLET, SELLER, ISSUER]) {
+      expect(await rail2.balanceOf(wallet)).toBe(await rail.balanceOf(wallet));
+      expect(await rail2.isAllowed(wallet)).toBe(await rail.isAllowed(wallet));
+    }
+    expect(store2.mandateNonceUsed('cd'.repeat(32))).toBe(true);
   });
 });
