@@ -124,7 +124,7 @@ export type ApplyResult =
 export type CompleteResult =
   | {
       ok: true;
-      outcome: 'approved' | 'rejected';
+      outcome: DecisionRecord['outcome'];
       failed: CheckResult[];
       record: DecisionRecord;
       evidence: { seq: number; hash: Sha256Hex };
@@ -188,6 +188,31 @@ export class Desk {
     return dayOf(at, this.d.config.dayTimeZone);
   }
 
+  /**
+   * A frozen or offboarded listing for this agent or wallet. Only the issuer can bring such a
+   * wallet back; the Desk never does, through any application.
+   */
+  private stoppedListing(agentId: AgentId, wallet: Address): ListedAgent | undefined {
+    return this.d.store
+      .agents()
+      .find((a) => a.status !== 'active' && (a.agentId === agentId || a.agentWallet === wallet));
+  }
+
+  private stoppedRefusal(stopped: ListedAgent): Refusal {
+    return {
+      ok: false,
+      status: 409,
+      error: `agent #${this.agentNumber(stopped.agentId)} and its wallet ${stopped.agentWallet} were ${stopped.status} by the Desk; only the issuer can restore them. Contact the issuer.`,
+    };
+  }
+
+  /** An active listing for this agent or wallet: self-serve leaves it as it is. */
+  private activeListing(agentId: AgentId, wallet: Address): ListedAgent | undefined {
+    return (
+      this.d.store.agent(agentId) ?? this.d.store.agents().find((a) => a.agentWallet === wallet)
+    );
+  }
+
   private agentNumber(agentId: AgentId): string {
     return RegistryReader.tokenIdToNumber(agentId).toString();
   }
@@ -225,6 +250,8 @@ export class Desk {
     if (!agentWallet) {
       return { ok: false, status: 409, error: walletCheck.detail, checks: [walletCheck] };
     }
+    const stopped = this.stoppedListing(agentId, agentWallet);
+    if (stopped) return this.stoppedRefusal(stopped);
     const applicationId = `app-${randomNonce(8)}`;
     const challenge = {
       agentId,
@@ -339,6 +366,9 @@ export class Desk {
     );
     checks.push(...tier1.checks);
     const wallet = tier1.wallet ?? app.agentWallet;
+    // The listing may have been frozen or offboarded since the application was opened.
+    const stopped = this.stoppedListing(agentId, wallet);
+    if (stopped) return this.stoppedRefusal(stopped);
     const signature = await this.d.verifyMessage(
       wallet,
       challengeMessage(app.challenge),
@@ -396,6 +426,11 @@ export class Desk {
     }
 
     const decision = decideTier(app.tier, checks);
+    // Self-serve never changes a listing, at any tier: an agent or wallet the Desk already lists
+    // gets an already_listed decision, with no load and the same tier, cap and expiry.
+    const listedBefore = app.tier === 1 ? this.activeListing(agentId, wallet) : undefined;
+    const outcome: DecisionRecord['outcome'] =
+      decision.outcome === 'approved' && listedBefore ? 'already_listed' : decision.outcome;
     // The checks ran against `now`; the decision is dated when it was made, and each evidence
     // entry when it is written, after the transactions it records.
     const decidedAt = this.now();
@@ -406,7 +441,7 @@ export class Desk {
     let auditRecordHash: Sha256Hex | undefined;
     let load: { amount: bigint; tx: TxRef; at: Date } | undefined;
 
-    if (decision.outcome === 'approved') {
+    if (outcome === 'approved') {
       const approved = approvedLimits(app.tier, config, decidedAt, mandate?.terms);
       limits = {
         balanceCap: toDecimalString(approved.balanceCap, decimals),
@@ -461,7 +496,16 @@ export class Desk {
       agentWallet: wallet,
       ownerAccount,
       tier: app.tier,
-      outcome: decision.outcome,
+      outcome,
+      ...(outcome === 'already_listed' && listedBefore
+        ? {
+            alreadyListed: {
+              agentId: listedBefore.agentId,
+              tier: listedBefore.tier,
+              decision: listedBefore.lastDecision,
+            },
+          }
+        : {}),
       checks: decision.checks,
       ...(limits ? { limits } : {}),
       ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
@@ -477,7 +521,7 @@ export class Desk {
         ...(auditRecordHash ? { auditRecordHash } : {}),
         ...(firstLoadSkipped ? { firstLoad: firstLoadSkipped } : {}),
         // Kept so that a restarted Desk still refuses a used mandate nonce.
-        ...(decision.outcome === 'approved' && mandate?.mandate
+        ...(outcome === 'approved' && mandate?.mandate
           ? { mandateNonce: mandate.mandate.nonce }
           : {}),
         ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
@@ -500,7 +544,7 @@ export class Desk {
       );
     }
 
-    if (decision.outcome === 'approved' && limits) {
+    if (outcome === 'approved' && limits) {
       const previous = this.d.store.agent(agentId);
       const listed: ListedAgent = {
         agentId,
@@ -530,7 +574,7 @@ export class Desk {
 
     return {
       ok: true,
-      outcome: decision.outcome,
+      outcome,
       failed: decision.failed,
       record,
       evidence: { seq: entry.seq, hash: entry.hash },
