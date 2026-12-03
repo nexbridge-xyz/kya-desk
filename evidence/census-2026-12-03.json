@@ -1,0 +1,149 @@
+{
+  "kind": "census",
+  "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "registry": "<12802,0>",
+  "badgeService": "https://agent-registry-mcp.concordium.com/v1/check-badge/<badge>?network=testnet",
+  "startedAt": "2026-12-03T10:26:29.557Z",
+  "finishedAt": "2026-12-03T10:43:21.257Z",
+  "oldestDataReadAt": "2026-12-03T09:51:47.140Z",
+  "newestTokenNumber": "1690",
+  "question": "How many agents in the testnet Agent Registry would pass Tier 1 today?",
+  "checks": {
+    "registry.found": "kya-core registryChecks(), as the Desk: the token id is in the CIS-8004 registry.",
+    "registry.active": "kya-core registryChecks(), as the Desk: Active, not revoked.",
+    "wallet.registered": "kya-core walletRegisteredCheck(), as the Desk: the registry's agentWallet, or the owner account when none is set.",
+    "wallet.account": "Census only: the wallet is an account on chain (getAccountInfo). It stands in for wallet.challenge, which needs the agent to sign and can only pass for an account.",
+    "badge.valid": "kya-core badgeValidCheck(), as the Desk, on the badge service's answer for badgeOf(registry, token id)."
+  },
+  "order": [
+    "registry.found",
+    "registry.active",
+    "wallet.registered",
+    "wallet.account",
+    "badge.valid"
+  ],
+  "notChecked": "wallet.challenge (the agent must sign a one-time Desk challenge when it applies), wallet.notDenied (no agent here is on the KYAJPY deny list) and selfServe.dailyCap (a Desk quota, not a property of the agent).",
+  "method": [
+    "Checks run in the order above and stop at the first failure, so later counts cover only agents that passed the earlier checks.",
+    "Card fetch failures: when the badge answer has card_fetched false, the badge is asked again once, 3 s later, with a 45 s timeout instead of 15 s. The second answer counts. If the card still cannot be fetched, the badge does not verify and the agent counts under badge.valid, as the Desk would refuse it. summary.cardFetch gives the numbers.",
+    "No answer from the badge service after three tries counts as not valid, as in the Desk (summary.badgeUnreachable).",
+    "Requests: at most 2 a second per public endpoint (gRPC node, badge service). Cache: revoked agents and existing accounts for good, other results for 6 hours."
+  ],
+  "requestsThisRun": 449,
+  "summary": {
+    "registered": 1691,
+    "active": 1381,
+    "revoked": 310,
+    "walletNone": 180,
+    "walletIsOwner": 1142,
+    "walletDedicated": 59,
+    "walletIsAccount": 1381,
+    "badgeValid": 597,
+    "passTier1": 597,
+    "passWithDedicatedWallet": 43,
+    "stoppedAt": {
+      "registry.found": 0,
+      "registry.active": 310,
+      "wallet.registered": 0,
+      "wallet.account": 0,
+      "badge.valid": 784
+    },
+    "cardFetch": {
+      "retried": 250,
+      "recovered": 3,
+      "stillFailing": 247
+    },
+    "badgeUnreachable": 0,
+    "badgeFailureReasons": {
+      "badge_well_formed": 474,
+      "token_address_matches": 307,
+      "verification_present": 295,
+      "verify_present": 295,
+      "card_fetched": 247,
+      "badge_present": 189,
+      "hash_matches_on_chain": 137,
+      "has_agent_uri": 135,
+      "verify_url_matches": 7,
+      "contracts_match": 6,
+      "owner_matches": 2,
+      "extension_conformant": 1
+    }
+  },
+  "ourAgents": [
+    {
+      "role": "buyer",
+      "tokenNumber": "1679",
+      "agentId": "8f06000000000000",
+      "status": "active",
+      "wallet": "dedicated",
+      "walletIsAccount": true,
+      "badgeValid": true,
+      "passed": true,
+      "checks": [
+        {
+          "id": "registry.found",
+          "passed": true,
+          "detail": "Agent 8f06000000000000 is in the CIS-8004 registry, owned by 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+        },
+        {
+          "id": "registry.active",
+          "passed": true,
+          "detail": "The agent is active in the registry."
+        },
+        {
+          "id": "wallet.registered",
+          "passed": true,
+          "detail": "The registered agent wallet is 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63."
+        },
+        {
+          "id": "wallet.account",
+          "passed": true,
+          "detail": "The agent wallet is an account on chain, so it could sign the Desk challenge."
+        },
+        {
+          "id": "badge.valid",
+          "passed": true,
+          "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T10:12:28.545Z)."
+        }
+      ]
+    },
+    {
+      "role": "seller",
+      "tokenNumber": "1680",
+      "agentId": "9006000000000000",
+      "status": "active",
+      "wallet": "owner",
+      "walletIsAccount": true,
+      "badgeValid": true,
+      "passed": true,
+      "checks": [
+        {
+          "id": "registry.found",
+          "passed": true,
+          "detail": "Agent 9006000000000000 is in the CIS-8004 registry, owned by 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+        },
+        {
+          "id": "registry.active",
+          "passed": true,
+          "detail": "The agent is active in the registry."
+        },
+        {
+          "id": "wallet.registered",
+          "passed": true,
+          "detail": "The registered agent wallet is 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+        },
+        {
+          "id": "wallet.account",
+          "passed": true,
+          "detail": "The agent wallet is an account on chain, so it could sign the Desk challenge."
+        },
+        {
+          "id": "badge.valid",
+          "passed": true,
+          "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T10:12:29.874Z)."
+        }
+      ]
+    }
+  ],
+  "otherAgents": "Per-agent rows for the other 1689 agents are kept out of the repository (evidence/local/census-2026-12-03.full.json): they belong to other teams."
+}
