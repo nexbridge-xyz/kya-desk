@@ -152,6 +152,16 @@ export interface Refusal {
   checks?: Check[];
 }
 
+/** The running Desk: its build and token rail (GET /kya/status). */
+export interface DeskStatus {
+  commit: string;
+  dirty: boolean;
+  startedAt: string;
+  rail: 'plt' | 'cis2' | 'fake';
+  network: string;
+  evidenceLog: string;
+}
+
 /** Today's self-serve count, as the Desk counts it (GET /kya/self-serve). */
 export interface SelfServeToday {
   day: string;
@@ -201,6 +211,8 @@ export const api = {
   complete: (applicationId: string, walletSignature: unknown) =>
     post<Completed>('/api/kya/complete', { applicationId, walletSignature }),
   health: () => get<Health>('/api/health'),
+  /** The running commit and rail, from GET /kya/status. */
+  status: () => maybe<DeskStatus>('/api/kya/status', (b) => b as unknown as DeskStatus),
   agents: () => get<AgentsList>('/api/kya/agents'),
   agent: (agentId: string) => get<AgentView>(`/api/kya/agents/${encodeURIComponent(agentId)}`),
   evidence: (agentId?: string) =>

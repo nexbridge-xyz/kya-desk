@@ -5,11 +5,15 @@ import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
 import { watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
-import { loadRows } from '../evidence.js';
+import { loadRows, withRailSwitches } from '../evidence.js';
 
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
   const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
+  // rail.switch entries carry no agentId, so the agent filter leaves them out; read them from the
+  // whole log, rarely (a switch happens about once).
+  const all = useLoad('log:all', () => api.evidence(), 60_000);
+  const switches = all.state === 'ready' ? all.data.entries : [];
 
   if (view.state === 'loading')
     return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
@@ -253,7 +257,10 @@ export function Agent({ agentId }: { agentId: string }) {
           <h2>Evidence for this agent</h2>
         </div>
         {log.state === 'ready' ? (
-          <EvidenceTable entries={[...log.data.entries].reverse()} showAgent={false} />
+          <EvidenceTable
+            entries={withRailSwitches(log.data.entries, switches).reverse()}
+            showAgent={false}
+          />
         ) : log.state === 'error' ? (
           <Problem title="The evidence log could not be read." error={log.error} />
         ) : (

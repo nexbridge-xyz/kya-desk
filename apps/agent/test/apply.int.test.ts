@@ -7,6 +7,7 @@
  *   already_listed decision per run, no load, no change;
  * - #1697 signed with a throwaway key is rejected at wallet.challenge: one rejected decision per
  *   run, no listing change.
+ * Both writing tests first check GET /kya/status against KYA_DESK_COMMIT (clean).
  * Never #1679 on the live Desk: the Desk's own unit tests cover a Tier 2 listing.
  */
 import { randomBytes } from 'node:crypto';
@@ -30,6 +31,22 @@ import { loadAgentKey } from '../src/keys.js';
 import { AGENT_WALLET, FakeScheme } from './fakes.js';
 
 const run = process.env.KYA_INTEGRATION === '1' ? describe : describe.skip;
+
+/**
+ * The tests that write to the Desk's log run only against the commit named in KYA_DESK_COMMIT,
+ * clean, as GET /kya/status reports it.
+ */
+async function expectDeskCommit(): Promise<void> {
+  const want = process.env.KYA_DESK_COMMIT;
+  if (!want) throw new Error('set KYA_DESK_COMMIT to the Desk commit this test may write to');
+  const url = `${loadAgentSettings(TESTNET_DEFAULTS, process.env).deskUrl}/kya/status`;
+  const st = (await (await fetch(url)).json()) as { commit?: string; dirty?: boolean };
+  if (!st.commit?.startsWith(want) || st.dirty !== false) {
+    throw new Error(
+      `the Desk runs ${st.commit} (dirty ${st.dirty}), not ${want} clean; not writing`,
+    );
+  }
+}
 
 function agentFor(
   number: number,
@@ -64,6 +81,7 @@ run('kya_apply against the Desk', () => {
   });
 
   it('#1697, already listed, re-applies with its own key: already_listed, nothing changed', async () => {
+    await expectDeskCommit();
     const { number, wallet } = TESTNET_AGENTS.selfServe;
     // agent-c only, one key in this test process; KYA_AGENT picks it as in the CLI.
     const key = loadAgentKey({ ...process.env, KYA_AGENT: 'selfServe' });
@@ -81,6 +99,7 @@ run('kya_apply against the Desk', () => {
   });
 
   it('a signature from the wrong key is rejected at wallet.challenge (#1697)', async () => {
+    await expectDeskCommit();
     const { number, wallet } = TESTNET_AGENTS.selfServe;
     const throwaway = buildBasicAccountSigner(randomBytes(32).toString('hex'));
     const { agent, signed } = agentFor(number, wallet, (m) =>

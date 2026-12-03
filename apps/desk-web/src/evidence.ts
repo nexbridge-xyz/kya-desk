@@ -55,6 +55,12 @@ export function entrySummary(e: EvidenceEntry): string {
       return firstSentence(str(p.text) ?? 'annotation');
     case 'anchor':
       return `anchored log head${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+    case 'rail.switch': {
+      const sw = railSwitchOf(e);
+      return sw
+        ? `rail switch ${sw.from} → ${sw.to} · ${sw.endedListings.length} listings ended`
+        : 'rail switch';
+    }
     default: {
       const why = str(p.reason) ?? str(p.text);
       return why ? `${e.kind}: ${firstSentence(why)}` : e.kind;
@@ -134,4 +140,44 @@ export function overviewCounts(
     frozen: agents.filter((a) => a.status === 'frozen' || a.watch?.denyListed === true).length,
     ...(anchor ? { lastAnchor: { seq: anchor.seq, at: anchor.at, ...(tx ? { tx } : {}) } } : {}),
   };
+}
+
+/** A rail.switch entry's payload: the Desk's token steps moved from one rail to another. */
+export interface RailSwitch {
+  from: string;
+  to: string;
+  endedListings: Array<{ agentId: string; agentWallet: string; tier: number }>;
+  note: string;
+}
+
+export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
+  if (e.kind !== 'rail.switch') return undefined;
+  const p = e.payload as Partial<RailSwitch>;
+  if (typeof p.from !== 'string' || typeof p.to !== 'string') return undefined;
+  return {
+    from: p.from,
+    to: p.to,
+    endedListings: Array.isArray(p.endedListings) ? p.endedListings : [],
+    note: typeof p.note === 'string' ? p.note : '',
+  };
+}
+
+/** How the page names a rail. */
+export const RAIL_NAME: Record<string, string> = {
+  fake: 'FakeRail, a test double',
+  plt: 'KYAJPY on chain',
+  cis2: 'the CIS-2 fallback token on chain',
+};
+
+/**
+ * An agent's entries with every rail.switch from the whole log merged in by seq (the Desk's
+ * agent filter leaves them out: they carry no agentId), in log order.
+ */
+export function withRailSwitches(
+  agentEntries: readonly EvidenceEntry[],
+  all: readonly EvidenceEntry[],
+): EvidenceEntry[] {
+  const seen = new Set(agentEntries.map((e) => e.seq));
+  const switches = all.filter((e) => e.kind === 'rail.switch' && !seen.has(e.seq));
+  return [...agentEntries, ...switches].sort((a, b) => a.seq - b.seq);
 }

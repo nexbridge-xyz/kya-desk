@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import type { EvidenceEntry } from '../api.js';
-import { entrySummary } from '../evidence.js';
+import { RAIL_NAME, entrySummary, railSwitchOf } from '../evidence.js';
 import { jst, short, tokenNumber } from '../format.js';
 import { State, kindTone } from './kit.js';
 
@@ -35,6 +35,40 @@ export function EvidenceTable({
           {entries.map((e) => {
             const accent = kindTone(e.kind) === 'bad';
             const isOpen = open === e.seq;
+            const sw = railSwitchOf(e);
+            if (sw) {
+              // A divider: the table is newest first, so the entries below ran on the old rail.
+              return (
+                <Fragment key={e.seq}>
+                  <tr
+                    id={`entry-${e.seq}`}
+                    className={`divider link${isOpen ? ' open' : ''}`}
+                    onClick={() => toggle(e.seq)}
+                    onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && toggle(e.seq)}
+                    tabIndex={0}
+                    aria-expanded={isOpen}
+                  >
+                    <td colSpan={cols}>
+                      <span className="mono">
+                        #{e.seq} · rail switch · {jst(e.at)}
+                      </span>
+                      <span className="divider-text">
+                        From here the token steps run on {RAIL_NAME[sw.to] ?? sw.to}. Entries below
+                        ran on {RAIL_NAME[sw.from] ?? sw.from}, and their listings (
+                        {sw.endedListings.length}) ended here.
+                      </span>
+                    </td>
+                  </tr>
+                  {isOpen ? (
+                    <tr className="entry-json">
+                      <td colSpan={cols}>
+                        <pre>{JSON.stringify(e, null, 2)}</pre>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            }
             return (
               <Fragment key={e.seq}>
                 <tr

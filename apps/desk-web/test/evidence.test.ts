@@ -1,7 +1,14 @@
 /** Evidence in words: entry summaries, loads explained by annotations, overview counts. */
 import { describe, expect, it } from 'vitest';
 import type { AgentRow, EvidenceEntry } from '../src/api.js';
-import { entrySummary, firstSentence, loadRows, overviewCounts } from '../src/evidence.js';
+import {
+  entrySummary,
+  firstSentence,
+  loadRows,
+  overviewCounts,
+  railSwitchOf,
+  withRailSwitches,
+} from '../src/evidence.js';
 import { ccd2, yenShort } from '../src/format.js';
 
 const A = '8f06000000000000';
@@ -140,5 +147,39 @@ describe('number formats', () => {
     expect(ccd2('2000.000000')).toBe('2,000.00');
     expect(ccd2('0.994999')).toBe('0.99');
     expect(ccd2('0.995')).toBe('1.00');
+  });
+});
+
+describe('rail.switch', () => {
+  const sw = (seq: number): EvidenceEntry => ({
+    seq,
+    at: '2026-12-04T01:00:00.000Z',
+    kind: 'rail.switch',
+    payload: {
+      from: 'fake',
+      to: 'plt',
+      endedListings: [
+        { agentId: A, agentWallet: 'w', tier: 2 },
+        { agentId: '9006000000000000', agentWallet: 'x', tier: 3 },
+      ],
+      note: 'KYAJPY issued',
+    },
+    prevHash: 'p',
+    hash: `s${seq}`,
+  });
+
+  it('says which rail the Desk moved to and how many listings ended', () => {
+    expect(entrySummary(sw(20))).toBe('rail switch fake → plt · 2 listings ended');
+    expect(railSwitchOf(sw(20))?.to).toBe('plt');
+    expect(railSwitchOf(e('load', { amount: '1.00' }))).toBeUndefined();
+  });
+
+  it("merges the log's switches into an agent's entries, in log order", () => {
+    const mine = [
+      { ...e('decision', {}), seq: 5 },
+      { ...e('load', {}), seq: 25 },
+    ];
+    const all = [...mine, { ...e('decision', {}), seq: 7, agentId: 'other' }, sw(20)];
+    expect(withRailSwitches(mine, all).map((x) => x.seq)).toEqual([5, 20, 25]);
   });
 });
