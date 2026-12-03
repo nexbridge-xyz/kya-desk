@@ -5,6 +5,7 @@
  *   POST /kya/complete   {applicationId, walletSignature, ownerProof?, mandate?} -> decision record
  *   GET  /kya/agents/:id                                                  -> listed agent, its balance on the Desk's rail and its last decision
  *   GET  /evidence[?agentId=]                                             -> evidence entries and chain check
+ *   GET  /kya/self-serve                                                  -> today's self-serve count: {day, timeZone, approved, max}
  *   GET  /health
  */
 import path from 'node:path';
@@ -155,6 +156,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   const evidenceDir = deps.evidenceDir ?? path.join(REPO_ROOT, 'evidence');
   app.get('/kya/drill', () => ({ ok: true, record: latestDrill(evidenceDir) }));
   app.get('/kya/census', () => ({ ok: true, census: latestCensus(evidenceDir) }));
+  // Today's self-serve count, so the apply page shows the Desk's own number.
+  app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
   return app;
