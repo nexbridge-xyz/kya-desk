@@ -143,12 +143,17 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
     }
   }
 
-  entries.push({
-    group: 'Owner and business proofs (Phase 1)',
-    what: 'agent-a (#1679): proof request anchor from a test of the owner-proof checks',
-    hash: '0d297d5c986c46c710884e0019806a8769a3a3eadb87550a5d2a6d2a80b6ce4b',
-    source: 'docs/TESTNET.md',
-  });
+  const checkFile = evidenceDir('phase1', 'proof-check-runs.json');
+  for (const a of readJson<{ anchors: Array<{ agent: string; anchor: string; hash: string }> }>(
+    checkFile,
+  ).anchors) {
+    entries.push({
+      group: 'Owner and business proofs (Phase 1)',
+      what: `${a.agent}: ${a.anchor} from a test of the owner-proof checks`,
+      hash: a.hash,
+      source: rel(checkFile),
+    });
+  }
 
   const label = (agentId: string) =>
     ({ '8f06000000000000': 'agent-a (#1679)', '9006000000000000': 'seller (#1680)' })[agentId] ??
