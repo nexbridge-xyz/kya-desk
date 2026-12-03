@@ -7,7 +7,7 @@
  *                          wallet proves control by signing the CIS-8004 162-byte message
  *   3. card                ERC-8004 registration file + A2A card with the badge extension, taken
  *                          from the registry service's get-badge-JSON and compared with ours
- *   4. host                a secret GitHub gist (Jack's choice until the public repo opens),
+ *   4. host                a secret GitHub gist (the chosen host until the public repo opens),
  *                          URL pinned to the gist revision
  *   5. setAgentURI         the owner pins the URL and the SHA-256 of the served bytes
  *   6. check-badge         badge_valid must be true

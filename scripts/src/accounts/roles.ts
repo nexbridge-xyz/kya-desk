@@ -4,7 +4,7 @@
  * lawful disclosure route from the wallet leads to the accountable owner.
  *
  * `desk-ops` is the issuer's operations account: it pays for on-chain anchoring and sponsors
- * fees, so the token's governance key (Jack's `issuer` export) is only used for governance
+ * fees, so the token's governance key (the `issuer` export, made in the token requester's wallet) is only used for governance
  * operations and treasury transfers.
  */
 
