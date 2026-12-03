@@ -45,6 +45,8 @@ interface Setup {
   now?: () => Date;
   /** A restarted Desk: reuse this log and rebuild store and rail from it. */
   restartFrom?: EvidenceLog;
+  /** Overrides config.dayTimeZone (default Asia/Tokyo). */
+  dayTimeZone?: string;
 }
 
 async function setup(s: Setup = {}) {
@@ -103,7 +105,7 @@ async function setup(s: Setup = {}) {
     audit: (id) => Promise.resolve({ tx: anchor(`audit-${id}`), recordHash: sha256Hex(id) }),
   };
   const desk = new Desk({
-    config: TESTNET_DEFAULTS,
+    config: s.dayTimeZone ? { ...TESTNET_DEFAULTS, dayTimeZone: s.dayTimeZone } : TESTNET_DEFAULTS,
     links: { tx: (h) => `fake://tx/${h}`, account: (a) => `fake://account/${a}` },
     registry: { agentOf: (id) => Promise.resolve(registry[id]) },
     badges: {
@@ -597,6 +599,52 @@ describe('red team: loads across a restart', () => {
     const loaded = await desk.load(AGENT_A, yen(5_000), 'top-up');
     expect(loaded.ok).toBe(true);
     expect(await rail.balanceOf(WALLET)).toBe(yen(15_000));
+  });
+});
+
+describe('daily load: the day is counted in config.dayTimeZone (Asia/Tokyo)', () => {
+  // 14:30 UTC is 23:30 JST on 12/3; 15:30 UTC is 00:30 JST on 12/4. Both are 12/3 in UTC.
+  const beforeMidnightJst = new Date('2026-12-03T14:30:00.000Z');
+  const afterMidnightJst = new Date('2026-12-03T15:30:00.000Z');
+
+  async function loadAcrossMidnight(dayTimeZone?: string) {
+    let clock = beforeMidnightJst;
+    const now = () => clock;
+    const first = await setup({ now, ...(dayTimeZone ? { dayTimeZone } : {}) });
+    const a = await applyAndSign(first.desk, AGENT_A, 2);
+    const done = await first.desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+    clock = afterMidnightJst;
+    const { desk, rail } = await setup({
+      restartFrom: first.evidence,
+      now,
+      ...(dayTimeZone ? { dayTimeZone } : {}),
+    });
+    return { loaded: await desk.load(AGENT_A, yen(5_000), 'top-up'), rail };
+  }
+
+  it('defaults to Asia/Tokyo for KYAJPY', () => {
+    expect(TESTNET_DEFAULTS.dayTimeZone).toBe('Asia/Tokyo');
+  });
+
+  it('starts a new day at midnight JST: a load at 00:30 JST counts apart from one at 23:30', async () => {
+    const { loaded, rail } = await loadAcrossMidnight();
+    expect(loaded.ok).toBe(true);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(15_000));
+  });
+
+  it('with the day in UTC, the same two loads fall on one day and the second is refused', async () => {
+    const { loaded, rail } = await loadAcrossMidnight('UTC');
+    expect(loaded).toEqual({
+      ok: false,
+      reason: "today's loads would be ¥15,000.00, above the daily load of ¥10,000.00",
+    });
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
   });
 });
 

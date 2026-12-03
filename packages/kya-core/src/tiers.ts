@@ -214,17 +214,23 @@ export function dedicatedWalletCheck(
       };
 }
 
-export function dailyCapCheck(approvedToday: number, maxPerDay: number): CheckResult {
+/** `timeZone`: the zone the day is counted in (config.dayTimeZone), named in the detail. */
+export function dailyCapCheck(
+  approvedToday: number,
+  maxPerDay: number,
+  timeZone?: string,
+): CheckResult {
+  const today = timeZone ? `today (${timeZone})` : 'today';
   return approvedToday < maxPerDay
     ? {
         id: 'selfServe.dailyCap',
         passed: true,
-        detail: `${approvedToday} of ${maxPerDay} new agents approved today.`,
+        detail: `${approvedToday} of ${maxPerDay} new agents approved ${today}.`,
       }
     : {
         id: 'selfServe.dailyCap',
         passed: false,
-        detail: `The limit of ${maxPerDay} new agents a day is reached; try again tomorrow (UTC).`,
+        detail: `The limit of ${maxPerDay} new agents a day is reached; try again tomorrow${timeZone ? ` (${timeZone})` : ''}.`,
       };
 }
 
