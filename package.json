@@ -33,7 +33,8 @@
     "desk": "pnpm --filter @kya-desk/desk start",
     "demo:onboard": "pnpm --filter @kya-desk/scripts run demo:onboard",
     "testnet:ledger": "pnpm --filter @kya-desk/scripts run testnet:ledger",
-    "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify"
+    "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify",
+    "test:report": "pnpm --filter @kya-desk/scripts run test:report"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -27,6 +27,7 @@ import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
+import { readAnchor } from '../lib/anchors.js';
 
 const json = (value: unknown): string =>
   JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
@@ -136,7 +137,7 @@ async function signedMandate(owner: AccountKey, applied: Applied, expiresAt: Dat
 }
 
 async function main(): Promise<void> {
-  const { client } = scriptContext();
+  const { client, links } = scriptContext();
   const keys = {
     agentA: loadAccountKey(keyExportPath('agent-a')),
     ownerA: loadAccountKey(keyExportPath('owner-a')),
@@ -245,6 +246,17 @@ async function main(): Promise<void> {
       )
     ).body;
     console.log(`\nevidence log: ${json(log.chain)}`);
+    // Read every anchor of this run back from the chain: what RegisterData actually stored.
+    const anchorTxs = [doneA, doneS, wrongWallet, doneE]
+      .flatMap((d) => d.record?.txs ?? [])
+      .filter((t) => !t.explorerUrl.startsWith('fake://'))
+      .map((t) => t.hash);
+    const anchors = [];
+    for (const tx of anchorTxs) {
+      anchors.push(await readAnchor(client, links, tx));
+      await new Promise((r) => setTimeout(r, 550));
+    }
+    console.log(`decoded ${anchors.length} anchors from the chain`);
     const file = evidenceDir('phase1', `onboarding.${health.body.rail}.json`);
     writeFileSync(
       file,
@@ -260,6 +272,7 @@ async function main(): Promise<void> {
           ranAt: new Date(started).toISOString(),
           totalMs: Date.now() - started,
           steps,
+          anchors,
           evidenceChain: log.chain,
           evidenceEntries: log.entries.map((x) => ({ seq: x.seq, kind: x.kind, hash: x.hash })),
         },

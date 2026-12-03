@@ -21,7 +21,8 @@
     "plt:read": "tsx src/phase1/plt-read.ts",
     "demo:onboard": "tsx src/demo/onboard.ts",
     "testnet:ledger": "tsx src/tools/testnet-ledger.ts",
-    "evidence:verify": "tsx src/tools/evidence-verify.ts"
+    "evidence:verify": "tsx src/tools/evidence-verify.ts",
+    "test:report": "tsx src/tools/test-report.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",
