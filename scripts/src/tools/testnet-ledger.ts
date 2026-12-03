@@ -36,6 +36,20 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) 
 const rel = (file: string) => path.relative(REPO_ROOT, file);
 const pause = () => new Promise((r) => setTimeout(r, 550)); // at most 2 requests a second
 
+/** Retries a chain read up to 3 times (1 s, then 3 s apart): public nodes drop the odd call. */
+async function withRetry<T>(what: string, read: () => Promise<T>): Promise<T> {
+  const waits = [1_000, 3_000];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (e) {
+      if (attempt >= waits.length) throw e;
+      console.error(`${what} failed (${e instanceof Error ? e.message : String(e)}); retrying`);
+      await new Promise((r) => setTimeout(r, waits[attempt]));
+    }
+  }
+}
+
 function collect(): { entries: Entry[]; roles: Map<string, string> } {
   const entries: Entry[] = [];
   const roles = new Map<string, string>();
@@ -143,12 +157,17 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
     }
   }
 
-  entries.push({
-    group: 'Owner and business proofs (Phase 1)',
-    what: 'agent-a (#1679): proof request anchor from a test of the owner-proof checks',
-    hash: '0d297d5c986c46c710884e0019806a8769a3a3eadb87550a5d2a6d2a80b6ce4b',
-    source: 'docs/TESTNET.md',
-  });
+  const checkFile = evidenceDir('phase1', 'proof-check-runs.json');
+  for (const a of readJson<{ anchors: Array<{ agent: string; anchor: string; hash: string }> }>(
+    checkFile,
+  ).anchors) {
+    entries.push({
+      group: 'Owner and business proofs (Phase 1)',
+      what: `${a.agent}: ${a.anchor} from a test of the owner-proof checks`,
+      hash: a.hash,
+      source: rel(checkFile),
+    });
+  }
 
   const label = (agentId: string) =>
     ({ '8f06000000000000': 'agent-a (#1679)', '9006000000000000': 'seller (#1680)' })[agentId] ??
@@ -185,6 +204,17 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
           source: rel(logFile),
         }),
       );
+  }
+
+  const loopFile = evidenceDir('phase2', 'ccd-loop.json');
+  for (const p of readJson<{ payments: Array<{ path: string; hash: string }> }>(loopFile)
+    .payments) {
+    entries.push({
+      group: 'x402 payments in CCD (Phase 2)',
+      what: `agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (${p.path.split(':')[0]})`,
+      hash: p.hash,
+      source: rel(loopFile),
+    });
   }
 
   const devFile = evidenceDir('phase1', 'dev-runs.json');
@@ -229,12 +259,14 @@ async function main(): Promise<void> {
         `${faucet.has(address) ? 'testnet faucet ' : ''}${address.slice(0, 8)}…`);
   const rows: OnChain[] = [];
   for (const e of entries) {
-    const status = await client.getBlockItemStatus(TransactionHash.fromHexString(e.hash));
+    const status = await withRetry(`getBlockItemStatus ${e.hash}`, () =>
+      client.getBlockItemStatus(TransactionHash.fromHexString(e.hash)),
+    );
     await pause();
     if (status.status !== TransactionStatusEnum.Finalized)
       throw new Error(`${e.hash} is not finalized`);
     const { blockHash, summary } = status.outcome;
-    const info = await client.getBlockInfo(blockHash);
+    const info = await withRetry(`getBlockInfo ${e.hash}`, () => client.getBlockInfo(blockHash));
     await pause();
     const s = summary as unknown as {
       type: string;
@@ -268,7 +300,9 @@ async function main(): Promise<void> {
   // Completeness: transactions sent per demo account, on chain versus in this ledger.
   const checks: Array<{ role: string; address: string; onChain: bigint; listed: number }> = [];
   for (const [address, role] of roles) {
-    const next = await client.getNextAccountNonce(AccountAddress.fromBase58(address));
+    const next = await withRetry(`getNextAccountNonce ${address}`, () =>
+      client.getNextAccountNonce(AccountAddress.fromBase58(address)),
+    );
     await pause();
     checks.push({
       role,

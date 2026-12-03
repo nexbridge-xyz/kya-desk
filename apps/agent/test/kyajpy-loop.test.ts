@@ -27,7 +27,14 @@ import {
   buildBasicAccountSigner,
 } from '@concordium/web-sdk';
 import type { BlockItemSummary, ConcordiumGRPCClient } from '@concordium/web-sdk';
-import { EvidenceLog, FakeRail, TESTNET_DEFAULTS, explorerLinks, yen } from '@kya-desk/kya-core';
+import {
+  EvidenceLog,
+  FakeRail,
+  TESTNET_ACCOUNTS,
+  TESTNET_DEFAULTS,
+  explorerLinks,
+  yen,
+} from '@kya-desk/kya-core';
 import { ExactConcordiumScheme as ServerScheme } from '@x402/concordium/exact/server';
 import { x402ResourceServer } from '@x402/core/server';
 import type { FacilitatorClient } from '@x402/core/server';
@@ -51,11 +58,11 @@ import { Seller } from '../../seller/src/seller.js';
 import type { SaleRecord } from '../../seller/src/seller.js';
 import { buildSellerServer } from '../../seller/src/server.js';
 import { BuyerAgent } from '../src/agent.js';
-import { AGENT_WALLET, SELLER_ACCOUNT, loadAgentSettings } from '../src/config.js';
+import { loadAgentSettings } from '../src/config.js';
 import { ExactConcordiumMemoScheme } from '../src/scheme.js';
-import { DESK_OPS, FakeDesk, NETWORK } from './fakes.js';
+import { AGENT_WALLET, DESK_OPS, FakeDesk, NETWORK, SELLER_ACCOUNT } from './fakes.js';
 
-const ISSUER = '37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj';
+const ISSUER = TESTNET_ACCOUNTS.issuer;
 const KYA = { KYA_X402_ASSET: 'KYAJPY' };
 
 interface SignedTokenUpdate {

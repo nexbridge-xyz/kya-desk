@@ -1,0 +1,45 @@
+{
+  "network": "testnet",
+  "chainId": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "date": "2026-12-03",
+  "note": "Rerun of the x402 CCD loop against the KYA Desk that Session A runs on 127.0.0.1:8410, which rebuilds its listed agents from the evidence log at startup. No stand-in. The agent read its listing from GET /kya/agents/8f06000000000000 (tier 2, active, expires 2027-01-02T02:40:00.000Z) before each payment. Agent #1679 (wallet agent-a) paid the seller 0.05 CCD per call, desk-ops sponsored the fee, each transfer carries the seller's one-time 402 nonce as memo, and the seller served only after all eight chain checks passed. Records: evidence/seller-log.ccd.jsonl seq 2 and 3, evidence/agent-log.ccd.jsonl seq 2 and 3. Earlier run with the stand-in: evidence/phase2/ccd-loop.json.",
+  "desk": "http://127.0.0.1:8410 (Session A)",
+  "payments": [
+    {
+      "path": "CLI: pnpm --filter @kya-desk/agent cli quote",
+      "hash": "9af1b745941cb359164a5d56dc89b5d23f1a1d4b0dd842a549c91a651d97e6d5",
+      "blockHash": "be8bf6c77a659698da0fe6e343e4bda26c6a6d968767c101ba0201af36eaf2ee",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/9af1b745941cb359164a5d56dc89b5d23f1a1d4b0dd842a549c91a651d97e6d5",
+      "type": "transferWithMemo",
+      "sender": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+      "to": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "amountMicroCcd": "50000",
+      "sponsor": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "sponsorFeeMicroCcd": "6099108",
+      "memoText": "kya-x402:bW_KeSGg4Mg5LqA--uqobg",
+      "outcome": "served"
+    },
+    {
+      "path": "MCP over HTTP: tools/call get_fx_quote on 127.0.0.1:8413",
+      "hash": "532faf583b7f8093af4e26dfa22693fb55c865c952d1ad60be16e72643cbd6c2",
+      "blockHash": "39254a6361ed2b741a924fcdb37e68ce1197ea034820687ed6bb6dea02aa28c6",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/532faf583b7f8093af4e26dfa22693fb55c865c952d1ad60be16e72643cbd6c2",
+      "type": "transferWithMemo",
+      "sender": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+      "to": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "amountMicroCcd": "50000",
+      "sponsor": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "sponsorFeeMicroCcd": "6099108",
+      "memoText": "kya-x402:yT4bPFfsss1RLtBEHsF1hw",
+      "outcome": "served"
+    }
+  ],
+  "balances": {
+    "agent-a": { "before": "19999.900000", "after": "19999.800000" },
+    "desk-ops": { "before": "19883.264891", "after": "19871.066675" },
+    "seller": { "after": "19964.444602" }
+  },
+  "findings": [
+    "The sponsor fee was 6.099108 CCD for each of the two transfers, against 6.167857 CCD in the first run the same day."
+  ]
+}

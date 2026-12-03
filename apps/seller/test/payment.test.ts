@@ -11,7 +11,7 @@ import {
   cborEncode,
 } from '@concordium/web-sdk';
 import type { BlockItemSummary } from '@concordium/web-sdk';
-import { decodeMemo, decodeMemoHex, isNonce, memoBytes, newNonce } from '../src/memo.js';
+import { decodeMemo, decodeMemoHex, isNonce, memoBytes, newNonce } from '@kya-desk/kya-core';
 import { NonceStore } from '../src/nonces.js';
 import {
   checkPayment,

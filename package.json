@@ -10,6 +10,7 @@
     "node": ">=22.13 <23"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -31,10 +32,14 @@
     "anchor:show": "pnpm --filter @kya-desk/scripts run anchor:show",
     "plt:read": "pnpm --filter @kya-desk/scripts run plt:read",
     "desk": "pnpm --filter @kya-desk/desk start",
+    "seller": "pnpm --filter @kya-desk/seller start",
+    "facilitator": "pnpm --filter @kya-desk/facilitator start",
+    "agent": "pnpm --filter @kya-desk/agent run cli",
     "demo:onboard": "pnpm --filter @kya-desk/scripts run demo:onboard",
     "testnet:ledger": "pnpm --filter @kya-desk/scripts run testnet:ledger",
     "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify",
-    "test:report": "pnpm --filter @kya-desk/scripts run test:report"
+    "test:report": "pnpm --filter @kya-desk/scripts run test:report",
+    "evidence:annotate": "pnpm --filter @kya-desk/scripts run evidence:annotate"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

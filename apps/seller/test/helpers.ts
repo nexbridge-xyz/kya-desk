@@ -19,12 +19,13 @@ import {
   cborEncode,
 } from '@concordium/web-sdk';
 import { Transaction } from '@concordium/web-sdk/transactions';
+import { TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
 
 export const NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
-export const AGENT_A = '36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63';
-export const AGENT_B = '3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp';
-export const SELLER = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
-export const DESK_OPS = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
+export const AGENT_A = TESTNET_ACCOUNTS['agent-a'];
+export const AGENT_B = TESTNET_ACCOUNTS['agent-b'];
+export const SELLER = TESTNET_ACCOUNTS.seller;
+export const DESK_OPS = TESTNET_ACCOUNTS['desk-ops'];
 
 const throwawaySigner = buildBasicAccountSigner(randomBytes(32).toString('hex'));
 

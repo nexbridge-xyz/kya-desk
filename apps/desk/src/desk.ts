@@ -22,6 +22,7 @@ import {
   identityPolicy,
   notDeniedCheck,
   parseAmount,
+  planLoad,
   proofBinding,
   randomNonce,
   registeredWallet,
@@ -368,6 +369,7 @@ export class Desk {
     // The checks ran against `now`; the decision is dated when it was made, and each evidence
     // entry when it is written, after the transactions it records.
     const decidedAt = this.now();
+    let firstLoadSkipped: string | undefined;
     const txs: TxRef[] = app.proofRequestTx ? [app.proofRequestTx] : [];
     const decimals = config.token.decimals;
     let limits: DecisionRecord['limits'];
@@ -393,7 +395,11 @@ export class Desk {
         auditRecordHash = audit.recordHash;
       }
       if (!(await this.d.rail.isAllowed(wallet))) txs.push(await this.d.rail.allow(wallet));
-      if (approved.firstLoad > 0n) {
+      // A rerun for a wallet that is already listed and loaded does not load again.
+      const before = this.d.store.agent(agentId);
+      const alreadyLoaded = before?.agentWallet === wallet && before.loads.length > 0;
+      if (alreadyLoaded) firstLoadSkipped = 'already listed and loaded; no second first load';
+      if (approved.firstLoad > 0n && !alreadyLoaded) {
         const listed = this.d.store.agent(agentId);
         const loadedToday = (listed?.loads ?? [])
           .filter((l) => l.at.startsWith(today))
@@ -439,6 +445,11 @@ export class Desk {
         applicationId: app.id,
         record,
         ...(auditRecordHash ? { auditRecordHash } : {}),
+        ...(firstLoadSkipped ? { firstLoad: firstLoadSkipped } : {}),
+        // Kept so that a restarted Desk still refuses a used mandate nonce.
+        ...(decision.outcome === 'approved' && mandate?.mandate
+          ? { mandateNonce: mandate.mandate.nonce }
+          : {}),
         ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
       },
       { agentId, at: this.now() },
@@ -452,6 +463,7 @@ export class Desk {
           amount: toDecimalString(load.amount, decimals),
           reason: 'first load after approval',
           tx: load.tx,
+          at: load.at.toISOString(),
           decision: entry.hash,
         },
         { agentId, at: this.now() },
@@ -493,5 +505,69 @@ export class Desk {
       record,
       evidence: { seq: entry.seq, hash: entry.hash },
     };
+  }
+
+  /**
+   * An issuer top-up of a listed wallet. It is never above the signed limits: the balance cap and,
+   * for Tier 2, the mandate's daily load, counted from the loads on record (which survive a
+   * restart, since they are rebuilt from the evidence log). No HTTP route yet: issuer actions
+   * need authentication first.
+   */
+  async load(
+    agentId: string,
+    amount: bigint,
+    reason: string,
+  ): Promise<
+    { ok: true; tx: TxRef; evidence: { seq: number; hash: string } } | { ok: false; reason: string }
+  > {
+    const listed = this.d.store.agent(agentId);
+    if (!listed || listed.status !== 'active')
+      return { ok: false, reason: 'the agent is not listed and active' };
+    const decimals = this.d.config.token.decimals;
+    const now = this.now();
+    if (new Date(listed.limits.expiresAt) <= now)
+      return { ok: false, reason: 'the listing has expired' };
+    const today = now.toISOString().slice(0, 10);
+    const plan = planLoad({
+      requested: amount,
+      balance: await this.d.rail.balanceOf(listed.agentWallet),
+      balanceCap: parseAmount(listed.limits.balanceCap, decimals),
+      loadedToday: listed.loads
+        .filter((l) => l.at.startsWith(today))
+        .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n),
+      ...(listed.limits.dailyLoad !== undefined
+        ? { dailyLoad: parseAmount(listed.limits.dailyLoad, decimals) }
+        : {}),
+      decimals,
+    });
+    if (!plan.ok) return { ok: false, reason: plan.reason };
+    const tx = await this.d.rail.transfer({
+      to: listed.agentWallet,
+      amount: plan.amount,
+      memo: `kya load ${agentId}`,
+    });
+    if (tx.outcome !== 'success')
+      return { ok: false, reason: `the transfer failed: ${tx.rejectReason ?? 'rejected'}` };
+    const at = this.now();
+    const entry = this.d.evidence.append(
+      'load',
+      {
+        wallet: listed.agentWallet,
+        amount: toDecimalString(plan.amount, decimals),
+        reason,
+        tx,
+        at: at.toISOString(),
+        decision: listed.lastDecision.hash,
+      },
+      { agentId, at },
+    );
+    this.d.store.putAgent({
+      ...listed,
+      loads: [
+        ...listed.loads,
+        { at: at.toISOString(), amount: toDecimalString(plan.amount, decimals), tx: tx.hash },
+      ],
+    });
+    return { ok: true, tx, evidence: { seq: entry.seq, hash: entry.hash } };
   }
 }

@@ -89,6 +89,38 @@ describe('FakeRail follows the chain rules', () => {
     expect(rail.ledger.filter((t) => t.ref.outcome === 'rejected')).toHaveLength(2);
   });
 
+  it('records the recipient, amount and memo of each transfer, and the target of list updates', async () => {
+    const rail = new FakeRail({ governanceAccount: ISSUER });
+    await rail.mint(yen(1_000));
+    await rail.allow(ISSUER);
+    await rail.allow(AGENT);
+    await rail.transfer({ to: AGENT, amount: yen(500), memo: 'kya load 1' });
+    await rail.transferFrom(AGENT, { to: SELLER, amount: yen(5), memo: 'x402 nonce 7' });
+    const [mint, allowIssuer, , load, payment] = rail.ledger;
+    expect(mint).toMatchObject({ operation: 'mint', sender: ISSUER, amount: yen(1_000) });
+    expect(allowIssuer).toMatchObject({ operation: 'addAllowList', target: ISSUER });
+    expect(load).toMatchObject({
+      operation: 'transfer',
+      sender: ISSUER,
+      to: AGENT,
+      amount: yen(500),
+      memo: 'kya load 1',
+    });
+    expect(load?.ref.outcome).toBe('success');
+    // A rejected transfer keeps what it asked for, as a rejected transaction does on chain.
+    expect(payment).toMatchObject({
+      sender: AGENT,
+      to: SELLER,
+      amount: yen(5),
+      memo: 'x402 nonce 7',
+    });
+    expect(payment?.ref.outcome).toBe('rejected');
+    expect(payment?.ref.rejectReason).toContain('recipient not in allow list');
+    expect(
+      rail.ledger.find((t) => t.operation === 'transfer' && t.memo === undefined),
+    ).toBeUndefined();
+  });
+
   it('gives every instance its own synthetic hashes, marked fake://', async () => {
     const [one, two] = [
       new FakeRail({ governanceAccount: ISSUER }),

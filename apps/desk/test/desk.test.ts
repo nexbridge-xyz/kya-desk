@@ -15,6 +15,7 @@ import type {
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
 import { buildServer } from '../src/server.js';
+import { restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
@@ -34,6 +35,8 @@ interface Setup {
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
+  /** A restarted Desk: reuse this log and rebuild store and rail from it. */
+  restartFrom?: EvidenceLog;
 }
 
 async function setup(s: Setup = {}) {
@@ -56,10 +59,11 @@ async function setup(s: Setup = {}) {
   const rail = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
   await rail.mint(yen(1_000_000));
   await rail.allow(ISSUER);
-  const evidence = new EvidenceLog(
-    path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'),
-  );
+  const evidence =
+    s.restartFrom ??
+    new EvidenceLog(path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'));
   const store = new DeskStore();
+  if (s.restartFrom) await restoreFromEvidence(evidence.entries(), store, rail, 2);
   const anchor = (n: string) => ({
     hash: sha256Hex(n),
     outcome: 'success' as const,
@@ -409,10 +413,15 @@ describe('HTTP API', () => {
       },
     });
     expect(done.json<{ outcome: string }>().outcome).toBe('approved');
-    expect(
-      (await app.inject({ url: '/kya/agents/1679' })).json<{ agent: { tier: number } }>().agent
-        .tier,
-    ).toBe(1);
+    const listed = (await app.inject({ url: '/kya/agents/1679' })).json<{
+      agent: { tier: number; loads: Array<{ amount: string }> };
+      balance: { amount: string; tokenId: string; rail: string };
+    }>();
+    expect(listed.agent.tier).toBe(1);
+    // The balance is read from the rail, and equals the first load here.
+    expect(listed.balance).toMatchObject({ tokenId: 'KYAJPY', rail: 'fake' });
+    expect(listed.balance.amount).toBe(listed.agent.loads[0]?.amount);
+    expect(await rail.balanceOf(WALLET)).toBeGreaterThan(0n);
     const ev = (await app.inject({ url: `/evidence?agentId=${AGENT_A}` })).json<{
       chain: { ok: boolean };
       entries: unknown[];
@@ -427,5 +436,92 @@ describe('HTTP API', () => {
       (await app.inject({ method: 'POST', url: '/kya/complete', payload: {} })).statusCode,
     ).toBe(400);
     await app.close();
+  });
+});
+
+describe('restart', () => {
+  it('rebuilds the same state from the evidence log after a restart', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const doneA = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(doneA.ok && doneA.outcome).toBe('approved');
+    const s = await applyAndSign(desk, SELLER_AGENT, 3);
+    const doneS = await desk.complete({
+      applicationId: s.applied.applicationId,
+      walletSignature: s.walletSignature,
+      ownerProof: {},
+    });
+    expect(doneS.ok && doneS.outcome).toBe('approved');
+
+    // A restarted Desk: a new store and a new in-memory treasury, the same log.
+    const store2 = new DeskStore();
+    const rail2 = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
+    await rail2.mint(yen(1_000_000));
+    await rail2.allow(ISSUER);
+    const summary = await restoreFromEvidence(evidence.entries(), store2, rail2, 2);
+
+    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true });
+    expect(store2.agents()).toEqual(store.agents());
+    for (const wallet of [WALLET, SELLER, ISSUER]) {
+      expect(await rail2.balanceOf(wallet)).toBe(await rail.balanceOf(wallet));
+      expect(await rail2.isAllowed(wallet)).toBe(await rail.isAllowed(wallet));
+    }
+    expect(store2.mandateNonceUsed('cd'.repeat(32))).toBe(true);
+  });
+});
+
+describe('red team: loads across a restart', () => {
+  async function approveAgentA(desk: Desk) {
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+
+  it('refuses a second load on the same day above the daily load, after a restart', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    expect(await first.rail.balanceOf(WALLET)).toBe(yen(10_000)); // the mandate's daily load
+
+    const { desk, rail } = await setup({ restartFrom: first.evidence });
+    const refused = await desk.load(AGENT_A, yen(1), 'top-up');
+    expect(refused).toEqual({
+      ok: false,
+      reason: "today's loads would be ¥10,001.00, above the daily load of ¥10,000.00",
+    });
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
+  });
+
+  it('does not load again when onboarding reruns for a listed, loaded wallet', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    const { desk, rail, evidence } = await setup({ restartFrom: first.evidence });
+    const before = evidence.entries().length;
+    await approveAgentA(desk);
+    const added = evidence.entries().slice(before);
+    expect(added.map((e) => e.kind)).toEqual(['decision']);
+    expect((added[0]?.payload as { firstLoad?: string }).firstLoad).toContain(
+      'already listed and loaded',
+    );
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
+  });
+
+  it('allows a top-up within the limits on the next day', async () => {
+    const first = await setup();
+    await approveAgentA(first.desk);
+    const nextDay = new Date(NOW.getTime() + 24 * 3600 * 1000);
+    const { desk, rail } = await setup({ restartFrom: first.evidence, now: () => nextDay });
+    const loaded = await desk.load(AGENT_A, yen(5_000), 'top-up');
+    expect(loaded.ok).toBe(true);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(15_000));
   });
 });

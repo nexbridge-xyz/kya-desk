@@ -7,7 +7,7 @@
  * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
 import path from 'node:path';
-import { ContractAddress } from '@concordium/web-sdk';
+import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
   BadgeService,
   EvidenceLog,
@@ -27,6 +27,8 @@ import { loadDeskKey } from './keys.js';
 import { deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
+import { restoreFromEvidence } from './restore.js';
+import { Watcher } from './watcher.js';
 import { DeskStore } from './store.js';
 
 /** FakeRail with a minted treasury and the issuer on its own allow list (the first governance step). */
@@ -64,9 +66,20 @@ async function main(): Promise<void> {
     limiter,
   });
   const dataDir = deskDataDir();
-  // FakeRail keeps its ledger in memory, so the Desk state that refers to it does too.
+  // Listed agents are rebuilt from the evidence log, which outlives restarts. On FakeRail the
+  // token effects (allow list, loads) are replayed too, since that rail lives in memory.
   const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
   const evidence = new EvidenceLog(evidenceLogPath(rail.kind));
+  const restored = await restoreFromEvidence(
+    evidence.entries(),
+    store,
+    rail,
+    config.token.decimals,
+  );
+  console.log(
+    `Restored ${restored.agents} listed agents and ${restored.loads} loads from the evidence log` +
+      (restored.railReplayed ? ' (replayed on FakeRail)' : ''),
+  );
 
   const desk = new Desk({
     config,
@@ -81,7 +94,19 @@ async function main(): Promise<void> {
     store,
   });
 
+  // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
+  const watcher = new Watcher({
+    account: deskOps.address.address,
+    balanceOf: async (account) =>
+      (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAmount
+        .microCcdAmount,
+    minimumMicroCcd: BigInt(Number(process.env.KYA_SPONSOR_MIN_CCD ?? 2000) * 1_000_000),
+    warn: (m) => console.warn(`[watcher] ${m}`),
+  });
+  watcher.start(60_000);
+
   const server = buildServer({
+    sponsorBudget: () => watcher.sponsorBudget(),
     desk,
     store,
     evidence,

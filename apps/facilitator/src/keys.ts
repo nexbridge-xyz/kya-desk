@@ -4,9 +4,8 @@
  * owner, agent and seller key stay out of this process.
  */
 import path from 'node:path';
-import { loadAccountKey } from '@kya-desk/kya-core';
 import type { AccountKey } from '@kya-desk/kya-core';
-import { keysDir } from './paths.js';
+import { keysDir, loadAccountKey } from '@kya-desk/kya-core';
 
 export const FACILITATOR_ROLE = 'desk-ops';
 

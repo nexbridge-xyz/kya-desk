@@ -8,12 +8,12 @@ import {
   createGrpcClient,
   explorerLinks,
   loadConfig,
+  loadDotEnv,
 } from '@kya-desk/kya-core';
 import { BuyerAgent } from './agent.js';
 import { CCD, loadAgentSettings } from './config.js';
 import { HttpDeskReader } from './desk.js';
 import { loadAgentKey } from './keys.js';
-import { loadDotEnv } from './paths.js';
 import { ExactConcordiumMemoScheme } from './scheme.js';
 
 export function buildLiveAgent(): { agent: BuyerAgent; describe: string } {

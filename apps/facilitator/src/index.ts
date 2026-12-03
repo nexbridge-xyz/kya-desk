@@ -10,7 +10,13 @@
  * Asset: CCD until KYAJPY is issued (KYA_X402_ASSET, see config.ts).
  */
 import { CcdAmount } from '@concordium/web-sdk';
-import { PltRail, createGrpcClient, explorerLinks, loadConfig } from '@kya-desk/kya-core';
+import {
+  PltRail,
+  createGrpcClient,
+  explorerLinks,
+  loadConfig,
+  loadDotEnv,
+} from '@kya-desk/kya-core';
 import { toConcordiumFacilitatorSigner } from '@x402/concordium';
 import { ExactConcordiumScheme } from '@x402/concordium/exact/facilitator';
 import type { Network } from '@x402/core/types';
@@ -18,7 +24,6 @@ import { CCD, loadFacilitatorSettings } from './config.js';
 import { buildFacilitator } from './facilitator.js';
 import { loadSponsorKey } from './keys.js';
 import { PayerSettleLimiter } from './limiter.js';
-import { loadDotEnv } from './paths.js';
 import { buildFacilitatorServer } from './server.js';
 
 async function main(): Promise<void> {

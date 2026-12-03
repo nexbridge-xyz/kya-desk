@@ -9,16 +9,18 @@
  * offer passes the agent's own checks (guard.ts). Payments run one at a time, so two calls never
  * race for the same account nonce.
  */
-import { toDecimalString } from '@kya-desk/kya-core';
+import { TESTNET_AGENTS, toDecimalString } from '@kya-desk/kya-core';
 import type { EvidenceLog, ExplorerLinks } from '@kya-desk/kya-core';
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { PaymentPayload, SchemeNetworkClient } from '@x402/core/types';
-import { AGENT_ID, AGENT_NUMBER } from './config.js';
 import type { AgentSettings } from './config.js';
 import type { DeskReader } from './desk.js';
 import { checkListing, checkOffer } from './guard.js';
 import { paymentsOf, spentOn } from './ledger.js';
 import type { PaymentRecord } from './ledger.js';
+
+/** Agent #1679 in the CIS-8004 registry <12802,0>. */
+const { agentId: AGENT_ID, number: AGENT_NUMBER } = TESTNET_AGENTS.buyer;
 
 export interface AgentDeps {
   settings: AgentSettings;

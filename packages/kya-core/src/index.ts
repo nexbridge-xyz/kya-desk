@@ -22,3 +22,6 @@ export * from './evidence.js';
 export * from './rail/fake.js';
 export * from './rail/plt.js';
 export * from './tiers.js';
+export * from './paths.js';
+export * from './roles.js';
+export * from './memo.js';

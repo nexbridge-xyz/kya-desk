@@ -22,7 +22,8 @@
     "demo:onboard": "tsx src/demo/onboard.ts",
     "testnet:ledger": "tsx src/tools/testnet-ledger.ts",
     "evidence:verify": "tsx src/tools/evidence-verify.ts",
-    "test:report": "tsx src/tools/test-report.ts"
+    "test:report": "tsx src/tools/test-report.ts",
+    "evidence:annotate": "tsx src/tools/evidence-annotate.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",
