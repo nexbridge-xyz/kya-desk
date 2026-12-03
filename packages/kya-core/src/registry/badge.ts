@@ -43,11 +43,14 @@ export class BadgeService {
     return `${this.opts.serviceUrl}/v1/check-badge/${encodeURIComponent(badge)}?network=${this.opts.network}`;
   }
 
-  private async getJson(url: string): Promise<{ status: number; body: unknown }> {
+  private async getJson(
+    url: string,
+    timeoutMs = 15_000,
+  ): Promise<{ status: number; body: unknown }> {
     return this.limiter.schedule(async () => {
       const res = await this.fetchImpl(url, {
         headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await res.text();
       let body: unknown = text;
@@ -61,13 +64,17 @@ export class BadgeService {
   }
 
   /** Checks one badge. `agentId` is the CIS-8004 token id (hex) the badge belongs to. */
-  async check(badge: string, agentId: string, opts: { fresh?: boolean } = {}): Promise<BadgeCheck> {
+  async check(
+    badge: string,
+    agentId: string,
+    opts: { fresh?: boolean; timeoutMs?: number } = {},
+  ): Promise<BadgeCheck> {
     if (!opts.fresh) {
       const hit = this.cache.get(badge);
       if (hit) return hit;
     }
     const url = this.checkUrl(badge);
-    const { status, body } = await this.getJson(url);
+    const { status, body } = await this.getJson(url, opts.timeoutMs);
     const parsed = typeof body === 'object' && body !== null ? (body as BadgeServiceBody) : {};
     const result: BadgeCheck = {
       agentId,
@@ -119,4 +126,58 @@ export async function verifyCardHash(
       detail: `card not fetched: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
+}
+
+export interface AgentCardInfo {
+  uri: string;
+  /** The card's `name`, when it has one (a string of at most 128 characters). */
+  name?: string;
+  /** The served bytes hash to the metadata hash pinned on chain. */
+  hashMatches: boolean;
+  detail: string;
+}
+
+/**
+ * Reads an agent card for display: its name, and whether the served bytes match the hash pinned
+ * on chain. A name from a card that does not match is still returned, flagged, so a UI can say so.
+ */
+export async function readAgentCard(
+  agentUri: string,
+  pinnedHash: string | undefined,
+  limiter: RateLimiter,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AgentCardInfo> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await limiter.schedule(async () => {
+      const res = await fetchImpl(agentUri, { signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return new Uint8Array(await res.arrayBuffer());
+    });
+  } catch (err) {
+    return {
+      uri: agentUri,
+      hashMatches: false,
+      detail: `card not fetched: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+  const hashMatches = pinnedHash !== undefined && sha256Hex(bytes) === pinnedHash;
+  let name: string | undefined;
+  try {
+    const card: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    const n = card && typeof card === 'object' ? (card as { name?: unknown }).name : undefined;
+    if (typeof n === 'string' && n.trim() !== '' && n.length <= 128) name = n.trim();
+  } catch {
+    // Not JSON: no name.
+  }
+  return {
+    uri: agentUri,
+    ...(name ? { name } : {}),
+    hashMatches,
+    detail: !pinnedHash
+      ? 'no metadata hash pinned on chain'
+      : hashMatches
+        ? 'served card bytes hash to the pinned value'
+        : 'served card does not match the pinned hash',
+  };
 }

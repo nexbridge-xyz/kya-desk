@@ -120,6 +120,8 @@ export type CheckId =
   | 'wallet.registered'
   | 'wallet.challenge'
   | 'wallet.notDenied'
+  /** The agent wallet is not the owner's own account. Required for Tier 2; noted for Tier 1. */
+  | 'wallet.dedicated'
   | 'owner.proof'
   | 'owner.age'
   | 'owner.residence'
@@ -176,7 +178,13 @@ export interface DecisionRecord {
   agentWallet: Address;
   ownerAccount: Address;
   tier: Tier;
-  outcome: 'approved' | 'rejected';
+  /**
+   * already_listed: a Tier 1 self-serve application for an agent or wallet the Desk already
+   * lists. Nothing changes: no load, and the listing keeps its tier, cap and expiry.
+   */
+  outcome: 'approved' | 'rejected' | 'already_listed';
+  /** With already_listed: the listing that stays as it is. */
+  alreadyListed?: { agentId: AgentId; tier: Tier; decision: { seq: number; hash: Sha256Hex } };
   checks: CheckResult[];
   limits?: { balanceCap: AmountString; dailyLoad?: AmountString; expiresAt: IsoTime };
   mandateHash?: Sha256Hex;
@@ -217,7 +225,21 @@ export type EvidenceKind =
   | 'anchor'
   | 'drill'
   /** A later note on earlier entries; it never changes them. */
-  | 'annotation';
+  | 'annotation'
+  /**
+   * The Desk's token steps move to another rail from here on. Every listing before it ends;
+   * no balance carries over. Payload: RailSwitchPayload.
+   */
+  | 'rail.switch';
+
+/** The payload of a rail.switch entry. */
+export interface RailSwitchPayload {
+  from: TokenRail['kind'];
+  to: TokenRail['kind'];
+  /** The listings that end here, by agent, with the tier they had. */
+  endedListings: Array<{ agentId: AgentId; agentWallet: Address; tier: Tier }>;
+  note: string;
+}
 
 /** One line of the append-only JSONL evidence log. */
 export interface EvidenceEntry<P = unknown> {

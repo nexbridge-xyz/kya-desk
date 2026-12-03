@@ -11,6 +11,7 @@ import type {
   AgentId,
   AmountString,
   DeskChallenge,
+  FreezeTrigger,
   IsoTime,
   Sha256Hex,
   Tier,
@@ -36,6 +37,11 @@ export interface ListedAgent {
   ownerAccount: Address;
   tier: Tier;
   status: 'active' | 'frozen' | 'offboarded';
+  /**
+   * Why and when the Desk froze or offboarded it. A listing stopped for any trigger but
+   * mandate.expired stays out until the issuer restores it.
+   */
+  stopped?: { trigger: FreezeTrigger['kind']; at: IsoTime };
   approvedAt: IsoTime;
   limits: { balanceCap: AmountString; dailyLoad?: AmountString; expiresAt: IsoTime };
   mandateHash?: Sha256Hex;
@@ -63,17 +69,25 @@ const empty = (): DeskState => ({
 export class DeskStore {
   private state: DeskState;
 
-  /** `file` undefined: memory only. */
+  /**
+   * `file` undefined: memory only. The file keeps open applications and signed mandates, never
+   * listings or loads: those come only from the evidence log (restoreFromEvidence), so a restart
+   * with the file deleted rebuilds the same listings.
+   */
   constructor(private readonly file?: string) {
-    this.state =
-      file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as DeskState) : empty();
+    const saved =
+      file && existsSync(file)
+        ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<DeskState>)
+        : {};
+    this.state = { ...empty(), ...saved, agents: {} };
   }
 
   private save(): void {
     if (!this.file) return;
     mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
     const tmp = `${this.file}.tmp-${process.pid}`;
-    writeFileSync(tmp, JSON.stringify(this.state, null, 2) + '\n', { mode: 0o600 });
+    const { agents: _fromTheLog, ...kept } = this.state;
+    writeFileSync(tmp, JSON.stringify(kept, null, 2) + '\n', { mode: 0o600 });
     renameSync(tmp, this.file);
   }
 
@@ -124,6 +138,10 @@ export class DeskStore {
 
   putAgent(agent: ListedAgent): void {
     this.state.agents[agent.agentId] = agent;
-    this.save();
+  }
+
+  /** Ends every listing (a rail.switch entry). */
+  clearAgents(): void {
+    this.state.agents = {};
   }
 }

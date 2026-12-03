@@ -10,6 +10,7 @@
  *   Tier 3, business:        Tier 1 + the owner account's business identity reveals its legal name.
  *           Receive only: the Desk never loads it.
  */
+import { agentLabel } from './agent-number.js';
 import { formatYen } from './amount.js';
 import type { KyaConfig } from './config.js';
 import type { MandateTerms } from './mandate.js';
@@ -47,6 +48,7 @@ export const TIER_CHECKS: Readonly<Record<Tier, readonly CheckId[]>> = {
     'mandate.matches',
     'mandate.limits',
     'mandate.notExpired',
+    'wallet.dedicated',
   ],
   3: [...TIER1_CHECKS, 'owner.proof', 'owner.binding', 'business.identity', 'business.legalName'],
 };
@@ -85,7 +87,7 @@ export function registryChecks(
       withRef({
         id: 'registry.found',
         passed: false,
-        detail: `Agent ${agentId} is not in the CIS-8004 registry.`,
+        detail: `Agent ${agentLabel(agentId)} is not in the CIS-8004 registry.`,
       }),
       {
         id: 'registry.active',
@@ -98,7 +100,7 @@ export function registryChecks(
     withRef({
       id: 'registry.found',
       passed: true,
-      detail: `Agent ${agentId} is in the CIS-8004 registry, owned by ${agent.ownerAccount}.`,
+      detail: `Agent ${agentLabel(agentId)} is in the CIS-8004 registry, owned by ${agent.ownerAccount}.`,
     }),
     withRef(
       agent.status === 'active'
@@ -137,9 +139,12 @@ export function badgeValidCheck(badge: BadgeCheck | undefined, url?: string): Ch
       };
 }
 
-/** The wallet the registry names for the agent. `register` sets it to the owner until changed. */
-export const registeredWallet = (agent: RegistryAgent): Address =>
-  agent.agentWallet ?? agent.ownerAccount;
+/**
+ * The wallet the registry names for the agent, if any. CIS-8004's `register` sets it to the
+ * sender; a transfer of the agent token clears it until the new owner calls setAgentWallet.
+ * There is no stand-in: an agent without one fails wallet.registered.
+ */
+export const registeredWallet = (agent: RegistryAgent): Address | undefined => agent.agentWallet;
 
 export function walletRegisteredCheck(
   agent: RegistryAgent | undefined,
@@ -152,6 +157,13 @@ export function walletRegisteredCheck(
       detail: 'Not evaluated: the agent is not registered.',
     };
   const wallet = registeredWallet(agent);
+  if (wallet === undefined) {
+    return {
+      id: 'wallet.registered',
+      passed: false,
+      detail: `Agent ${agentLabel(agent.agentId)} has no registered agent wallet. CIS-8004 clears it when the agent token is transferred; the owner sets one with setAgentWallet.`,
+    };
+  }
   if (claimedWallet !== undefined && claimedWallet !== wallet) {
     return {
       id: 'wallet.registered',
@@ -172,17 +184,53 @@ export function notDeniedCheck(wallet: Address, denied: boolean): CheckResult {
     : { id: 'wallet.notDenied', passed: true, detail: `${wallet} is not on the KYAJPY deny list.` };
 }
 
-export function dailyCapCheck(approvedToday: number, maxPerDay: number): CheckResult {
+/**
+ * Is the agent wallet a dedicated account, not the owner's own? A Tier 2 cap only bounds what
+ * the Desk loads; it means something when the wallet holds only what the Desk loads, so Tier 2
+ * requires a dedicated wallet. For other tiers the result passes and only records the fact.
+ */
+export function dedicatedWalletCheck(
+  wallet: Address,
+  ownerAccount: Address | undefined,
+  required: boolean,
+): CheckResult {
+  if (ownerAccount === undefined || wallet !== ownerAccount) {
+    return {
+      id: 'wallet.dedicated',
+      passed: true,
+      detail: `The agent wallet ${wallet} is not the owner's account.`,
+    };
+  }
+  return required
+    ? {
+        id: 'wallet.dedicated',
+        passed: false,
+        detail: `The agent wallet ${wallet} is the owner's own account; Tier 2 needs a dedicated agent wallet that holds only what the Desk loads.`,
+      }
+    : {
+        id: 'wallet.dedicated',
+        passed: true,
+        detail: `Noted: the agent wallet ${wallet} is the owner's own account, so it may hold funds the Desk did not load.`,
+      };
+}
+
+/** `timeZone`: the zone the day is counted in (config.dayTimeZone), named in the detail. */
+export function dailyCapCheck(
+  approvedToday: number,
+  maxPerDay: number,
+  timeZone?: string,
+): CheckResult {
+  const today = timeZone ? `today (${timeZone})` : 'today';
   return approvedToday < maxPerDay
     ? {
         id: 'selfServe.dailyCap',
         passed: true,
-        detail: `${approvedToday} of ${maxPerDay} new agents approved today.`,
+        detail: `${approvedToday} of ${maxPerDay} new agents approved ${today}.`,
       }
     : {
         id: 'selfServe.dailyCap',
         passed: false,
-        detail: `The limit of ${maxPerDay} new agents a day is reached; try again tomorrow (UTC).`,
+        detail: `The limit of ${maxPerDay} new agents a day is reached; try again tomorrow${timeZone ? ` (${timeZone})` : ''}.`,
       };
 }
 

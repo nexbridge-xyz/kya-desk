@@ -14,11 +14,13 @@
 import type { VerificationRequestV1 } from '@concordium/web-sdk';
 import {
   RegistryReader,
+  agentTier1Checks,
   approvedLimits,
-  badgeValidCheck,
   challengeMessage,
   dailyCapCheck,
+  dayOf,
   decideTier,
+  dedicatedWalletCheck,
   identityPolicy,
   notDeniedCheck,
   parseAmount,
@@ -55,7 +57,8 @@ import type {
   TokenRail,
   TxRef,
 } from '@kya-desk/kya-core';
-import type { DeskStore, ListedAgent } from './store.js';
+import { lastRailSwitch } from './restore.js';
+import type { Application, DeskStore, ListedAgent } from './store.js';
 
 export interface ProofService {
   /** Builds the request and anchors it with desk-ops (hash only). */
@@ -78,7 +81,11 @@ export interface DeskDeps {
   links: ExplorerLinks;
   registry: { agentOf(agentId: AgentId): Promise<RegistryAgent | undefined> };
   badges: {
-    check(badge: string, agentId: AgentId, opts?: { fresh?: boolean }): Promise<BadgeCheck>;
+    check(
+      badge: string,
+      agentId: AgentId,
+      opts?: { fresh?: boolean; timeoutMs?: number },
+    ): Promise<BadgeCheck>;
     checkUrl(badge: string): string;
   };
   badgeOf: (agentId: AgentId) => string;
@@ -89,11 +96,18 @@ export interface DeskDeps {
   evidence: EvidenceLog;
   store: DeskStore;
   now?: () => Date;
+  /** For tests: the pause before the badge is asked again. */
+  sleep?: (ms: number) => Promise<void>;
   /** How long a challenge stays open. Default 30 minutes (the owner may need to open a wallet). */
   challengeTtlMs?: number;
 }
 
-export type Refusal = { ok: false; status: 400 | 404 | 409; error: string; checks?: CheckResult[] };
+export type Refusal = {
+  ok: false;
+  status: 400 | 404 | 409;
+  error: string;
+  checks?: CheckResult[];
+};
 
 export type ApplyResult =
   | {
@@ -116,7 +130,7 @@ export type ApplyResult =
 export type CompleteResult =
   | {
       ok: true;
-      outcome: 'approved' | 'rejected';
+      outcome: DecisionRecord['outcome'];
       failed: CheckResult[];
       record: DecisionRecord;
       evidence: { seq: number; hash: Sha256Hex };
@@ -152,22 +166,106 @@ const proofKind = (tier: Tier) => (tier === 3 ? 'business' : 'owner');
 export class Desk {
   private readonly now: () => Date;
   private readonly ttl: number;
+  private readonly inFlight = new Map<string, Promise<unknown>>();
 
   constructor(private readonly d: DeskDeps) {
     this.now = d.now ?? (() => new Date());
     this.ttl = d.challengeTtlMs ?? 30 * 60_000;
   }
 
-  /** Distinct agents approved on a UTC day, from the evidence log (it outlives restarts). */
-  private agentsApprovedOn(day: string): number {
-    const approved = new Set<string>();
-    for (const e of this.d.evidence.entries()) {
-      const outcome = (e.payload as { record?: { outcome?: string } } | undefined)?.record?.outcome;
-      if (e.kind === 'decision' && outcome === 'approved' && e.at.startsWith(day) && e.agentId) {
-        approved.add(e.agentId);
-      }
+  /**
+   * New agents admitted by self-serve on a day (config.dayTimeZone), from the evidence log, which
+   * outlives restarts. A Tier 1 approval counts when the agent and its wallet had no current
+   * listing at that moment, so re-applications (already_listed, and the two approvals recorded
+   * before that outcome existed, evidence #13 and #16) do not count. Tier 2 and 3 approvals are
+   * not self-serve and do not count. Only entries after the last rail.switch count.
+   */
+  private selfServeApprovedOn(day: string): number {
+    const listedUntil = new Map<string, number>();
+    const counted = new Set<string>();
+    const entries = this.d.evidence.entries();
+    // A rail switch ends every earlier listing: count from the last one.
+    for (const e of entries.slice(lastRailSwitch(entries) + 1)) {
+      if (e.kind !== 'decision') continue;
+      const r = (e.payload as { record?: Partial<DecisionRecord> } | undefined)?.record;
+      if (!r?.agentId || !r.agentWallet || r.outcome !== 'approved' || !r.limits) continue;
+      const at = Date.parse(r.decidedAt ?? e.at);
+      const listed = [r.agentId, r.agentWallet].some((k) => (listedUntil.get(k) ?? 0) > at);
+      if (r.tier === 1 && !listed && this.dayOf(e.at) === day) counted.add(r.agentId);
+      const until = Date.parse(r.limits.expiresAt);
+      listedUntil.set(r.agentId, until);
+      listedUntil.set(r.agentWallet, until);
     }
-    return approved.size;
+    return counted.size;
+  }
+
+  /** Today's self-serve count against the cap, for GET /kya/self-serve. */
+  selfServeToday(): { day: string; timeZone: string; approved: number; max: number } {
+    const day = this.dayOf(this.now());
+    return {
+      day,
+      timeZone: this.d.config.dayTimeZone,
+      approved: this.selfServeApprovedOn(day),
+      max: this.d.config.selfServe.maxNewAgentsPerDay,
+    };
+  }
+
+  /**
+   * Runs `f` after any earlier run holding one of these keys has finished, so two applications
+   * for one agent or one wallet are decided one after the other, never at once.
+   */
+  private async exclusive<T>(keys: string[], f: () => Promise<T>): Promise<T> {
+    const earlier = keys.flatMap((k) => {
+      const p = this.inFlight.get(k);
+      return p ? [p] : [];
+    });
+    const run = Promise.allSettled(earlier).then(f);
+    for (const k of keys) this.inFlight.set(k, run);
+    try {
+      return await run;
+    } finally {
+      for (const k of keys) if (this.inFlight.get(k) === run) this.inFlight.delete(k);
+    }
+  }
+
+  /** The day a time falls on, in the issuer's time zone; daily limits count per such day. */
+  private dayOf(at: Date | string): string {
+    return dayOf(at, this.d.config.dayTimeZone);
+  }
+
+  /**
+   * A listing for this agent or wallet that the Desk froze or offboarded because of a trigger
+   * (revocation, badge failure, owner panic, incident). Only the issuer can bring it back; the
+   * Desk never does, through any application. A listing stopped only because it expired is not
+   * one: it may apply again.
+   */
+  private stoppedListing(agentId: AgentId, wallet: Address): ListedAgent | undefined {
+    return this.d.store
+      .agents()
+      .find(
+        (a) =>
+          a.status !== 'active' &&
+          a.stopped?.trigger !== 'mandate.expired' &&
+          (a.agentId === agentId || a.agentWallet === wallet),
+      );
+  }
+
+  private stoppedRefusal(stopped: ListedAgent): Refusal {
+    const why = stopped.stopped ? ` (${stopped.stopped.trigger})` : '';
+    return {
+      ok: false,
+      status: 409,
+      error: `agent #${this.agentNumber(stopped.agentId)} and its wallet ${stopped.agentWallet} were ${stopped.status} by the Desk${why}; only the issuer can restore them. Contact the issuer.`,
+    };
+  }
+
+  /** A current listing for this agent or wallet: active and not expired. Self-serve leaves it. */
+  private currentListing(agentId: AgentId, wallet: Address, now: Date): ListedAgent | undefined {
+    const current = (a: ListedAgent | undefined) =>
+      a?.status === 'active' && Date.parse(a.limits.expiresAt) > now.getTime();
+    const byAgent = this.d.store.agent(agentId);
+    if (current(byAgent)) return byAgent;
+    return this.d.store.agents().find((a) => a.agentWallet === wallet && current(a));
   }
 
   private agentNumber(agentId: AgentId): string {
@@ -204,6 +302,11 @@ export class Desk {
 
     const now = this.now();
     const agentWallet = registeredWallet(agent);
+    if (!agentWallet) {
+      return { ok: false, status: 409, error: walletCheck.detail, checks: [walletCheck] };
+    }
+    const stopped = this.stoppedListing(agentId, agentWallet);
+    if (stopped) return this.stoppedRefusal(stopped);
     const applicationId = `app-${randomNonce(8)}`;
     const challenge = {
       agentId,
@@ -298,24 +401,33 @@ export class Desk {
       const check = walletChallengeCheck(state, unsigned, app.agentWallet);
       return { ok: false, status: 409, error: check.detail, checks: [check] };
     }
+    return this.exclusive([app.agentId, app.agentWallet], () => this.decide(app, input, now));
+  }
 
+  /** The checks, the decision and its effects: one at a time per agent and per wallet. */
+  private async decide(app: Application, input: CompleteInput, now: Date): Promise<CompleteResult> {
     const { config } = this.d;
     const agentId = app.agentId;
     const checks: CheckResult[] = [];
 
-    // Tier 1: registry, wallet, badge, challenge signature, deny list, self-serve cap.
+    // Tier 1: registry, wallet and badge (the same function the census runs), then the
+    // challenge signature, the deny list and the self-serve cap.
     const agent = await this.d.registry.agentOf(agentId);
-    checks.push(...registryChecks(agentId, agent));
-    checks.push(walletRegisteredCheck(agent, app.agentWallet));
-    const wallet = agent ? registeredWallet(agent) : app.agentWallet;
-    const badge = this.d.badgeOf(agentId);
-    let badgeResult: BadgeCheck | undefined;
-    try {
-      badgeResult = await this.d.badges.check(badge, agentId, { fresh: true });
-    } catch {
-      badgeResult = undefined;
-    }
-    checks.push(badgeValidCheck(badgeResult, this.d.badges.checkUrl(badge)));
+    const tier1 = await agentTier1Checks(
+      agentId,
+      agent,
+      {
+        checkBadge: (id, o) => this.d.badges.check(this.d.badgeOf(id), id, { fresh: true, ...o }),
+        badgeUrl: (id) => this.d.badges.checkUrl(this.d.badgeOf(id)),
+        ...(this.d.sleep ? { sleep: this.d.sleep } : {}),
+      },
+      { claimedWallet: app.agentWallet },
+    );
+    checks.push(...tier1.checks);
+    const wallet = tier1.wallet ?? app.agentWallet;
+    // The listing may have been frozen or offboarded since the application was opened.
+    const stopped = this.stoppedListing(agentId, wallet);
+    if (stopped) return this.stoppedRefusal(stopped);
     const signature = await this.d.verifyMessage(
       wallet,
       challengeMessage(app.challenge),
@@ -323,11 +435,18 @@ export class Desk {
     );
     checks.push(walletChallengeCheck('open', signature, wallet));
     checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet)));
-    const today = now.toISOString().slice(0, 10);
-    checks.push(dailyCapCheck(this.agentsApprovedOn(today), config.selfServe.maxNewAgentsPerDay));
+    const today = this.dayOf(now);
+    checks.push(
+      dailyCapCheck(
+        this.selfServeApprovedOn(today),
+        config.selfServe.maxNewAgentsPerDay,
+        config.dayTimeZone,
+      ),
+    );
 
     // Tier 2 and 3: the owner's or business's proof, bound to this agent, wallet and challenge.
     const ownerAccount = agent?.ownerAccount ?? app.ownerAccount;
+    checks.push(dedicatedWalletCheck(wallet, ownerAccount, app.tier === 2));
     const binding = proofBinding(agentId, wallet, app.challenge.deskNonce);
     let proof: ProofVerification | undefined;
     if (app.tier >= 2) {
@@ -366,6 +485,13 @@ export class Desk {
     }
 
     const decision = decideTier(app.tier, checks);
+    // Self-serve never changes a listing, at any tier: an agent or wallet the Desk already lists
+    // gets an already_listed decision, with no load and the same tier, cap and expiry.
+    // All checks run; a listed agent or wallet that passes them gets already_listed. Checked
+    // inside the per-agent lock, so two applications that run at once list the agent once.
+    const listedBefore = app.tier === 1 ? this.currentListing(agentId, wallet, now) : undefined;
+    const outcome: DecisionRecord['outcome'] =
+      decision.outcome === 'approved' && listedBefore ? 'already_listed' : decision.outcome;
     // The checks ran against `now`; the decision is dated when it was made, and each evidence
     // entry when it is written, after the transactions it records.
     const decidedAt = this.now();
@@ -376,7 +502,7 @@ export class Desk {
     let auditRecordHash: Sha256Hex | undefined;
     let load: { amount: bigint; tx: TxRef; at: Date } | undefined;
 
-    if (decision.outcome === 'approved') {
+    if (outcome === 'approved') {
       const approved = approvedLimits(app.tier, config, decidedAt, mandate?.terms);
       limits = {
         balanceCap: toDecimalString(approved.balanceCap, decimals),
@@ -402,7 +528,7 @@ export class Desk {
       if (approved.firstLoad > 0n && !alreadyLoaded) {
         const listed = this.d.store.agent(agentId);
         const loadedToday = (listed?.loads ?? [])
-          .filter((l) => l.at.startsWith(today))
+          .filter((l) => this.dayOf(l.at) === today)
           .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n);
         const headroom = approved.balanceCap - (await this.d.rail.balanceOf(wallet));
         const dailyRoom =
@@ -431,7 +557,16 @@ export class Desk {
       agentWallet: wallet,
       ownerAccount,
       tier: app.tier,
-      outcome: decision.outcome,
+      outcome,
+      ...(outcome === 'already_listed' && listedBefore
+        ? {
+            alreadyListed: {
+              agentId: listedBefore.agentId,
+              tier: listedBefore.tier,
+              decision: listedBefore.lastDecision,
+            },
+          }
+        : {}),
       checks: decision.checks,
       ...(limits ? { limits } : {}),
       ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
@@ -447,7 +582,7 @@ export class Desk {
         ...(auditRecordHash ? { auditRecordHash } : {}),
         ...(firstLoadSkipped ? { firstLoad: firstLoadSkipped } : {}),
         // Kept so that a restarted Desk still refuses a used mandate nonce.
-        ...(decision.outcome === 'approved' && mandate?.mandate
+        ...(outcome === 'approved' && mandate?.mandate
           ? { mandateNonce: mandate.mandate.nonce }
           : {}),
         ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
@@ -470,7 +605,7 @@ export class Desk {
       );
     }
 
-    if (decision.outcome === 'approved' && limits) {
+    if (outcome === 'approved' && limits) {
       const previous = this.d.store.agent(agentId);
       const listed: ListedAgent = {
         agentId,
@@ -500,7 +635,7 @@ export class Desk {
 
     return {
       ok: true,
-      outcome: decision.outcome,
+      outcome,
       failed: decision.failed,
       record,
       evidence: { seq: entry.seq, hash: entry.hash },
@@ -527,13 +662,13 @@ export class Desk {
     const now = this.now();
     if (new Date(listed.limits.expiresAt) <= now)
       return { ok: false, reason: 'the listing has expired' };
-    const today = now.toISOString().slice(0, 10);
+    const today = this.dayOf(now);
     const plan = planLoad({
       requested: amount,
       balance: await this.d.rail.balanceOf(listed.agentWallet),
       balanceCap: parseAmount(listed.limits.balanceCap, decimals),
       loadedToday: listed.loads
-        .filter((l) => l.at.startsWith(today))
+        .filter((l) => this.dayOf(l.at) === today)
         .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n),
       ...(listed.limits.dailyLoad !== undefined
         ? { dailyLoad: parseAmount(listed.limits.dailyLoad, decimals) }

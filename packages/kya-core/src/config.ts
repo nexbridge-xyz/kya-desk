@@ -1,4 +1,5 @@
 import { yen } from './amount.js';
+import { isTimeZone } from './day.js';
 
 /**
  * Network, token, registry and policy settings. Every number the Desk enforces lives here.
@@ -17,7 +18,7 @@ export interface GrpcEndpoint {
 export interface TierLimits {
   /** Highest balance the Desk will ever load the wallet up to. */
   balanceCap: bigint;
-  /** Highest total the Desk loads in one UTC day. `undefined`: no daily cap beyond the balance cap. */
+  /** Highest total the Desk loads in one day (see `dayTimeZone`). `undefined`: no daily cap beyond the balance cap. */
   dailyLoad?: bigint;
   /** How long an approval lasts before the watcher freezes the wallet. */
   maxValidityMs: number;
@@ -52,6 +53,11 @@ export interface KyaConfig {
   };
   /** Requests per second we allow ourselves against public endpoints. */
   publicRateLimitPerSecond: number;
+  /**
+   * The IANA time zone in which a "day" starts and ends for every daily limit (the daily load
+   * and the self-serve cap on new agents). The issuer's own: Asia/Tokyo for a yen token.
+   */
+  dayTimeZone: string;
   tiers: {
     tier1: TierLimits;
     /** Upper bounds; the owner's signed mandate sets the actual values (always at or below these). */
@@ -109,6 +115,8 @@ export const TESTNET_DEFAULTS: KyaConfig = {
       'https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html',
   },
   publicRateLimitPerSecond: 2,
+  // KYAJPY is a yen token: its issuer counts days in Japan time (JST, UTC+9, no daylight saving).
+  dayTimeZone: 'Asia/Tokyo',
   tiers: {
     tier1: { balanceCap: yen(1_000), maxValidityMs: 7 * DAY_MS },
     tier2: {
@@ -137,7 +145,11 @@ export const TESTNET_DEFAULTS: KyaConfig = {
   watcher: { intervalMs: 5_000 },
 };
 
-/** Reads overrides from the environment. Only public settings and paths are read here, never keys. */
+/**
+ * Reads overrides from the environment. Only public settings and paths are read here, never keys.
+ * Node only: its default argument reads `process.env`, so a browser (desk-web, through
+ * `@kya-desk/kya-core/config`) uses TESTNET_DEFAULTS and never calls this without an `env`.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): KyaConfig {
   const config: KyaConfig = structuredClone(TESTNET_DEFAULTS);
   if (env.KYA_NETWORK !== undefined && env.KYA_NETWORK !== 'testnet') {
@@ -154,5 +166,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): KyaConfig {
     config.grpc.port = port;
   }
   if (env.KYA_TOKEN_ID) config.token.id = env.KYA_TOKEN_ID;
+  if (env.KYA_DAY_TIME_ZONE) {
+    if (!isTimeZone(env.KYA_DAY_TIME_ZONE)) {
+      throw new Error(
+        `KYA_DAY_TIME_ZONE must be an IANA time zone like Asia/Tokyo, got ${env.KYA_DAY_TIME_ZONE}`,
+      );
+    }
+    config.dayTimeZone = env.KYA_DAY_TIME_ZONE;
+  }
   return config;
 }

@@ -253,6 +253,7 @@ async function loop() {
     ),
     log: agentLog,
     links: explorerLinks(),
+    signMessage: () => Promise.reject(new Error('not used in this test')),
     fetch: async (_url: string | URL | Request, init?: RequestInit) => {
       const res = await sellerApp.inject({
         method: 'GET',

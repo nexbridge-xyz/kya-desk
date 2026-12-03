@@ -19,7 +19,7 @@ function sources(dir: string): string[] {
 describe('the Desk never loads owner secrets', () => {
   it('loads only the issuer and desk-ops keys', () => {
     expect([...DESK_ROLES]).toEqual(['issuer', 'desk-ops']);
-    for (const role of ['owner-a', 'owner-b', 'agent-a', 'agent-b', 'seller']) {
+    for (const role of ['owner-a', 'owner-b', 'agent-a', 'agent-b', 'agent-c', 'seller']) {
       expect(() => loadDeskKey(role as never)).toThrow(/never/);
     }
   });

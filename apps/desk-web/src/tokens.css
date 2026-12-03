@@ -1,0 +1,47 @@
+/*
+ * NexBridge "Ink & Signal" tokens, copied from skills-override/nexbridge-brand/tokens.json
+ * (md5 9cdf6b57c7399b249eb44521e11d774c, updated 2026-11-14). Change the source, then this copy.
+ * Console motion uses the "ui" tier: press 120ms, dropdown 200ms, modal 250ms, never ease-in.
+ */
+:root {
+  --bg: #05070b;
+  --bg-2: #080b12;
+  --surface: #0c1019;
+  --surface-2: #111624;
+  --surface-3: #171d2e;
+  --text: #eef2f8;
+  --text-2: rgba(226, 232, 244, 0.72);
+  --text-3: rgba(226, 232, 244, 0.56);
+  --line: rgba(196, 212, 255, 0.1);
+  --line-2: rgba(196, 212, 255, 0.18);
+  --line-3: rgba(196, 212, 255, 0.3);
+  --ice: #c9dbff;
+  --blue: #5b86ff;
+  --blue-2: #8fb0ff;
+  --blue-soft: rgba(91, 134, 255, 0.14);
+  --signal: #ff5a2c;
+  --signal-2: #ff8a5c;
+  --signal-ink: #140803;
+  --signal-soft: rgba(255, 90, 44, 0.14);
+  --ok: #43e2a4;
+  --ok-soft: rgba(67, 226, 164, 0.12);
+  --warn: #f5b544;
+  --warn-soft: rgba(245, 181, 68, 0.13);
+  --grad-line: linear-gradient(
+    90deg,
+    rgba(143, 176, 255, 0) 0%,
+    rgba(143, 176, 255, 0.55) 50%,
+    rgba(143, 176, 255, 0) 100%
+  );
+
+  --sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --fs-small: 0.8125rem;
+  --fs-mono: 0.72rem;
+  --radius-s: 10px;
+  --radius-m: 18px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --press: 120ms;
+  --dropdown: 200ms;
+}

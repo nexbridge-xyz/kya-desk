@@ -8,6 +8,7 @@
  *
  * After a pass, the Desk keeps the full audit record privately and anchors only its hash.
  */
+import { isoDate } from '../agent-number.js';
 import {
   AccountAddress,
   BlockHash,
@@ -351,7 +352,7 @@ export async function verifyProof(
         'owner.age',
         ageOk,
         ageOk
-          ? `The owner proved a date of birth before ${String(dob.upper)}, so ${policy.minimumAge} or over; the date itself stays hidden.`
+          ? `The owner proved a date of birth before ${isoDate(String(dob.upper))}, so ${policy.minimumAge} or over; the date itself stays hidden.`
           : (statementError ??
               `The date-of-birth range does not show an age of ${policy.minimumAge} or over.`),
       ),

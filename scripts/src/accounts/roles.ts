@@ -8,7 +8,8 @@
  * operations and treasury transfers.
  */
 
-export type Role = 'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b' | 'desk-ops';
+export type Role =
+  'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b' | 'agent-c' | 'desk-ops';
 
 export interface IdentitySpec {
   name: string;
@@ -60,6 +61,8 @@ export const IDENTITIES: IdentitySpec[] = [
     accounts: [
       { role: 'owner-b', credNumber: 0 },
       { role: 'agent-b', credNumber: 1 },
+      // The self-serve demo agent (Tier 1, applied for by the apply page). agent-b is the drill's.
+      { role: 'agent-c', credNumber: 2 },
     ],
   },
   {

@@ -106,10 +106,43 @@ export class FakeScheme implements SchemeNetworkClient {
   }
 }
 
+/** The Desk's POST routes as seen through fetch: answers set per route, requests recorded. */
+export class FakeDeskHttp {
+  answers: Record<string, unknown> = {};
+  posted: Array<{ route: string; body: Record<string, unknown> }> = [];
+
+  handles = (url: string): boolean => url.startsWith('http://127.0.0.1:8410/');
+
+  fetch = (url: string, init?: RequestInit): Promise<Response> => {
+    const route = url.replace('http://127.0.0.1:8410', '');
+    this.posted.push({
+      route,
+      body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<
+        string,
+        unknown
+      >,
+    });
+    const answer = this.answers[route];
+    if (answer === undefined) return Promise.resolve(new Response('not found', { status: 404 }));
+    return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+  };
+}
+
+/** Records what it was asked to sign; returns a well-formed signature map. */
+export class FakeSigner {
+  signed: string[] = [];
+  sign = (message: string): Promise<unknown> => {
+    this.signed.push(message);
+    return Promise.resolve({ 0: { 0: 'ab'.repeat(64) } });
+  };
+}
+
 export function makeAgent(opts: { now?: Date; env?: NodeJS.ProcessEnv; balance?: bigint } = {}) {
   const desk = new FakeDesk();
   const seller = new FakeSeller();
   const scheme = new FakeScheme();
+  const deskHttp = new FakeDeskHttp();
+  const signer = new FakeSigner();
   const log = new EvidenceLog(
     path.join(mkdtempSync(path.join(tmpdir(), 'agent-')), 'agent-log.ccd.jsonl'),
   );
@@ -123,11 +156,15 @@ export function makeAgent(opts: { now?: Date; env?: NodeJS.ProcessEnv; balance?:
     scheme,
     log,
     links: explorerLinks(),
-    fetch: seller.fetch,
+    fetch: (url: string | URL | Request, init?: RequestInit) => {
+      const u = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+      return deskHttp.handles(u) ? deskHttp.fetch(u, init) : seller.fetch(url, init);
+    },
+    signMessage: signer.sign,
     now: () => now,
   });
   const setNow = (d: Date) => {
     now = d;
   };
-  return { agent, desk, seller, scheme, log, settings, setNow };
+  return { agent, desk, deskHttp, signer, seller, scheme, log, settings, setNow };
 }

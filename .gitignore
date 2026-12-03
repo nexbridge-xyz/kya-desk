@@ -28,3 +28,7 @@ BRIEF.md
 
 # Local snapshots that include third-party public data (other agents, other tokens).
 evidence/local/
+
+# Rust contract build output (cargo and cargo-concordium), on every branch.
+target/
+concordium-out/

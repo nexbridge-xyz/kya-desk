@@ -13,10 +13,10 @@ phases.
 | Part | What it does | Where |
 | --- | --- | --- |
 | `kya-core` | Rules and chain access: tier checks, mandates, owner-proof requests and verification, the evidence log, the registry reader and writer, badge checks, token rails. | `packages/kya-core` |
-| Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
+| Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
-| Watcher | Freezes a wallet on chain when its agent is revoked in the registry (*planned*, Phase 3). | `apps/desk` |
+| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. Freezing a wallet on chain when its agent is revoked is *planned* (Phase 3). | `apps/desk` |
 
 ## How the pieces connect
 
@@ -77,16 +77,51 @@ sequenceDiagram
 
 The Desk consumes the challenge before it runs any check, so a challenge is accepted once, even
 when the checks fail. Refusals before a decision (unknown, used or expired challenge) are answered
-with an error and write no record; every completed application writes one decision record,
-approved or rejected.
+with an error and write no record; every completed application writes one decision record:
+approved, rejected or already_listed.
+
+**Self-serve never changes a listing.** A Tier 1 application for an agent or wallet with a
+current listing (active and not expired), at any tier, runs every check like any other; if they
+pass, the decision is `already_listed`, naming the listing and its tier: no load, and the tier,
+cap and expiry stay as they are. `/kya/complete` decides one application at a time per agent and
+per wallet, so of two applications that run at once one is approved and the other is
+`already_listed`. **The self-serve cap counts new Tier 1 agents.** A
+Tier 1 approval counts toward the 20 a day when the agent and its wallet had no current listing
+at that moment; re-applications and Tier 2 and 3 approvals do not count. `GET /kya/self-serve`
+gives today's count. **A wallet stopped for a trigger does not come back through the Desk.** An
+agent or wallet the Desk froze or offboarded because of a revocation, a badge failure, an owner's
+panic or an incident is refused at apply and again at complete (409, no record), with a pointer
+to the issuer, who alone can restore it. A listing that simply expired may apply again.
 
 ## Tiers
 
 | Tier | Who | Checks | Limits (testnet defaults in `packages/kya-core/src/config.ts`) |
 | --- | --- | --- | --- |
 | 1 | Any agent in the registry with a wallet | Agent found and active in the registry; badge valid; the registered wallet signed the one-time challenge; wallet not on the deny list; self-serve cap (20 new agents a day) | Balance cap ¥1,000, first load ¥500, 7 days |
-| 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
+| 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner; plus a dedicated agent wallet (not the owner's own account) | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
 | 3 | Business sellers | Tier 1, plus a business identity proof that reveals the legal name | Receive only (balance cap 0), 90 days |
+
+**Every tier needs a registered agent wallet.** CIS-8004 sets the agent wallet to the sender at
+`register` and clears it when the agent token is transferred, until the new owner calls
+`setAgentWallet`; it names no stand-in. So an agent without one fails `wallet.registered`, and the
+Desk never falls back to the owner account.
+
+**A day is a day in Japan time.** The daily load and the self-serve cap of new agents a day count
+per calendar day in `dayTimeZone` (`packages/kya-core/src/config.ts`; `KYA_DAY_TIME_ZONE` overrides
+it). The default is Asia/Tokyo, since a yen issuer counts its days in Japan time and the UI shows
+JST: a day runs from 00:00 to 24:00 JST (15:00 to 15:00 UTC). Times in the evidence log stay in
+UTC.
+
+**Watcher intervals.** Registry status and the two lists: every 5 seconds. Badge, card and
+balances: every minute. Chain reads go through the Desk's limit of 2 requests a second, so with
+many listed agents a round takes longer than 5 seconds; a round never overlaps the one before it.
+After the watcher acts on a revoked agent, it reads that agent again at once.
+
+The caps bound what the Desk loads, not what a wallet holds: other allow-listed wallets can
+still send KYAJPY to an agent wallet. Tier 2 therefore needs a dedicated agent wallet, so that it
+holds only what the Desk loads and what others pay it; Tier 1 allows the owner's own account and
+the decision record notes it. A stolen agent key can spend the wallet's whole balance, and only
+until the freeze. The watcher alerts when a balance is above its cap.
 
 The residence set, the minimum age and the accepted identity providers are configuration: on
 mainnet the issuer's compliance team owns them.
@@ -121,7 +156,18 @@ mainnet the issuer's compliance team owns them.
    this agent, wallet and challenge, so every check appears by name in the decision record.
 8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `FakeRail` follows the
    same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
-   and `fake://` links, and the Desk writes a separate evidence log per rail.
+   and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
+   hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
+   move to another rail, ends every listing before it and carries no balance over. A Desk refuses
+   to start on a rail other than the one the log's last switch names. Listings and loads are
+   rebuilt only from the log; the Desk's state file keeps open applications and signed mandates.
 9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
    (JCS, SHA-256), so a changed, removed or reordered line is detected
-   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for the drill.
+   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for Phase 3: after
+   each drill and once a day. Until then the UI shows "head not anchored yet".
+
+   **Known gap: a decision is written after its chain actions.** The Desk appends the decision
+   record only once the allow-list entry and the first load have finished, so a crash between
+   them would leave a listed or loaded wallet with no evidence entry. `pnpm verify` (*planned*,
+   Phase 3) compares the chain with the log and reports any such wallet. If it is cheap after
+   Phase 3, the Desk will write the decision first and a result entry after each chain action.

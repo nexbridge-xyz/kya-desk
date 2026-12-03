@@ -45,6 +45,29 @@ export function buildMcpServer(agent: BuyerAgent): McpServer {
   );
 
   server.registerTool(
+    'kya_apply',
+    {
+      title: 'Apply to the KYA Desk (Tier 1)',
+      description:
+        "Applies to the issuer's KYA Desk for Tier 1 (self-serve). Asks for a one-time challenge, signs it with this agent's own wallet key in this process, and completes. Returns the decision, the first failed check if any, and the allow-list and load transactions. If the Desk already lists the agent, it says so and changes nothing.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async () => {
+      try {
+        const result = await agent.apply();
+        return json(result, !result.ok);
+      } catch (error) {
+        return failure(error);
+      }
+    },
+  );
+
+  server.registerTool(
     'get_fx_quote',
     {
       title: 'Buy a USD/JPY quote',

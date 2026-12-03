@@ -9,7 +9,7 @@
  * Completeness: for each demo account, the number of transactions it sent (its next nonce minus
  * one) must equal the number in this ledger with that sender. Read-only; needs no key.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { AccountAddress, TransactionHash, TransactionStatusEnum } from '@concordium/web-sdk';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
@@ -172,7 +172,7 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
   const label = (agentId: string) =>
     ({ '8f06000000000000': 'agent-a (#1679)', '9006000000000000': 'seller (#1680)' })[agentId] ??
     agentId;
-  const logFile = evidenceDir('desk-log.fake.jsonl');
+  const logFile = evidenceDir('desk-log.jsonl');
   const log = readFileSync(logFile, 'utf8')
     .split('\n')
     .filter((l) => l.trim())
@@ -206,15 +206,23 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
       );
   }
 
-  const loopFile = evidenceDir('phase2', 'ccd-loop.json');
-  for (const p of readJson<{ payments: Array<{ path: string; hash: string }> }>(loopFile)
-    .payments) {
-    entries.push({
-      group: 'x402 payments in CCD (Phase 2)',
-      what: `agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (${p.path.split(':')[0]})`,
-      hash: p.hash,
-      source: rel(loopFile),
-    });
+  // The first CCD loop ran against a stand-in Desk; the rerun against the shared Desk on 8410.
+  // The fee column is read from the chain for each payment, since fees vary per transaction.
+  for (const [name, where] of [
+    ['ccd-loop.json', ''],
+    ['ccd-loop-desk.json', ', with the Desk'],
+  ] as const) {
+    const loopFile = evidenceDir('phase2', name);
+    if (!existsSync(loopFile)) continue;
+    for (const p of readJson<{ payments: Array<{ path: string; hash: string }> }>(loopFile)
+      .payments) {
+      entries.push({
+        group: 'x402 payments in CCD (Phase 2)',
+        what: `agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (${p.path.split(':')[0]}${where})`,
+        hash: p.hash,
+        source: rel(loopFile),
+      });
+    }
   }
 
   const devFile = evidenceDir('phase1', 'dev-runs.json');
