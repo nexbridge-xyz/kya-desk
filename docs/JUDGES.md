@@ -37,6 +37,9 @@ Tier 2 and was approved. Entries 5 to 9 come from the latest run of `pnpm demo:o
 - mandate (4): signed with the registered owner's on-chain keys; names this agent, wallet, owner
   and an unused nonce; within the tier limits; not expired.
 
+Until 2026-12-03 this log was named `evidence/desk-log.fake.jsonl`, and older evidence files still
+use that name: it is the same file with the same hashes.
+
 Its two anchors on CCDExplorer:
 [proof request](https://ccdexplorer.io/testnet/transaction/a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9)
 and [audit record](https://ccdexplorer.io/testnet/transaction/c89d1c97a37456e428363806cc2c4cd053d4d122f02b4c24fdb8621ac1a0e00c).
