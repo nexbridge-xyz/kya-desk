@@ -3,7 +3,7 @@
  * "Verified by Concordium" badges valid:
  *
  *   1. register            the owner mints the agent token (the registry sets wallet = owner)
- *   2. setAgentWallet      agent-a only: the owner points the agent at the agent-a wallet; the
+ *   2. setAgentWallet      agent-a and agent-c: the owner points the agent at the agent-a wallet; the
  *                          wallet proves control by signing the CIS-8004 162-byte message
  *   3. card                ERC-8004 registration file + A2A card with the badge extension, taken
  *                          from the registry service's get-badge-JSON and compared with ours
@@ -11,6 +11,9 @@
  *                          URL pinned to the gist revision
  *   5. setAgentURI         the owner pins the URL and the SHA-256 of the served bytes
  *   6. check-badge         badge_valid must be true
+ *
+ * `--role agent-c` processes one agent only. agent-c is the self-serve demo agent (owner-b's),
+ * for a real Tier 1 application from the apply page; agent-b stays reserved for the drill.
  *
  * Idempotent: progress is kept in evidence/phase1/agents.json and every step is skipped when
  * the chain already shows it. Card text is neutral on purpose until 2026-12-08.
@@ -41,7 +44,7 @@ import { scriptContext } from '../lib/context.js';
 const { config, writer, reader, badges, publicLimiter } = scriptContext();
 
 interface AgentSpec {
-  role: 'agent-a' | 'seller';
+  role: 'agent-a' | 'seller' | 'agent-c';
   owner: string;
   wallet: string;
   file: string;
@@ -83,6 +86,25 @@ const SPECS: AgentSpec[] = [
           name: 'FX quote',
           description: 'Returns a labelled demo USD/JPY quote.',
           tags: ['fx', 'data', 'x402', 'testnet'],
+        },
+      ],
+    },
+  },
+  {
+    role: 'agent-c',
+    owner: 'owner-b',
+    wallet: 'agent-c',
+    file: 'demo-self-serve-agent-c.json',
+    card: {
+      name: 'Demo Self-Serve Agent C',
+      description:
+        'Testnet demo agent that applies for a wallet on its own and pays per call for small data services. Testnet only; not a production service.',
+      skills: [
+        {
+          id: 'pay-per-call',
+          name: 'Pay per call',
+          description: 'Pays for small API calls with a testnet token.',
+          tags: ['payments', 'x402', 'testnet'],
         },
       ],
     },
@@ -300,7 +322,11 @@ async function processAgent(spec: AgentSpec, state: Record<string, AgentState>) 
 
 async function main(): Promise<void> {
   const state = loadState();
-  for (const spec of SPECS) {
+  const roleArg = process.argv.indexOf('--role');
+  const only = roleArg > 0 ? process.argv[roleArg + 1] : undefined;
+  const specs = only ? SPECS.filter((s) => s.role === only) : SPECS;
+  if (only && specs.length === 0) throw new Error(`no agent spec for role ${only}`);
+  for (const spec of specs) {
     try {
       await processAgent(spec, state);
     } catch (err) {
@@ -309,7 +335,7 @@ async function main(): Promise<void> {
     }
   }
   const first = state['agent-a']?.tokenId;
-  if (first) {
+  if (first && !only) {
     const stranger = loadAccountKey(keyExportPath('desk-ops'));
     console.log(`error-code check: ${await checkErrorMapping(first, stranger)}`);
   }
