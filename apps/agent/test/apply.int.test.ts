@@ -62,7 +62,12 @@ run('kya_apply against the Desk', () => {
   it('#1679, listed at Tier 2, is refused at /kya/apply as already listed', async () => {
     const { agent, signed } = agentFor(1679);
     const r = await agent.apply();
-    expect(r).toMatchObject({ ok: false, step: 'apply', alreadyListed: { tier: 2 } });
+    expect(r).toMatchObject({
+      ok: false,
+      step: 'apply',
+      outcome: 'already_listed',
+      listing: { tier: 2 },
+    });
     expect(signed).toEqual([]);
   });
 

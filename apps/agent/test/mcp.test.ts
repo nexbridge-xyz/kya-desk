@@ -207,15 +207,24 @@ describe('kya_apply', () => {
 
   it('reports the Desk refusing a listed agent at /kya/apply, without signing', async () => {
     const { client, deskHttp, signer } = await connect();
-    const listedAs = { agentId: A, tier: 2, decision: { seq: 5, hash: 'h5' } };
+    const listing = {
+      agentId: A,
+      agentWallet: AGENT_WALLET,
+      tier: 2,
+      expiresAt: '2027-03-03T02:40:15.544Z',
+      decision: { seq: 5, hash: 'h5' },
+    };
     deskHttp.answers['/kya/apply'] = {
       ok: false,
       status: 409,
-      error: 'already_listed: agent #1679 is listed at Tier 2',
-      alreadyListed: listedAs,
+      outcome: 'already_listed',
+      error: 'agent #1679 is already listed at Tier 2 until 2027-03-03T02:40:15.544Z',
+      listing,
     };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
-    expect(text(r)).toMatchObject({ ok: false, step: 'apply', alreadyListed: listedAs });
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toMatchObject({ ok: false, step: 'apply', outcome: 'already_listed', listing });
+    expect(JSON.stringify(text(r))).not.toMatch(/would replace/);
     expect(signer.signed).toEqual([]);
   });
 

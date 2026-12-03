@@ -39,7 +39,8 @@ async function main(): Promise<void> {
         ? await agent.apply()
         : await agent.completeChallenge(arg!, await readStdin());
     print(result);
-    if (!result.ok || result.outcome === 'rejected') process.exitCode = 1;
+    if (result.outcome !== 'already_listed' && (!result.ok || result.outcome === 'rejected'))
+      process.exitCode = 1;
     return;
   }
   if (command === 'status') return print(await agent.status());

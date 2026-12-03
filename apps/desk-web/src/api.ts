@@ -150,8 +150,23 @@ export interface Refusal {
   status: number;
   error: string;
   checks?: Check[];
-  /** When the Desk refuses at /kya/apply because it already lists the agent or wallet. */
-  alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
+  /** Set when a self-serve application finds a current listing; the Desk wrote nothing. */
+  outcome?: 'already_listed';
+  listing?: {
+    agentId: string;
+    agentWallet: string;
+    tier: number;
+    expiresAt: string;
+    decision: { seq: number; hash: string };
+  };
+}
+
+/** Today's self-serve count, as the Desk counts it (GET /kya/self-serve). */
+export interface SelfServeToday {
+  day: string;
+  timeZone: string;
+  approved: number;
+  max: number;
 }
 
 export type Applied =
@@ -204,6 +219,12 @@ export const api = {
   /** The newest drill record, from GET /kya/drill. */
   drill: () =>
     maybe<DrillRecord>('/api/kya/drill', (b) => (b.record as DrillRecord | undefined) ?? null),
+  /** Today's self-serve count against the cap, from GET /kya/self-serve. */
+  selfServe: () =>
+    maybe<SelfServeToday>(
+      '/api/kya/self-serve',
+      (b) => (b.selfServe as SelfServeToday | undefined) ?? null,
+    ),
   /** The newest census summary, from GET /kya/census. */
   census: () =>
     maybe<CensusSummary>('/api/kya/census', (b) => (b.census as CensusSummary | undefined) ?? null),

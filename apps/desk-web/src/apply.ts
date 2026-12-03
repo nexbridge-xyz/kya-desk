@@ -4,31 +4,27 @@
  */
 import { toDecimalString } from '@kya-desk/kya-core/amount';
 import { TESTNET_DEFAULTS } from '@kya-desk/kya-core/config';
-import { dayOf } from '@kya-desk/kya-core/day';
 import type { DecisionRecord, EvidenceEntry, Refusal, TxRef } from './api.js';
+import { tokenNumber } from './format.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const C = TESTNET_DEFAULTS;
 
 /**
- * Tier 1 self-serve limits and the day's time zone, read from kya-core's testnet config (the
- * Desk's defaults; the page cannot see an environment override on the Desk). Amounts are decimal
- * strings like "500.00".
+ * Tier 1 self-serve limits, from kya-core's TESTNET_DEFAULTS (the Desk's defaults; never
+ * loadConfig(), which reads process.env). Amounts are decimal strings like "500.00". Today's
+ * count comes from the Desk itself (GET /kya/self-serve).
  */
 export const SELF_SERVE = {
   firstLoad: toDecimalString(C.selfServe.firstLoad, C.token.decimals),
   maxNewAgentsPerDay: C.selfServe.maxNewAgentsPerDay,
   balanceCap: toDecimalString(C.tiers.tier1.balanceCap, C.token.decimals),
   validityDays: Math.round(C.tiers.tier1.maxValidityMs / DAY_MS),
-  dayTimeZone: C.dayTimeZone,
 } as const;
 
-/** How the page names the day's zone: "JST" for Asia/Tokyo, otherwise the zone's name. */
-export const dayZoneLabel =
-  SELF_SERVE.dayTimeZone === 'Asia/Tokyo' ? 'JST' : SELF_SERVE.dayTimeZone;
-
-/** Today, as the Desk counts days (config.dayTimeZone). */
-export const today = (now: Date = new Date()): string => dayOf(now, SELF_SERVE.dayTimeZone);
+/** How the page names a day's zone: "JST" for Asia/Tokyo, otherwise the zone's name. */
+export const zoneLabel = (timeZone: string): string =>
+  timeZone === 'Asia/Tokyo' ? 'JST' : timeZone;
 
 /** The Desk and the agent's MCP endpoint, from the same settings the proxy uses (vite.config.ts). */
 export const DESK_URL: string =
@@ -40,26 +36,6 @@ export const AGENT_MCP_URL: string =
 export function agentInputOk(value: string): boolean {
   const v = value.trim();
   return /^[0-9a-f]{16}$/.test(v) || /^#?\d{1,19}$/.test(v);
-}
-
-/**
- * The Desk's own count: distinct agents with an approved decision logged on this day, counted in
- * the Desk's day time zone.
- */
-export function approvedOn(entries: readonly EvidenceEntry[], day: string): number {
-  const agents = new Set<string>();
-  for (const e of entries) {
-    const outcome = (e.payload as { record?: { outcome?: unknown } }).record?.outcome;
-    if (
-      e.kind === 'decision' &&
-      outcome === 'approved' &&
-      e.agentId &&
-      dayOf(e.at, SELF_SERVE.dayTimeZone) === day
-    ) {
-      agents.add(e.agentId);
-    }
-  }
-  return agents.size;
 }
 
 /** The decision the Desk logged for this application, if it has decided. */
@@ -75,12 +51,17 @@ export function decisionFor(
   return undefined;
 }
 
-/**
- * The Desk's answer when it already lists the agent: an already_listed decision at /kya/complete,
- * or a refusal at /kya/apply that names the listing. The page reports it as the Desk gives it.
- */
-export function listedRefusal(r: Refusal): boolean {
-  return r.alreadyListed !== undefined || /already[ _]listed/i.test(r.error);
+/** True when the Desk answered /kya/apply with already_listed: it wrote nothing. */
+export function listedRefusal(
+  r: Refusal,
+): r is Refusal & { listing: NonNullable<Refusal['listing']> } {
+  return r.outcome === 'already_listed' && r.listing !== undefined;
+}
+
+/** Whether what was typed ("1697", "#1697" or the token id) names this registry agent. */
+export function sameAgent(typed: string, agentId: string): boolean {
+  const v = typed.trim().replace(/^#/, '');
+  return v === agentId || (/^\d+$/.test(v) && v === tokenNumber(agentId));
 }
 
 /** The first load the Desk logged for this application: its amount and transaction. */

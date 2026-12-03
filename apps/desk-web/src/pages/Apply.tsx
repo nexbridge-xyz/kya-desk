@@ -4,16 +4,15 @@ import { api } from '../api.js';
 import type { Applied, Check, DecisionRecord, Refusal } from '../api.js';
 import {
   SELF_SERVE,
-  dayZoneLabel,
+  zoneLabel,
   agentInputOk,
-  approvedOn,
   curlExample,
   mcpExample,
   decisionFor,
   findBrowserWallet,
   listedRefusal,
   loadFor,
-  today,
+  sameAgent,
   txRows,
 } from '../apply.js';
 import { isFakeTx } from '../evidence.js';
@@ -49,12 +48,12 @@ async function readDecision(app: Open): Promise<Decided | undefined> {
 export function Apply() {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
-  // Read again as soon as a decision lands, so "approved today" counts it.
+  // The Desk's own self-serve count; read again as soon as a decision lands.
   const decidedSeq = phase.at === 'decided' ? phase.decided.seq : -1;
-  const log = useLoad(`apply:log:${decidedSeq}`, () => api.evidence(), 10_000);
+  const count = useLoad(`apply:self-serve:${decidedSeq}`, api.selfServe, 10_000);
+  const selfServe = count.state === 'ready' && count.data.served ? count.data.data : null;
   const census = useLoad('apply:census', api.census);
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
-  const usedToday = log.state === 'ready' ? approvedOn(log.data.entries, today()) : undefined;
 
   // While a challenge is open, the agent may sign it itself over HTTP: watch the log for the
   // decision on this application.
@@ -156,7 +155,9 @@ export function Apply() {
           <dd className="mono">
             {SELF_SERVE.maxNewAgentsPerDay} a day
             <span className="dim">
-              {usedToday === undefined ? '' : ` · ${usedToday} approved today (${dayZoneLabel})`}
+              {selfServe
+                ? ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
+                : ''}
             </span>
           </dd>
         </div>
@@ -212,7 +213,7 @@ export function Apply() {
           </form>
 
           {phase.at === 'refused' ? (
-            <RefusalView refusal={phase.refusal} step={phase.step} />
+            <RefusalView refusal={phase.refusal} step={phase.step} typed={agent} />
           ) : null}
           {phase.at === 'challenge' ? (
             <ChallengeView
@@ -268,25 +269,42 @@ export function Apply() {
   );
 }
 
-function RefusalView({ refusal, step }: { refusal: Refusal; step: 'apply' | 'complete' }) {
+function RefusalView(props: { refusal: Refusal; step: 'apply' | 'complete'; typed: string }) {
+  const { refusal, step } = props;
   const checks = refusal.checks ?? [];
-  const listed = listedRefusal(refusal);
+  const listed = listedRefusal(refusal) ? refusal.listing : undefined;
   return (
     <section className="result" role="status">
       <div className="section-head">
         <h2>{listed ? <State tone="none">already listed</State> : 'Refused'}</h2>
-        <span className="meta mono">{step === 'apply' ? 'at /kya/apply' : 'at /kya/complete'}</span>
+        <span className="meta mono">
+          {listed
+            ? `listing decision #${listed.decision.seq}`
+            : step === 'apply'
+              ? 'at /kya/apply'
+              : 'at /kya/complete'}
+        </span>
       </div>
       {listed ? (
-        <p className="plain-line">
-          The Desk already lists this agent
-          {refusal.alreadyListed ? ` at Tier ${refusal.alreadyListed.tier}` : ''}, so it issued no
-          challenge and changed nothing. The Desk says: {refusal.error}
-        </p>
+        <>
+          <p className="plain-line">
+            {sameAgent(props.typed, listed.agentId)
+              ? `Already listed. The Desk lists agent #${tokenNumber(listed.agentId)} at Tier ${listed.tier} until ${jst(listed.expiresAt)}.`
+              : `This wallet is already listed for agent #${tokenNumber(listed.agentId)}, at Tier ${listed.tier} until ${jst(listed.expiresAt)}.`}{' '}
+            Self-serve does not change a listing, so the Desk issued no challenge and wrote nothing.
+          </p>
+          <p>
+            <a className="ext" href={`#/agents/${listed.agentId}`}>
+              Agent #{tokenNumber(listed.agentId)} →
+            </a>
+          </p>
+        </>
       ) : (
-        <FailedLine checks={checks} fallback={refusal.error} />
+        <>
+          <FailedLine checks={checks} fallback={refusal.error} />
+          {checks.length ? <Checks checks={checks} /> : null}
+        </>
       )}
-      {checks.length ? <Checks checks={checks} /> : null}
     </section>
   );
 }
@@ -371,8 +389,9 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
       </div>
       {listed ? (
         <p className="plain-line">
-          Already listed. The Desk lists agent #
-          {tokenNumber(record.alreadyListed?.agentId ?? app.agentId)}
+          {record.alreadyListed && record.alreadyListed.agentId !== app.agentId
+            ? `This wallet is already listed for agent #${tokenNumber(record.alreadyListed.agentId)}`
+            : `Already listed. The Desk lists agent #${tokenNumber(app.agentId)}`}
           {record.alreadyListed
             ? ` at Tier ${record.alreadyListed.tier} (decision #${record.alreadyListed.decision.seq})`
             : ''}
