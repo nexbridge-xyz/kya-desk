@@ -1,0 +1,12 @@
+{
+  "name": "@kya-desk/census",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Census: how many agents in the testnet Agent Registry would pass the Tier 1 checks that need no action from the agent.",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@kya-desk/kya-core": "workspace:*"
+  }
+}
