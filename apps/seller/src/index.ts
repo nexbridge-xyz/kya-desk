@@ -33,7 +33,20 @@ async function main(): Promise<void> {
   const resourceServer = new x402ResourceServer(
     new HTTPFacilitatorClient({ url: settings.facilitatorUrl }),
   ).register(settings.network as Network, new ExactConcordiumScheme());
-  await resourceServer.initialize(); // reads /supported: the facilitator must be up
+  // Reads /supported. When both start together the facilitator may not be listening yet, so retry
+  // for up to 30 seconds before giving up.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await resourceServer.initialize();
+      break;
+    } catch (error) {
+      if (attempt >= 15) throw error;
+      console.error(
+        `facilitator not ready at ${settings.facilitatorUrl}; retrying (${attempt}/15)`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
 
   const log = new EvidenceLog(sellerLogPath(settings.rail));
   const check = log.verify();
