@@ -18,7 +18,7 @@ import type { CheckResult, RegistryAgent } from '../src/index.js';
 
 const ISSUER = '37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj';
 const AGENT = '36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63';
-const SELLER = '41ydFbjscutoHkxMzgCJkVwy4jSDB9Fh9g7hgxL8Ex9vD9cnXR';
+const SELLER = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
 const OUTSIDER = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
 const NOW = new Date('2026-12-03T09:00:00.000Z');
 
