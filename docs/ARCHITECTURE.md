@@ -77,8 +77,15 @@ sequenceDiagram
 
 The Desk consumes the challenge before it runs any check, so a challenge is accepted once, even
 when the checks fail. Refusals before a decision (unknown, used or expired challenge) are answered
-with an error and write no record; every completed application writes one decision record,
-approved or rejected.
+with an error and write no record; every completed application writes one decision record:
+approved, rejected or already_listed.
+
+**Self-serve never changes a listing.** A Tier 1 application for an agent or wallet the Desk
+already lists, at any tier, ends in `already_listed`: the record names the current listing and
+its tier, nothing is loaded, and the tier, cap and expiry stay as they are. It does not count
+toward the new agents a day. **A frozen or offboarded wallet does not come back through the
+Desk.** An application for such an agent or wallet, at any tier, is refused at apply and again at
+complete (409, no record), with a pointer to the issuer, who alone can restore it.
 
 ## Tiers
 

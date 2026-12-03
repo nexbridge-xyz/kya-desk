@@ -691,6 +691,109 @@ describe('red team: Tier 2 needs a dedicated agent wallet', () => {
   });
 });
 
+describe('red team: self-serve never changes a listing', () => {
+  async function approveTier2(desk: Desk) {
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+
+  async function selfServe(desk: Desk) {
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
+    return done;
+  }
+
+  it('Tier 1 self-serve on a Tier 2 agent leaves tier, cap, balance and expiry unchanged', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    await approveTier2(desk);
+    const listing = structuredClone(store.agent(AGENT_A));
+    const balance = await rail.balanceOf(WALLET);
+    expect(listing).toMatchObject({ tier: 2, limits: { balanceCap: '30000.00' } });
+    const before = evidence.entries().length;
+
+    const done = await selfServe(desk);
+    expect(done.outcome).toBe('already_listed');
+    expect(done.record).toMatchObject({
+      tier: 1,
+      alreadyListed: { agentId: AGENT_A, tier: 2, decision: listing?.lastDecision },
+      txs: [],
+    });
+    expect(done.record.limits).toBeUndefined();
+    expect(store.agent(AGENT_A)).toEqual(listing);
+    expect(await rail.balanceOf(WALLET)).toBe(balance);
+    // One decision entry, no load.
+    expect(
+      evidence
+        .entries()
+        .slice(before)
+        .map((e) => e.kind),
+    ).toEqual(['decision']);
+
+    // Still unchanged after a restart that rebuilds the listing from the log.
+    const restarted = await setup({ restartFrom: evidence });
+    expect(restarted.store.agent(AGENT_A)).toEqual(listing);
+    expect(await restarted.rail.balanceOf(WALLET)).toBe(balance);
+  });
+
+  it('does not count already_listed toward the new agents a day', async () => {
+    const { desk } = await setup();
+    await approveTier2(desk);
+    await selfServe(desk);
+    const again = await selfServe(desk);
+    expect(again.outcome).toBe('already_listed');
+    expect(again.record.checks.find((c) => c.id === 'selfServe.dailyCap')?.detail).toBe(
+      '1 of 20 new agents approved today (Asia/Tokyo).',
+    );
+  });
+
+  for (const status of ['frozen', 'offboarded'] as const) {
+    it(`refuses a ${status} wallet at apply, and points to the issuer`, async () => {
+      const { desk, rail, evidence, store } = await setup();
+      await approveTier2(desk);
+      const listing = store.agent(AGENT_A)!;
+      store.putAgent({ ...listing, status });
+      const before = evidence.entries().length;
+      const balance = await rail.balanceOf(WALLET);
+
+      for (const tier of [1, 2] as const) {
+        const refused = await desk.apply({ agentId: AGENT_A, tier });
+        expect(refused).toMatchObject({ ok: false, status: 409 });
+        expect(!refused.ok && refused.error).toMatch(
+          new RegExp(`#1679 and its wallet ${WALLET} were ${status} by the Desk; only the issuer`),
+        );
+      }
+      expect(store.agent(AGENT_A)?.status).toBe(status);
+      expect(evidence.entries()).toHaveLength(before);
+      expect(await rail.balanceOf(WALLET)).toBe(balance);
+    });
+
+    it(`refuses a wallet ${status} between apply and complete`, async () => {
+      const { desk, rail, evidence, store } = await setup();
+      await approveTier2(desk);
+      const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+      store.putAgent({ ...store.agent(AGENT_A)!, status });
+      const before = evidence.entries().length;
+      const balance = await rail.balanceOf(WALLET);
+      const refused = await desk.complete({
+        applicationId: applied.applicationId,
+        walletSignature,
+      });
+      expect(refused).toMatchObject({ ok: false, status: 409 });
+      expect(!refused.ok && refused.error).toContain('Contact the issuer');
+      expect(store.agent(AGENT_A)?.status).toBe(status);
+      expect(evidence.entries()).toHaveLength(before);
+      expect(await rail.balanceOf(WALLET)).toBe(balance);
+    });
+  }
+});
+
 describe('evidence log path', () => {
   it('refuses a public log under evidence/local/', () => {
     expect(() =>

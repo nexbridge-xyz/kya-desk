@@ -178,7 +178,13 @@ export interface DecisionRecord {
   agentWallet: Address;
   ownerAccount: Address;
   tier: Tier;
-  outcome: 'approved' | 'rejected';
+  /**
+   * already_listed: a Tier 1 self-serve application for an agent or wallet the Desk already
+   * lists. Nothing changes: no load, and the listing keeps its tier, cap and expiry.
+   */
+  outcome: 'approved' | 'rejected' | 'already_listed';
+  /** With already_listed: the listing that stays as it is. */
+  alreadyListed?: { agentId: AgentId; tier: Tier; decision: { seq: number; hash: Sha256Hex } };
   checks: CheckResult[];
   limits?: { balanceCap: AmountString; dailyLoad?: AmountString; expiresAt: IsoTime };
   mandateHash?: Sha256Hex;
