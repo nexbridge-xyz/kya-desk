@@ -227,7 +227,7 @@ export function walletChallengeCheck(
         passed: true,
         detail: `The registered wallet ${wallet} signed the one-time challenge.`,
       }
-    : fail(`The challenge signature does not verify against ${wallet}: ${signature.reason}.`);
+    : fail(`The registered wallet ${wallet} did not sign this challenge: ${signature.reason}.`);
 }
 
 // ---------------------------------------------------------------------------------------------

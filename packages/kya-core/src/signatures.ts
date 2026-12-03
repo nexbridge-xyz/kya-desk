@@ -70,17 +70,17 @@ export async function verifyAccountMessage(
   try {
     info = await client.getAccountInfo(account);
   } catch {
-    return { ok: false, reason: `account ${address} not found on chain` };
+    return { ok: false, reason: 'the account was not found on chain' };
   }
   try {
     const ok = await verifyMessageSignature(message, map, info);
     return ok
       ? { ok: true }
-      : { ok: false, reason: `signature does not verify against ${address}'s on-chain keys` };
+      : { ok: false, reason: "it does not verify against the account's on-chain keys" };
   } catch (err) {
     return {
       ok: false,
-      reason: `signature does not match ${address}'s credentials: ${err instanceof Error ? err.message : String(err)}`,
+      reason: `it does not match the account's credentials (${err instanceof Error ? err.message : String(err)})`,
     };
   }
 }

@@ -88,6 +88,16 @@ describe('FakeRail follows the chain rules', () => {
     ).rejects.toThrow(/memo/);
     expect(rail.ledger.filter((t) => t.ref.outcome === 'rejected')).toHaveLength(2);
   });
+
+  it('gives every instance its own synthetic hashes, marked fake://', async () => {
+    const [one, two] = [
+      new FakeRail({ governanceAccount: ISSUER }),
+      new FakeRail({ governanceAccount: ISSUER }),
+    ];
+    const [a, b] = [await one.allow(ISSUER), await two.allow(ISSUER)];
+    expect(a.hash).not.toBe(b.hash);
+    expect(a.explorerUrl).toBe(`fake://kyajpy/tx/${a.hash}`);
+  });
 });
 
 describe('tier decisions', () => {

@@ -10,6 +10,7 @@
  * - list updates, mint and burn are for the governance account only;
  * - a failed operation is still a transaction: outcome "rejected", with the reject reason.
  */
+import { randomBytes } from 'node:crypto';
 import type { Address, TokenInfo, TokenRail, TransferRequest, TxRef } from '../types.js';
 import { sha256Hex } from '../util/hash.js';
 
@@ -37,6 +38,8 @@ export const MEMO_MAX_BYTES = 255;
 export class FakeRail implements TokenRail {
   readonly kind = 'fake' as const;
   readonly ledger: FakeTransaction[] = [];
+  /** Makes the synthetic hashes unique per instance, so two runs never share a "transaction". */
+  private readonly instance = randomBytes(8).toString('hex');
   private readonly balances = new Map<Address, bigint>();
   private readonly allowed = new Set<Address>();
   private readonly denied = new Set<Address>();
@@ -181,7 +184,7 @@ export class FakeRail implements TokenRail {
 
   private record(sender: Address, operation: string, rejection?: string): TxRef {
     const seq = this.ledger.length;
-    const hash = sha256Hex(`fake-rail|${seq}|${sender}|${operation}`);
+    const hash = sha256Hex(`fake-rail|${this.instance}|${seq}|${sender}|${operation}`);
     const ref: TxRef = {
       hash,
       outcome: rejection ? 'rejected' : 'success',
