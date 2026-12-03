@@ -17,3 +17,5 @@ export * from './chain/anchor.js';
 export * from './identity/binding.js';
 export * from './identity/request.js';
 export * from './identity/verify.js';
+export * from './mandate.js';
+export * from './evidence.js';
