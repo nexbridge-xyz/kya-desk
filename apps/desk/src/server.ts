@@ -92,6 +92,26 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     return reply.code(result.ok ? 200 : result.status).send(result);
   });
 
+  // Read-only views for desk-web, which reads only the Desk.
+  app.get('/kya/agents', async () => {
+    const agents = await Promise.all(
+      deps.store.agents().map(async (a) => ({
+        agentId: a.agentId,
+        wallet: a.agentWallet,
+        ownerAccount: a.ownerAccount,
+        tier: a.tier,
+        status: a.status,
+        balanceCap: a.limits.balanceCap,
+        ...(a.limits.dailyLoad !== undefined ? { dailyLoad: a.limits.dailyLoad } : {}),
+        expiresAt: a.limits.expiresAt,
+        approvedAt: a.approvedAt,
+        lastDecision: a.lastDecision,
+        balance: await balanceOf(a.agentWallet),
+      })),
+    );
+    return { ok: true, rail: deps.rail.kind, agents };
+  });
+
   app.get<{ Params: { id: string } }>('/kya/agents/:id', async (request, reply) => {
     const agentId = normalizeAgentId(request.params.id);
     const listed = agentId ? deps.store.agent(agentId) : undefined;
@@ -101,14 +121,18 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     return reply.send({ ok: true, agent: listed, balance, decision });
   });
 
-  app.get<{ Querystring: { agentId?: string } }>('/evidence', (request) => {
-    const entries = deps.evidence.entries();
+  // The Desk's own evidence log, entries in order (by seq). Nothing else is served: the
+  // log's path is never under evidence/local/ (see paths.ts).
+  const evidence = (request: { query: { agentId?: string } }) => {
+    const entries = [...deps.evidence.entries()].sort((a, b) => a.seq - b.seq);
     const agentId = request.query.agentId ? normalizeAgentId(request.query.agentId) : undefined;
     return {
       chain: deps.evidence.verify(),
       entries: agentId ? entries.filter((e) => e.agentId === agentId) : entries,
     };
-  });
+  };
+  app.get<{ Querystring: { agentId?: string } }>('/kya/evidence', evidence);
+  app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
   return app;
 }

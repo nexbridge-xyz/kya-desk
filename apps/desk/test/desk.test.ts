@@ -21,6 +21,7 @@ import type {
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
+import { evidenceLogPath } from '../src/paths.js';
 import { buildServer } from '../src/server.js';
 import { restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
@@ -421,7 +422,7 @@ describe('HTTP API', () => {
     });
     expect(done.json<{ outcome: string }>().outcome).toBe('approved');
     const listed = (await app.inject({ url: '/kya/agents/1679' })).json<{
-      agent: { tier: number; loads: Array<{ amount: string }> };
+      agent: { tier: number; loads: Array<{ amount: string }>; limits: { expiresAt: string } };
       balance: { amount: string; tokenId: string; rail: string };
     }>();
     expect(listed.agent.tier).toBe(1);
@@ -429,7 +430,30 @@ describe('HTTP API', () => {
     expect(listed.balance).toMatchObject({ tokenId: 'KYAJPY', rail: 'fake' });
     expect(listed.balance.amount).toBe(listed.agent.loads[0]?.amount);
     expect(await rail.balanceOf(WALLET)).toBeGreaterThan(0n);
-    const ev = (await app.inject({ url: `/evidence?agentId=${AGENT_A}` })).json<{
+    const all = (await app.inject({ url: '/kya/agents' })).json<{
+      agents: Array<{
+        agentId: string;
+        wallet: string;
+        tier: number;
+        status: string;
+        expiresAt: string;
+        balance: { amount: string };
+      }>;
+    }>();
+    expect(all.agents).toHaveLength(1);
+    expect(all.agents[0]).toMatchObject({
+      agentId: AGENT_A,
+      wallet: WALLET,
+      tier: 1,
+      status: 'active',
+    });
+    expect(all.agents[0]?.balance.amount).toBe(listed.balance.amount);
+    expect(all.agents[0]?.expiresAt).toBe(listed.agent.limits.expiresAt);
+    const log = (await app.inject({ url: '/kya/evidence' })).json<{
+      entries: Array<{ seq: number }>;
+    }>();
+    expect(log.entries.map((e) => e.seq)).toEqual([...log.entries.keys()]);
+    const ev = (await app.inject({ url: `/kya/evidence?agentId=${AGENT_A}` })).json<{
       chain: { ok: boolean };
       entries: unknown[];
     }>();
@@ -530,5 +554,57 @@ describe('red team: loads across a restart', () => {
     const loaded = await desk.load(AGENT_A, yen(5_000), 'top-up');
     expect(loaded.ok).toBe(true);
     expect(await rail.balanceOf(WALLET)).toBe(yen(15_000));
+  });
+});
+
+describe('red team: Tier 2 needs a dedicated agent wallet', () => {
+  const ownWallet = (): Record<string, RegistryAgent> => ({
+    [AGENT_A]: {
+      agentId: AGENT_A,
+      ownerAccount: OWNER,
+      agentWallet: OWNER,
+      registeredAt: NOW.toISOString(),
+      status: 'active',
+    },
+  });
+
+  it('refuses a mandate whose agent wallet is the owner account', async () => {
+    const { desk, rail } = await setup({ registry: ownWallet() });
+    const a = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok) throw new Error('complete failed');
+    expect(done.outcome).toBe('rejected');
+    const check = done.record.checks.find((c) => c.id === 'wallet.dedicated');
+    expect(check?.passed).toBe(false);
+    expect(check?.detail).toContain("the owner's own account");
+    expect(await rail.balanceOf(OWNER)).toBe(0n);
+  });
+
+  it('still approves Tier 1 and notes that the wallet is the owner account', async () => {
+    const { desk } = await setup({ registry: ownWallet() });
+    const a = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+    });
+    if (!done.ok) throw new Error('complete failed');
+    expect(done.outcome).toBe('approved');
+    const check = done.record.checks.find((c) => c.id === 'wallet.dedicated');
+    expect(check).toMatchObject({ passed: true });
+    expect(check?.detail).toMatch(/^Noted: .* is the owner's own account/);
+  });
+});
+
+describe('evidence log path', () => {
+  it('refuses a public log under evidence/local/', () => {
+    expect(() =>
+      evidenceLogPath('fake', { KYA_EVIDENCE_LOG: 'evidence/local/desk.jsonl' }),
+    ).toThrow(/evidence\/local/);
+    expect(evidenceLogPath('fake', {})).toMatch(/evidence\/desk-log\.fake\.jsonl$/);
   });
 });
