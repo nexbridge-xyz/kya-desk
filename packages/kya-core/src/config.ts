@@ -60,6 +60,19 @@ export interface KyaConfig {
       minimumAge: number;
       allowedResidence: readonly string[];
     };
+    /** Business sellers: receive only, so the Desk never loads them (balanceCap 0). */
+    tier3: TierLimits;
+  };
+  /** Concordium ID proofs (Verify and Access V1). */
+  identity: {
+    /** Network name used in Concordium DIDs. */
+    didNetwork: 'Testnet';
+    /** Identity providers (on-chain index) whose personal identities count for Tier 2. */
+    ownerIssuers: readonly number[];
+    /** Identity providers whose company identities count for Tier 3. */
+    businessIssuers: readonly number[];
+    /** Names the verifier in every proof request; part of the signed context. */
+    resourceId: string;
   };
   selfServe: {
     maxNewAgentsPerDay: number;
@@ -106,6 +119,19 @@ export const TESTNET_DEFAULTS: KyaConfig = {
       // ISO 3166-1 alpha-2. Demo default; the issuer's compliance team owns this list.
       allowedResidence: ['JP', 'SG', 'DE', 'FR', 'NL', 'CH', 'GB'],
     },
+    tier3: { balanceCap: 0n, maxValidityMs: 90 * DAY_MS },
+  },
+  identity: {
+    didNetwork: 'Testnet',
+    // Testnet personal identity providers: 0 Concordium testnet IP, 1 Notabene (Staging),
+    // 3 Digital Trust Solutions TestNet, 5 Dataspike. On mainnet the issuer's compliance team
+    // chooses this list.
+    ownerIssuers: [0, 1, 3, 5],
+    // 4 is Global FinReg Testnet (business identities). Its verifier is a browser application,
+    // so the demo seller's company identity comes from the Concordium testnet IP (0) with
+    // invented attributes. Accepting 0 here is a testnet-only setting.
+    businessIssuers: [4, 0],
+    resourceId: 'kya-desk-testnet',
   },
   selfServe: { maxNewAgentsPerDay: 20, firstLoad: yen(500) },
   watcher: { intervalMs: 5_000 },

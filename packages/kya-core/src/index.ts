@@ -13,3 +13,7 @@ export * from './signatures.js';
 export * from './registry/writer.js';
 export * from './registry/card.js';
 export * from './registry/badge.js';
+export * from './chain/anchor.js';
+export * from './identity/binding.js';
+export * from './identity/request.js';
+export * from './identity/verify.js';
