@@ -124,7 +124,8 @@ class FakeRailChain implements SchemeNetworkFacilitator {
       sender: AccountAddress.fromBase58(tx.header.sender),
       sponsor: {
         sponsor: AccountAddress.fromBase58(DESK_OPS),
-        cost: CcdAmount.fromMicroCcd(6_167_857n),
+        // Fees differ per transaction (size, exchange rate); the fake varies them too.
+        cost: CcdAmount.fromMicroCcd(5_000_000n + BigInt(this.settles) * 12_345n),
       },
       transactionType: TransactionKindString.TokenUpdate,
       ...(ref.outcome === 'success'
@@ -295,6 +296,10 @@ describe('KYAJPY loop: agent, seller and facilitator together, FakeRail as the c
     expect(sale?.checks?.map((c) => c.id)).toContain('tx.memo');
     if (!sale?.tx) throw new Error('the sale has no transaction');
     const hash = sale.tx.hash;
+    // The seller records the fee its own transaction paid, read from the chain, not a constant.
+    const charged = (chain.summaries.get(hash) as unknown as { sponsor: { cost: CcdAmount.Type } })
+      .sponsor.cost.microCcdAmount;
+    expect(sale.sponsorFeeMicroCcd).toBe(charged.toString());
     // The memo the chain recorded is the nonce from the seller's 402 answer.
     const summary = chain.summaries.get(hash) as unknown as {
       events: Array<{ memo: CborMemo.Type }>;
