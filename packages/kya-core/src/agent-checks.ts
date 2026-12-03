@@ -2,8 +2,8 @@
  * The Tier 1 checks that need nothing from the agent, in the Desk's order:
  *
  *   1. registry.found, registry.active   registryChecks()
- *   2. wallet.registered                 walletRegisteredCheck(): the registry's agentWallet, or
- *                                        the owner account when none is set (docs/ARCHITECTURE.md)
+ *   2. wallet.registered                 walletRegisteredCheck(): the registry must name an
+ *                                        agentWallet; there is no owner-account stand-in
  *   3. badge.valid                       the badge service's answer, asked once more after 3 s
  *                                        with a 45 s timeout when the card could not be fetched
  *
@@ -104,7 +104,7 @@ export async function agentTier1Checks(
     return {
       checks,
       cardFetchRetried: false,
-      ...(agent ? { wallet: registeredWallet(agent) } : {}),
+      ...(agent?.agentWallet ? { wallet: agent.agentWallet } : {}),
       ...(failed ? { failedAt: failed.id } : {}),
       ...extra,
     };
@@ -116,7 +116,8 @@ export async function agentTier1Checks(
   checks.push(walletRegisteredCheck(agent, opts.claimedWallet));
   if (stop()) return result();
 
-  if (agent && opts.beforeBadge && !(await opts.beforeBadge(registeredWallet(agent)))) {
+  const wallet = agent ? registeredWallet(agent) : undefined;
+  if (wallet && opts.beforeBadge && !(await opts.beforeBadge(wallet))) {
     return result({ stoppedBeforeBadge: true });
   }
 

@@ -69,10 +69,15 @@ describe('agentTier1Checks', () => {
     expect(calls).toEqual(['badge:default']);
   });
 
-  it('uses the owner account when the registry names no agent wallet', async () => {
-    const { s } = sources([badge(true)]);
-    const r = await agentTier1Checks(ID, agent({ agentWallet: undefined }), s);
-    expect(r.wallet).toBe(TESTNET_ACCOUNTS['owner-a']);
+  it('fails wallet.registered when the registry names no agent wallet', async () => {
+    const census = sources([badge(true)]);
+    const r = await agentTier1Checks(ID, agent({ agentWallet: undefined }), census.s, {
+      stopAtFirstFailure: true,
+      beforeBadge: () => Promise.reject(new Error('not reached')),
+    });
+    expect(r.wallet).toBeUndefined();
+    expect(r.failedAt).toBe('wallet.registered');
+    expect(census.calls).toEqual([]);
   });
 
   it('runs every check for the Desk, and stops at the first failure for the census', async () => {

@@ -211,6 +211,9 @@ export class Desk {
 
     const now = this.now();
     const agentWallet = registeredWallet(agent);
+    if (!agentWallet) {
+      return { ok: false, status: 409, error: walletCheck.detail, checks: [walletCheck] };
+    }
     const applicationId = `app-${randomNonce(8)}`;
     const challenge = {
       agentId,

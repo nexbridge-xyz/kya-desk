@@ -6,8 +6,8 @@
  * Desk.complete() calls, so "would pass" means what the Desk does:
  *
  *   1. registry.found, registry.active  registryChecks()          (as Desk.apply and Desk.complete)
- *   2. wallet.registered                walletRegisteredCheck()   the registry's agentWallet, or
- *                                       the owner account when none is set, as the Desk uses it
+ *   2. wallet.registered                walletRegisteredCheck()   the registry must name an
+ *                                       agentWallet (CIS-8004); no owner-account stand-in
  *   3. wallet.account                   census only: the wallet is an account on chain. It stands
  *                                       in for wallet.challenge, which needs the agent to sign and
  *                                       can only pass for an account.
@@ -58,7 +58,7 @@ export interface AgentResult {
   agentId: string;
   status: RegistryAgent['status'];
   /**
-   * none: the registry names no agentWallet (the Desk then uses the owner account);
+   * none: the registry names no agentWallet (fails wallet.registered);
    * owner: the agentWallet is the owner's own account; dedicated: a separate account.
    */
   wallet: 'none' | 'owner' | 'dedicated';

@@ -88,11 +88,10 @@ approved or rejected.
 | 2 | Agents whose owner proves attributes | Tier 1, plus the owner's Concordium ID proof (18 or over; country of residence in JP, SG, DE, FR, NL, CH or GB) bound to this agent, wallet and challenge and made with the registered owner's account; plus a mandate signed by the owner; plus a dedicated agent wallet (not the owner's own account) | Set by the mandate, up to a ¥50,000 balance cap, ¥20,000 daily load and 90 days |
 | 3 | Business sellers | Tier 1, plus a business identity proof that reveals the legal name | Receive only (balance cap 0), 90 days |
 
-**Agent wallet when the registry names none (our policy).** CIS-8004 leaves an agent without a
-wallet after its token is transferred, until the new owner sets one; the standard does not name a
-stand-in. The Desk then uses the owner account as the agent wallet: the owner signs the challenge
-and receives the loads. Tier 2 still refuses it, because the owner account is not a dedicated
-wallet. The census counts the agents that pass Tier 1 only through this policy.
+**Every tier needs a registered agent wallet.** CIS-8004 sets the agent wallet to the sender at
+`register` and clears it when the agent token is transferred, until the new owner calls
+`setAgentWallet`; it names no stand-in. So an agent without one fails `wallet.registered`, and the
+Desk never falls back to the owner account.
 
 **Watcher intervals.** Registry status and the two lists: every 5 seconds. Badge, card and
 balances: every minute. Chain reads go through the Desk's limit of 2 requests a second, so with

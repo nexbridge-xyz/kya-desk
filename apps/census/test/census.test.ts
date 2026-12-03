@@ -100,11 +100,11 @@ describe('judgeAgent', () => {
     expect(calls).toEqual([]);
   });
 
-  it('with no agentWallet, checks the owner account as the Desk does', async () => {
+  it('fails an agent with no agentWallet at wallet.registered, as the Desk does', async () => {
     const { s, calls } = sources();
     const r = await judgeAgent(3n, agent({ agentWallet: undefined }), s);
-    expect(r).toMatchObject({ passed: true, wallet: 'none' });
-    expect(calls).toEqual([`account:${OWNER}`, 'badge']);
+    expect(r).toMatchObject({ passed: false, wallet: 'none', failedAt: 'wallet.registered' });
+    expect(calls).toEqual([]);
   });
 
   it('fails a wallet that is not an account', async () => {
@@ -217,14 +217,14 @@ describe('summarize', () => {
       walletNone: 1,
       walletIsOwner: 1,
       walletDedicated: 3,
-      walletIsAccount: 5,
-      badgeValid: 3,
-      passTier1: 3,
+      walletIsAccount: 4,
+      badgeValid: 2,
+      passTier1: 2,
       passWithDedicatedWallet: 2,
       stoppedAt: {
         'registry.found': 0,
         'registry.active': 1,
-        'wallet.registered': 0,
+        'wallet.registered': 1,
         'wallet.account': 0,
         'badge.valid': 2,
       },

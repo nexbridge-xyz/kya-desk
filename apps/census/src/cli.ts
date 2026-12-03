@@ -218,7 +218,7 @@ async function main(): Promise<void> {
         'kya-core registryChecks(), as the Desk: the token id is in the CIS-8004 registry.',
       'registry.active': 'kya-core registryChecks(), as the Desk: Active, not revoked.',
       'wallet.registered':
-        "kya-core walletRegisteredCheck(), as the Desk: the registry's agentWallet, or the owner account when none is set.",
+        'kya-core walletRegisteredCheck(), as the Desk: the registry must name an agentWallet (CIS-8004); there is no owner-account stand-in.',
       'wallet.account':
         'Census only: the wallet is an account on chain (getAccountInfo). It stands in for wallet.challenge, which needs the agent to sign and can only pass for an account.',
       'badge.valid':

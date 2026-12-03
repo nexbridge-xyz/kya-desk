@@ -10,6 +10,7 @@
  *   Tier 3, business:        Tier 1 + the owner account's business identity reveals its legal name.
  *           Receive only: the Desk never loads it.
  */
+import { agentLabel } from './agent-number.js';
 import { formatYen } from './amount.js';
 import type { KyaConfig } from './config.js';
 import type { MandateTerms } from './mandate.js';
@@ -86,7 +87,7 @@ export function registryChecks(
       withRef({
         id: 'registry.found',
         passed: false,
-        detail: `Agent ${agentId} is not in the CIS-8004 registry.`,
+        detail: `Agent ${agentLabel(agentId)} is not in the CIS-8004 registry.`,
       }),
       {
         id: 'registry.active',
@@ -99,7 +100,7 @@ export function registryChecks(
     withRef({
       id: 'registry.found',
       passed: true,
-      detail: `Agent ${agentId} is in the CIS-8004 registry, owned by ${agent.ownerAccount}.`,
+      detail: `Agent ${agentLabel(agentId)} is in the CIS-8004 registry, owned by ${agent.ownerAccount}.`,
     }),
     withRef(
       agent.status === 'active'
@@ -138,9 +139,12 @@ export function badgeValidCheck(badge: BadgeCheck | undefined, url?: string): Ch
       };
 }
 
-/** The wallet the registry names for the agent. `register` sets it to the owner until changed. */
-export const registeredWallet = (agent: RegistryAgent): Address =>
-  agent.agentWallet ?? agent.ownerAccount;
+/**
+ * The wallet the registry names for the agent, if any. CIS-8004's `register` sets it to the
+ * sender; a transfer of the agent token clears it until the new owner calls setAgentWallet.
+ * There is no stand-in: an agent without one fails wallet.registered.
+ */
+export const registeredWallet = (agent: RegistryAgent): Address | undefined => agent.agentWallet;
 
 export function walletRegisteredCheck(
   agent: RegistryAgent | undefined,
@@ -153,6 +157,13 @@ export function walletRegisteredCheck(
       detail: 'Not evaluated: the agent is not registered.',
     };
   const wallet = registeredWallet(agent);
+  if (wallet === undefined) {
+    return {
+      id: 'wallet.registered',
+      passed: false,
+      detail: `Agent ${agentLabel(agent.agentId)} has no registered agent wallet. CIS-8004 clears it when the agent token is transferred; the owner sets one with setAgentWallet.`,
+    };
+  }
   if (claimedWallet !== undefined && claimedWallet !== wallet) {
     return {
       id: 'wallet.registered',
