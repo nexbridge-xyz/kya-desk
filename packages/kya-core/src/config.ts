@@ -145,7 +145,11 @@ export const TESTNET_DEFAULTS: KyaConfig = {
   watcher: { intervalMs: 5_000 },
 };
 
-/** Reads overrides from the environment. Only public settings and paths are read here, never keys. */
+/**
+ * Reads overrides from the environment. Only public settings and paths are read here, never keys.
+ * Node only: its default argument reads `process.env`, so a browser (desk-web, through
+ * `@kya-desk/kya-core/config`) uses TESTNET_DEFAULTS and never calls this without an `env`.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): KyaConfig {
   const config: KyaConfig = structuredClone(TESTNET_DEFAULTS);
   if (env.KYA_NETWORK !== undefined && env.KYA_NETWORK !== 'testnet') {
