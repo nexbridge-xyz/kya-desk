@@ -1,0 +1,385 @@
+{
+  "ranAt": "2026-12-03T02:39:53.988Z",
+  "commit": "32b5fc98d2cb0ff4ec3f521d95316b0972d4622c",
+  "uncommittedChanges": false,
+  "vitest": "vitest/5.1.2 darwin-arm64 node-v22.23.4",
+  "passed": true,
+  "totals": {
+    "files": 13,
+    "tests": 76,
+    "passed": 76,
+    "failed": 0,
+    "skipped": 0
+  },
+  "files": [
+    {
+      "file": "apps/desk/test/desk.test.ts",
+      "tests": [
+        {
+          "name": "Tier 1 onboarding > lists the wallet, loads the first ¥500 and records the decision",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > refuses a replayed challenge without writing evidence",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > refuses a signature from a wallet that is not the registered agent wallet",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > refuses a revoked agent at apply, and a revocation between apply and complete",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > refuses a deny-listed wallet, an expired challenge and the self-serve cap",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > counts the self-serve cap as distinct agents approved today, from the evidence log",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 1 onboarding > dates the decision after its checks, and each entry after the transactions it records",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 2 and Tier 3 onboarding > approves a verified owner within the mandate and loads up to the daily load",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 2 and Tier 3 onboarding > refuses an owner proof bound to another agent, and a mandate outside the limits",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 2 and Tier 3 onboarding > refuses Tier 2 without an owner proof",
+          "status": "passed"
+        },
+        {
+          "name": "Tier 2 and Tier 3 onboarding > approves a business for receiving only, with its legal name on record",
+          "status": "passed"
+        },
+        {
+          "name": "HTTP API > serves apply, complete, the agent and the evidence",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk/test/no-owner-secrets.test.ts",
+      "tests": [
+        {
+          "name": "the Desk never loads owner secrets > loads only the issuer and desk-ops keys",
+          "status": "passed"
+        },
+        {
+          "name": "the Desk never loads owner secrets > apps/desk/src has no code that reads owner secrets or makes proofs",
+          "status": "passed"
+        },
+        {
+          "name": "the Desk never loads owner secrets > packages/kya-core/src has no code that reads owner secrets or makes proofs",
+          "status": "passed"
+        },
+        {
+          "name": "the Desk never loads owner secrets > loadAccountKey is called only by the restricted loader",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/amount.test.ts",
+      "tests": [
+        {
+          "name": "amounts in the smallest unit > parses whole and fractional yen",
+          "status": "passed"
+        },
+        {
+          "name": "amounts in the smallest unit > rejects negatives, junk and excess precision",
+          "status": "passed"
+        },
+        {
+          "name": "amounts in the smallest unit > formats without losing precision",
+          "status": "passed"
+        },
+        {
+          "name": "amounts in the smallest unit > round-trips",
+          "status": "passed"
+        },
+        {
+          "name": "amounts in the smallest unit > converts whole yen",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/card.test.ts",
+      "tests": [
+        {
+          "name": "agent cards and badges > encodes the badge as the Base58Check CIS-2 token address",
+          "status": "passed"
+        },
+        {
+          "name": "agent cards and badges > builds the badge extension with CAIP identifiers",
+          "status": "passed"
+        },
+        {
+          "name": "agent cards and badges > hashes exactly the bytes it serializes",
+          "status": "passed"
+        },
+        {
+          "name": "agent cards and badges > names CIS-8004 error codes from the standard",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/evidence.test.ts",
+      "tests": [
+        {
+          "name": "evidence chain > links every entry to the previous one, starting from 64 zeros",
+          "status": "passed"
+        },
+        {
+          "name": "evidence chain > finds a tampered payload, a removed line, a reordering and a forged hash",
+          "status": "passed"
+        },
+        {
+          "name": "evidence chain > refuses payloads that JSON cannot carry exactly",
+          "status": "passed"
+        },
+        {
+          "name": "evidence log file > appends JSONL lines and refuses to extend a broken log",
+          "status": "passed"
+        },
+        {
+          "name": "evidence anchor > holds a type tag, version, sequence number and hash only",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/identity.test.ts",
+      "tests": [
+        {
+          "name": "proof binding > is a stable SHA-256 of agent, wallet and desk nonce",
+          "status": "passed"
+        },
+        {
+          "name": "proof binding > refuses malformed inputs",
+          "status": "passed"
+        },
+        {
+          "name": "date-of-birth bound for a minimum age > is the day after the same date minimumAge years ago",
+          "status": "passed"
+        },
+        {
+          "name": "date-of-birth bound for a minimum age > counts 29 February from 28 February in years without it",
+          "status": "passed"
+        },
+        {
+          "name": "proof requests > asks owners for age and residence from an account credential, revealing neither",
+          "status": "passed"
+        },
+        {
+          "name": "proof requests > asks businesses to reveal the legal name",
+          "status": "passed"
+        },
+        {
+          "name": "proof requests > puts the binding in the context nonce and only a hash in the on-chain anchor",
+          "status": "passed"
+        },
+        {
+          "name": "statement matching > accepts exactly the requested statements (set order does not matter)",
+          "status": "passed"
+        },
+        {
+          "name": "statement matching > refuses a weaker range, another set, a missing reveal or a different count",
+          "status": "passed"
+        },
+        {
+          "name": "proof context > matches when the proof repeats the request and names the anchor block",
+          "status": "passed"
+        },
+        {
+          "name": "proof context > refuses a proof made for another challenge or naming another block",
+          "status": "passed"
+        },
+        {
+          "name": "DIDs > parses credential and identity provider DIDs on testnet",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/jcs.test.ts",
+      "tests": [
+        {
+          "name": "RFC 8785 canonical JSON > sorts members by UTF-16 code units (RFC 8785 section 3.2.3 example)",
+          "status": "passed"
+        },
+        {
+          "name": "RFC 8785 canonical JSON > serializes numbers, strings and literals as in RFC 8785 section 3.2.4",
+          "status": "passed"
+        },
+        {
+          "name": "RFC 8785 canonical JSON > is independent of key order and whitespace",
+          "status": "passed"
+        },
+        {
+          "name": "RFC 8785 canonical JSON > refuses what JSON cannot carry exactly",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/keyfile.test.ts",
+      "tests": [
+        {
+          "name": "loadAccountKey > loads a testnet Browser Wallet export with mode 600 and exposes only public data",
+          "status": "passed"
+        },
+        {
+          "name": "loadAccountKey > refuses a key file readable by group or others",
+          "status": "passed"
+        },
+        {
+          "name": "loadAccountKey > refuses a mainnet key",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/limiter.test.ts",
+      "tests": [
+        {
+          "name": "public endpoint courtesy > starts at most N calls per second, in order",
+          "status": "passed"
+        },
+        {
+          "name": "public endpoint courtesy > keeps going after a failed call",
+          "status": "passed"
+        },
+        {
+          "name": "public endpoint courtesy > expires cached values",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/mandate.test.ts",
+      "tests": [
+        {
+          "name": "mandate parsing > accepts the canonical form and hashes its JCS text",
+          "status": "passed"
+        },
+        {
+          "name": "mandate parsing > refuses extra or missing fields and non-canonical values",
+          "status": "passed"
+        },
+        {
+          "name": "signed mandate verification > passes when the registered owner signed a mandate within the limits",
+          "status": "passed"
+        },
+        {
+          "name": "signed mandate verification > refuses a signature by another key, or over other terms",
+          "status": "passed"
+        },
+        {
+          "name": "signed mandate verification > checks the signature against the registered owner, not the account the document names",
+          "status": "passed"
+        },
+        {
+          "name": "signed mandate verification > refuses another agent or wallet, a reused nonce, limits above the tier and an expired mandate",
+          "status": "passed"
+        },
+        {
+          "name": "signed mandate verification > reports a malformed mandate without throwing",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/rail-tiers.test.ts",
+      "tests": [
+        {
+          "name": "FakeRail follows the chain rules > mints to the governance account without checking the allow list",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail follows the chain rules > rejects transfers until sender and recipient are both on the allow list",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail follows the chain rules > keeps money inside the listed circle and freezes a denied wallet",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail follows the chain rules > rejects overdrafts, paused transfers and long memos",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail follows the chain rules > gives every instance its own synthetic hashes, marked fake://",
+          "status": "passed"
+        },
+        {
+          "name": "tier decisions > approves only when every required check passed",
+          "status": "passed"
+        },
+        {
+          "name": "tier decisions > rejects on any failing result, including a duplicate or an extra one",
+          "status": "passed"
+        },
+        {
+          "name": "tier decisions > builds plain Tier 1 results",
+          "status": "passed"
+        },
+        {
+          "name": "tier decisions > accepts a challenge once, while open, with a valid signature",
+          "status": "passed"
+        },
+        {
+          "name": "limits and loads > sets limits per tier, Tier 2 from the mandate within the tier bounds",
+          "status": "passed"
+        },
+        {
+          "name": "limits and loads > refuses a load above the cap or the daily load",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/registry-ids.test.ts",
+      "tests": [
+        {
+          "name": "CIS-8004 token ids > renders u64 little-endian hex like the spec example (10 -> 0a00000000000000)",
+          "status": "passed"
+        },
+        {
+          "name": "CIS-8004 token ids > round-trips",
+          "status": "passed"
+        },
+        {
+          "name": "CIS-8004 token ids > rejects anything that is not 8 bytes of lowercase hex",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/signatures.test.ts",
+      "tests": [
+        {
+          "name": "account signature maps > serializes one key the way the registry service documents it: 01 00 01 00 00 || sig",
+          "status": "passed"
+        },
+        {
+          "name": "account signature maps > orders credentials and keys by index",
+          "status": "passed"
+        },
+        {
+          "name": "account signature maps > parses only well-formed maps",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

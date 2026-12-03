@@ -3,20 +3,20 @@
   "rail": "fake",
   "network": "testnet",
   "note": "Token operations ran on FakeRail (links start with fake://) because KYAJPY is not issued yet. Registry reads, badge checks, signatures, proofs and anchors are live on testnet.",
-  "ranAt": "2026-12-03T02:12:33.133Z",
-  "totalMs": 46559,
+  "ranAt": "2026-12-03T02:39:58.038Z",
+  "totalMs": 49735,
   "steps": {
     "agentA": {
       "apply": {
         "ok": true,
-        "applicationId": "app-a0f1c772b974c19b",
+        "applicationId": "app-f5f6c8fa643bce34",
         "agentId": "8f06000000000000",
         "tier": 2,
         "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
         "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
         "challenge": {
-          "message": "{\"agentId\":\"8f06000000000000\",\"agentWallet\":\"36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63\",\"deskNonce\":\"7813988661c842e4f52b570e005695ff75c2a789fa834db01403f369a44bc0fc\",\"expiresAt\":\"2026-12-03T02:42:34.814Z\",\"type\":\"kya-desk-challenge/v1\"}",
-          "expiresAt": "2026-12-03T02:42:34.814Z"
+          "message": "{\"agentId\":\"8f06000000000000\",\"agentWallet\":\"36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63\",\"deskNonce\":\"c497382bafa091e12147d91c3a5eebf868ea48844535aec7e4d8f60d0b446424\",\"expiresAt\":\"2026-12-03T03:09:59.888Z\",\"type\":\"kya-desk-challenge/v1\"}",
+          "expiresAt": "2026-12-03T03:09:59.888Z"
         },
         "proofRequest": {
           "type": "ConcordiumVerificationRequestV1",
@@ -25,11 +25,11 @@
             "given": [
               {
                 "label": "Nonce",
-                "context": "6376579c0e7ac8d3c7a91466e4d0ef25d911203f9e66821c9d1c757f662f66fa"
+                "context": "202d53c7e069f9992462fb26452cdc77b546b980c90a9a32c381f64902293544"
               },
               {
                 "label": "ConnectionID",
-                "context": "app-a0f1c772b974c19b"
+                "context": "app-f5f6c8fa643bce34"
               },
               {
                 "label": "ResourceID",
@@ -79,13 +79,13 @@
               ]
             }
           ],
-          "transactionRef": "12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7"
+          "transactionRef": "a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9"
         },
         "proofRequestTx": {
-          "hash": "12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7",
-          "blockHash": "23ec78bb1cb755bed1b164c225a0e498683660c854c938db8325ea030b8a8c6c",
-          "finalizedAt": "2026-12-03T02:12:38.605Z",
-          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7",
+          "hash": "a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9",
+          "blockHash": "e86be79cd0420c44f819f2511de454cc09a709960f54e227d862836fccdb2961",
+          "finalizedAt": "2026-12-03T02:40:02.605Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9",
           "outcome": "success"
         },
         "mandate": {
@@ -99,7 +99,7 @@
           "bounds": {
             "balanceCap": "50000.00",
             "dailyLoad": "20000.00",
-            "latestExpiry": "2027-03-03T02:12:34.814Z"
+            "latestExpiry": "2027-03-03T02:39:59.888Z"
           }
         }
       },
@@ -112,13 +112,13 @@
           "token": "KYAJPY",
           "balanceCap": "30000.00",
           "dailyLoad": "10000.00",
-          "expiresAt": "2027-01-02T02:12:00.000Z",
+          "expiresAt": "2027-01-02T02:40:00.000Z",
           "purpose": "Pay registered sellers for FX quotes",
-          "nonce": "3e42a06586d50741441da5a47ce43ee5e255d8a1fb5af32a2dad334603f3f90e"
+          "nonce": "4982ceb2b09d86d31e503963948be16a7e29b73d9793b5f8095c5b1d2025c9ed"
         },
         "signature": {
           "0": {
-            "0": "76f7bf14714bfc3f5505e0211d127c7985ca549b65bb035e4798597117124e503d9a4c7365acc39828e121832568f7081919267535800e5dc03b2f2c40894805"
+            "0": "887e642d7745643e003169617f4912aea236fc2591e3fc9b4e38300c92d97d833e681d464275d4d18a8e0a209a9b27efee78eb95a5ad29585e17b4c81ac0a009"
           }
         }
       },
@@ -146,7 +146,7 @@
             {
               "id": "badge.valid",
               "passed": true,
-              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:12:43.968Z).",
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:40:08.227Z).",
               "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
             },
             {
@@ -167,18 +167,18 @@
             {
               "id": "selfServe.dailyCap",
               "passed": true,
-              "detail": "0 of 20 new agents approved today."
+              "detail": "2 of 20 new agents approved today."
             },
             {
               "id": "owner.proof",
               "passed": true,
-              "detail": "Verify and Access proof checked against chain data: request anchored in transaction 12a78dd73959…, credential 94912e016aea… active, identity provider 0 accepted.",
-              "ref": "https://ccdexplorer.io/testnet/transaction/12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7"
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction a1139595fa2f…, credential 94912e016aea… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9"
             },
             {
               "id": "owner.binding",
               "passed": true,
-              "detail": "The proof is bound to this agent, wallet and challenge (6376579c0e7a…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
+              "detail": "The proof is bound to this agent, wallet and challenge (202d53c7e069…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
             },
             {
               "id": "owner.age",
@@ -208,52 +208,52 @@
             {
               "id": "mandate.notExpired",
               "passed": true,
-              "detail": "The mandate is valid until 2027-01-02T02:12:00.000Z."
+              "detail": "The mandate is valid until 2027-01-02T02:40:00.000Z."
             }
           ],
           "limits": {
             "balanceCap": "30000.00",
             "dailyLoad": "10000.00",
-            "expiresAt": "2027-01-02T02:12:00.000Z"
+            "expiresAt": "2027-01-02T02:40:00.000Z"
           },
-          "mandateHash": "1f5bc325613492a94993cd864ac3e2a882fca641530cb34c3634ca5fe29fc719",
-          "proofBinding": "6376579c0e7ac8d3c7a91466e4d0ef25d911203f9e66821c9d1c757f662f66fa",
+          "mandateHash": "5cbc2b685d3c6b8a92f1e6c3c3a5b36e89db803f2b5efa647f22481d312c9ab9",
+          "proofBinding": "202d53c7e069f9992462fb26452cdc77b546b980c90a9a32c381f64902293544",
           "txs": [
             {
-              "hash": "12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7",
-              "blockHash": "23ec78bb1cb755bed1b164c225a0e498683660c854c938db8325ea030b8a8c6c",
-              "finalizedAt": "2026-12-03T02:12:38.605Z",
-              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/12a78dd73959ed6ff4ae0697cc215157337cec14847000ab4b8eb1cd1e8433f7",
+              "hash": "a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9",
+              "blockHash": "e86be79cd0420c44f819f2511de454cc09a709960f54e227d862836fccdb2961",
+              "finalizedAt": "2026-12-03T02:40:02.605Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9",
               "outcome": "success"
             },
             {
-              "hash": "2605001e087c80b39b1e058b0395a3da41146bd0d749f4372bc4c5d69b7ec0d1",
-              "blockHash": "37692980c4c41d002e4d13edd280663ee123e83dbe4775fc8f5c39dc912651fb",
-              "finalizedAt": "2026-12-03T02:12:48.605Z",
-              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/2605001e087c80b39b1e058b0395a3da41146bd0d749f4372bc4c5d69b7ec0d1",
+              "hash": "c89d1c97a37456e428363806cc2c4cd053d4d122f02b4c24fdb8621ac1a0e00c",
+              "blockHash": "7ae9c68e4c8435d64f39d7ea2eecba3b225f03e1e9826fc62284ad0d8528f4b1",
+              "finalizedAt": "2026-12-03T02:40:12.605Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/c89d1c97a37456e428363806cc2c4cd053d4d122f02b4c24fdb8621ac1a0e00c",
               "outcome": "success"
             },
             {
-              "hash": "91a71a240d00ee7fc248f4fd0689319c8071c659fc3d5111628014c5d7a32fb5",
+              "hash": "32238ab811bca53ea463b4f60187bde4066e13148da1466cb0972e05e0e1351f",
               "outcome": "success",
-              "finalizedAt": "2026-12-03T02:12:51.491Z",
-              "explorerUrl": "fake://kyajpy/tx/91a71a240d00ee7fc248f4fd0689319c8071c659fc3d5111628014c5d7a32fb5"
+              "finalizedAt": "2026-12-03T02:40:15.544Z",
+              "explorerUrl": "fake://kyajpy/tx/32238ab811bca53ea463b4f60187bde4066e13148da1466cb0972e05e0e1351f"
             },
             {
-              "hash": "88f94118c35ccde12e2560e668f47ba7398b9f1b0d25e0048a84008b837b1313",
+              "hash": "a8819eccf8bf576d6f5d81e5b6e6716d434d1914e054ea1a42d73de90ed9607a",
               "outcome": "success",
-              "finalizedAt": "2026-12-03T02:12:51.491Z",
-              "explorerUrl": "fake://kyajpy/tx/88f94118c35ccde12e2560e668f47ba7398b9f1b0d25e0048a84008b837b1313"
+              "finalizedAt": "2026-12-03T02:40:15.544Z",
+              "explorerUrl": "fake://kyajpy/tx/a8819eccf8bf576d6f5d81e5b6e6716d434d1914e054ea1a42d73de90ed9607a"
             }
           ],
-          "decidedAt": "2026-12-03T02:12:42.959Z"
+          "decidedAt": "2026-12-03T02:40:10.225Z"
         },
         "evidence": {
-          "seq": 0,
-          "hash": "673935ab83266c58df65dac357d60b47ff6c759a2fd2d7cd82eb4bd57b09e923"
+          "seq": 5,
+          "hash": "49dae7c2fdf4563a9cf9c7b7ee2636312289bf19b0026804cca4bb4c1c271f20"
         }
       },
-      "ms": 17952
+      "ms": 17091
     },
     "replayedChallenge": {
       "status": 409,
@@ -273,14 +273,14 @@
     "seller": {
       "apply": {
         "ok": true,
-        "applicationId": "app-4a065eae19e0ed59",
+        "applicationId": "app-e164945db408f54b",
         "agentId": "9006000000000000",
         "tier": 3,
         "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
         "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
         "challenge": {
-          "message": "{\"agentId\":\"9006000000000000\",\"agentWallet\":\"41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2\",\"deskNonce\":\"b8c621d929cb46abd3e046089b2c037f0f5268a101d489d8d3202ad76eab38f5\",\"expiresAt\":\"2026-12-03T02:42:51.730Z\",\"type\":\"kya-desk-challenge/v1\"}",
-          "expiresAt": "2026-12-03T02:42:51.730Z"
+          "message": "{\"agentId\":\"9006000000000000\",\"agentWallet\":\"41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2\",\"deskNonce\":\"da28e1ec7e6cc4abcc64de29cc3339cdb0f379790c6b58ad5cb386d2d2512335\",\"expiresAt\":\"2026-12-03T03:10:15.815Z\",\"type\":\"kya-desk-challenge/v1\"}",
+          "expiresAt": "2026-12-03T03:10:15.815Z"
         },
         "proofRequest": {
           "type": "ConcordiumVerificationRequestV1",
@@ -289,11 +289,11 @@
             "given": [
               {
                 "label": "Nonce",
-                "context": "45653fef9a1867ddfce600f46e1c0809b7be98aafa2ac8ecda3b5dce7d86e05b"
+                "context": "1ec7092af59d11f93671312b0a4c7577cf29083b1d18a3b50313069f24295b54"
               },
               {
                 "label": "ConnectionID",
-                "context": "app-4a065eae19e0ed59"
+                "context": "app-e164945db408f54b"
               },
               {
                 "label": "ResourceID",
@@ -326,13 +326,13 @@
               ]
             }
           ],
-          "transactionRef": "5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299"
+          "transactionRef": "fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d"
         },
         "proofRequestTx": {
-          "hash": "5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299",
-          "blockHash": "61fe6d49cc10d51fb605d32b80c676ff5b906d104816c240dffb3e74fa39c1f2",
-          "finalizedAt": "2026-12-03T02:12:54.605Z",
-          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299",
+          "hash": "fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d",
+          "blockHash": "20bff76aa3029dd1c65f557760da6a4a56c4e8431902c339c1da48e36f410064",
+          "finalizedAt": "2026-12-03T02:40:18.605Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d",
           "outcome": "success"
         }
       },
@@ -360,7 +360,7 @@
             {
               "id": "badge.valid",
               "passed": true,
-              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:12:59.567Z).",
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:40:23.594Z).",
               "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet"
             },
             {
@@ -381,18 +381,18 @@
             {
               "id": "selfServe.dailyCap",
               "passed": true,
-              "detail": "1 of 20 new agents approved today."
+              "detail": "2 of 20 new agents approved today."
             },
             {
               "id": "owner.proof",
               "passed": true,
-              "detail": "Verify and Access proof checked against chain data: request anchored in transaction 5aeb1f3ee82f…, credential 849416cc388d… active, identity provider 0 accepted.",
-              "ref": "https://ccdexplorer.io/testnet/transaction/5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299"
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction fe5506f567ec…, credential 849416cc388d… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d"
             },
             {
               "id": "owner.binding",
               "passed": true,
-              "detail": "The proof is bound to this agent, wallet and challenge (45653fef9a18…) and was made with a credential of the registered owner account 41ydFbjscuto…."
+              "detail": "The proof is bound to this agent, wallet and challenge (1ec7092af59d…) and was made with a credential of the registered owner account 41ydFbjscuto…."
             },
             {
               "id": "business.identity",
@@ -407,39 +407,39 @@
           ],
           "limits": {
             "balanceCap": "0.00",
-            "expiresAt": "2027-03-03T02:12:58.552Z"
+            "expiresAt": "2027-03-03T02:40:25.287Z"
           },
-          "proofBinding": "45653fef9a1867ddfce600f46e1c0809b7be98aafa2ac8ecda3b5dce7d86e05b",
+          "proofBinding": "1ec7092af59d11f93671312b0a4c7577cf29083b1d18a3b50313069f24295b54",
           "txs": [
             {
-              "hash": "5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299",
-              "blockHash": "61fe6d49cc10d51fb605d32b80c676ff5b906d104816c240dffb3e74fa39c1f2",
-              "finalizedAt": "2026-12-03T02:12:54.605Z",
-              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/5aeb1f3ee82fb725a0f0528c1e881b989d417d91645e343c959481f487dfe299",
+              "hash": "fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d",
+              "blockHash": "20bff76aa3029dd1c65f557760da6a4a56c4e8431902c339c1da48e36f410064",
+              "finalizedAt": "2026-12-03T02:40:18.605Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d",
               "outcome": "success"
             },
             {
-              "hash": "a35ef17e739f0d8e19e3e0535443e463dfdbcdeef9ac1e73e4e004d7c3d47feb",
-              "blockHash": "8147338ecc4a1febb554dc91421d04b42997865a766872882371dad348619f47",
-              "finalizedAt": "2026-12-03T02:13:04.605Z",
-              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/a35ef17e739f0d8e19e3e0535443e463dfdbcdeef9ac1e73e4e004d7c3d47feb",
+              "hash": "be2ff9c40adc4d51aa3a0844359b20f04e808170df08cf570b5ce25f150a9f10",
+              "blockHash": "705e6ddb4c813ed7fcf3c0a5394d4337a3e74a920454244a315221c90d1f752f",
+              "finalizedAt": "2026-12-03T02:40:28.605Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/be2ff9c40adc4d51aa3a0844359b20f04e808170df08cf570b5ce25f150a9f10",
               "outcome": "success"
             },
             {
-              "hash": "7510d4c681cbab2a163fbfdadf4de7e20def81907a5e6aebfccfdb5a867c1379",
+              "hash": "2245bf212ede49cff623e615c7f82d4931c9cd9e8175686c1a6d08354211dfe9",
               "outcome": "success",
-              "finalizedAt": "2026-12-03T02:13:07.430Z",
-              "explorerUrl": "fake://kyajpy/tx/7510d4c681cbab2a163fbfdadf4de7e20def81907a5e6aebfccfdb5a867c1379"
+              "finalizedAt": "2026-12-03T02:40:31.518Z",
+              "explorerUrl": "fake://kyajpy/tx/2245bf212ede49cff623e615c7f82d4931c9cd9e8175686c1a6d08354211dfe9"
             }
           ],
-          "decidedAt": "2026-12-03T02:12:58.552Z"
+          "decidedAt": "2026-12-03T02:40:25.287Z"
         },
         "evidence": {
-          "seq": 2,
-          "hash": "038e5f0d08a0568a8d62e9bb4576210bb840395e251c6cdfa3bd1f27f3084305"
+          "seq": 7,
+          "hash": "b2bcfa027b552a1b91f44082bbf6a4a2a6b51e77c39cbc49d11398a975922c0f"
         }
       },
-      "ms": 15937
+      "ms": 15971
     },
     "wrongWallet": {
       "ok": true,
@@ -471,7 +471,7 @@
           {
             "id": "badge.valid",
             "passed": true,
-            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:13:08.679Z).",
+            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:40:32.827Z).",
             "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
           },
           {
@@ -496,11 +496,11 @@
           }
         ],
         "txs": [],
-        "decidedAt": "2026-12-03T02:13:07.675Z"
+        "decidedAt": "2026-12-03T02:40:33.074Z"
       },
       "evidence": {
-        "seq": 3,
-        "hash": "a2b4f43fa6b2718a9e837cac25f5977d7fed31f805abbecb59b0851d3376513b"
+        "seq": 8,
+        "hash": "5c0a5282075db4bb89aa9c05b9676d7ea6e02fa8d17e91b8762a16f783024a19"
       }
     },
     "expiredMandate": {
@@ -510,7 +510,7 @@
         {
           "id": "mandate.notExpired",
           "passed": false,
-          "detail": "The mandate expired at 2026-12-02T02:13:00.000Z."
+          "detail": "The mandate expired at 2026-12-02T02:40:00.000Z."
         }
       ],
       "record": {
@@ -533,7 +533,7 @@
           {
             "id": "badge.valid",
             "passed": true,
-            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:13:17.801Z).",
+            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T02:40:41.815Z).",
             "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
           },
           {
@@ -559,13 +559,13 @@
           {
             "id": "owner.proof",
             "passed": true,
-            "detail": "Verify and Access proof checked against chain data: request anchored in transaction 50609067fc8d…, credential 94912e016aea… active, identity provider 0 accepted.",
-            "ref": "https://ccdexplorer.io/testnet/transaction/50609067fc8d52de7617201d1ea7606e5e98936baf854c8d13c13c7f0a08098b"
+            "detail": "Verify and Access proof checked against chain data: request anchored in transaction c553ec75bc01…, credential 94912e016aea… active, identity provider 0 accepted.",
+            "ref": "https://ccdexplorer.io/testnet/transaction/c553ec75bc01b42f629395263625efb7074e23f2553c999ffdd99f05e8498680"
           },
           {
             "id": "owner.binding",
             "passed": true,
-            "detail": "The proof is bound to this agent, wallet and challenge (b4009c4d3919…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
+            "detail": "The proof is bound to this agent, wallet and challenge (7a803de9ceed…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
           },
           {
             "id": "owner.age",
@@ -595,32 +595,119 @@
           {
             "id": "mandate.notExpired",
             "passed": false,
-            "detail": "The mandate expired at 2026-12-02T02:13:00.000Z."
+            "detail": "The mandate expired at 2026-12-02T02:40:00.000Z."
           }
         ],
-        "mandateHash": "4e4036366763ab1ba578d1625e2f9c563911b6b5def324356b2c48e545ef8718",
-        "proofBinding": "b4009c4d39196117c87993b15a250f6bbcb353e40df3d4388bc74adf8b09f6a7",
+        "mandateHash": "177ca20cf1a959dda9759276ce01707a932998a10052f931cf87a39d3244d0a4",
+        "proofBinding": "7a803de9ceeddb631c5704653073547aef70bf843ef08dc75c8d234bfab5a8be",
         "txs": [
           {
-            "hash": "50609067fc8d52de7617201d1ea7606e5e98936baf854c8d13c13c7f0a08098b",
-            "blockHash": "e3409e2351e371b11bd8b824e4dacd63ea1a67f078daca19b7004d74cf9bfeb4",
-            "finalizedAt": "2026-12-03T02:13:12.605Z",
-            "explorerUrl": "https://ccdexplorer.io/testnet/transaction/50609067fc8d52de7617201d1ea7606e5e98936baf854c8d13c13c7f0a08098b",
+            "hash": "c553ec75bc01b42f629395263625efb7074e23f2553c999ffdd99f05e8498680",
+            "blockHash": "cac1614f8d27b3b32686b5175d28880227a00a03c6a932d9837304b691073a94",
+            "finalizedAt": "2026-12-03T02:40:36.605Z",
+            "explorerUrl": "https://ccdexplorer.io/testnet/transaction/c553ec75bc01b42f629395263625efb7074e23f2553c999ffdd99f05e8498680",
             "outcome": "success"
           }
         ],
-        "decidedAt": "2026-12-03T02:13:16.743Z"
+        "decidedAt": "2026-12-03T02:40:43.815Z"
       },
       "evidence": {
-        "seq": 4,
-        "hash": "2bbc7ee84de7e8b0e7a206ce3b7c375be8ab0e95b7ec486dd396160ab2e62bee"
+        "seq": 9,
+        "hash": "2fa63bf5c1ab22f092bb5e3d9456ece53cc0afb852e395ef3da2b5797bc1526e"
       }
     }
   },
+  "anchors": [
+    {
+      "tx": "a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "648c66e1fea0e23b77332b5ea1042f65e76e66f50ef5d4a4a685ae7aecea2665",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e9"
+    },
+    {
+      "tx": "c89d1c97a37456e428363806cc2c4cd053d4d122f02b4c24fdb8621ac1a0e00c",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVAA",
+        "version": 1,
+        "hash": "77de43ebfe7fc2b1cd10aa7488513ee34d5aca0d37fc0a37cd109e3e943a63f7",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/c89d1c97a37456e428363806cc2c4cd053d4d122f02b4c24fdb8621ac1a0e00c"
+    },
+    {
+      "tx": "fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "fd8d3d75ea07c447d3fc4a33a67ab29e1212d7956fe50feb7e4c083295865891",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/fe5506f567ecafdc8f3af85fc034d3c47329ddba8b3c7883c293f6753d246b6d"
+    },
+    {
+      "tx": "be2ff9c40adc4d51aa3a0844359b20f04e808170df08cf570b5ce25f150a9f10",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVAA",
+        "version": 1,
+        "hash": "e877d6d6e803a0ae8974c2136e2acc8714f5044b191e3409c307162da17fe2ec",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/be2ff9c40adc4d51aa3a0844359b20f04e808170df08cf570b5ce25f150a9f10"
+    },
+    {
+      "tx": "c553ec75bc01b42f629395263625efb7074e23f2553c999ffdd99f05e8498680",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "a94a18e74e6f9fde0b24f338626462af42c8b3466cbad15135b820d6898ddd2e",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/c553ec75bc01b42f629395263625efb7074e23f2553c999ffdd99f05e8498680"
+    }
+  ],
   "evidenceChain": {
     "ok": true,
-    "count": 5,
-    "head": "2bbc7ee84de7e8b0e7a206ce3b7c375be8ab0e95b7ec486dd396160ab2e62bee"
+    "count": 10,
+    "head": "2fa63bf5c1ab22f092bb5e3d9456ece53cc0afb852e395ef3da2b5797bc1526e"
   },
   "evidenceEntries": [
     {
@@ -647,6 +734,31 @@
       "seq": 4,
       "kind": "decision",
       "hash": "2bbc7ee84de7e8b0e7a206ce3b7c375be8ab0e95b7ec486dd396160ab2e62bee"
+    },
+    {
+      "seq": 5,
+      "kind": "decision",
+      "hash": "49dae7c2fdf4563a9cf9c7b7ee2636312289bf19b0026804cca4bb4c1c271f20"
+    },
+    {
+      "seq": 6,
+      "kind": "load",
+      "hash": "7e4ecf6eacf447e3f8ada0bacca41c24f75a83b96cf21e6c1924cea2c66802ec"
+    },
+    {
+      "seq": 7,
+      "kind": "decision",
+      "hash": "b2bcfa027b552a1b91f44082bbf6a4a2a6b51e77c39cbc49d11398a975922c0f"
+    },
+    {
+      "seq": 8,
+      "kind": "decision",
+      "hash": "5c0a5282075db4bb89aa9c05b9676d7ea6e02fa8d17e91b8762a16f783024a19"
+    },
+    {
+      "seq": 9,
+      "kind": "decision",
+      "hash": "2fa63bf5c1ab22f092bb5e3d9456ece53cc0afb852e395ef3da2b5797bc1526e"
     }
   ]
 }
