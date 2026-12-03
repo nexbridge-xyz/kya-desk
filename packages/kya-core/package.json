@@ -7,7 +7,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./drill": "./src/drill-record.ts"
+    "./drill": "./src/drill-record.ts",
+    "./config": "./src/config.ts",
+    "./day": "./src/day.ts",
+    "./amount": "./src/amount.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

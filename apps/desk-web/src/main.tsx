@@ -5,11 +5,15 @@ import './app.css';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Agent } from './pages/Agent.js';
+import { Apply } from './pages/Apply.js';
 import { Overview } from './pages/Overview.js';
 import { Shell } from './ui/Shell.js';
 
-/** Hash routes: #/ and #/agents/<16 hex>. */
-function parse(hash: string): { page: 'overview' } | { page: 'agent'; agentId: string } {
+/** Hash routes: #/, #/apply and #/agents/<16 hex>. */
+function parse(
+  hash: string,
+): { page: 'overview' } | { page: 'apply' } | { page: 'agent'; agentId: string } {
+  if (hash === '#/apply') return { page: 'apply' };
   const m = /^#\/agents\/([0-9a-f]{16})$/.exec(hash);
   return m ? { page: 'agent', agentId: m[1]! } : { page: 'overview' };
 }
@@ -28,6 +32,8 @@ function App() {
     <Shell route={route.page}>
       {route.page === 'agent' ? (
         <Agent key={route.agentId} agentId={route.agentId} />
+      ) : route.page === 'apply' ? (
+        <Apply />
       ) : (
         <Overview />
       )}

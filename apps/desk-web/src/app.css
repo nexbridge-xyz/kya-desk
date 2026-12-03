@@ -230,11 +230,11 @@ section {
   font-size: var(--fs-small);
 }
 .figure .value {
-  font: 400 1.6rem/1.2 var(--mono);
+  font: 400 clamp(1.15rem, 4.6vw, 1.6rem) / 1.2 var(--mono);
+  white-space: nowrap;
   letter-spacing: -0.02em;
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 .figure .value .unit {
   font-size: 0.8rem;
@@ -355,8 +355,17 @@ tbody tr.link:hover {
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-.latency .value.pending {
+.latency.pending .value {
   color: var(--text-3);
+}
+/* While the freeze is pending: a smaller gray wall clock, so the switch to the measured value
+   reads as the final measurement, not a glitch. */
+.latency.elapsed .value {
+  font-size: 1.6rem;
+  color: var(--text-3);
+}
+.latency.measured .value {
+  color: var(--signal);
 }
 .latency .label {
   color: var(--text-3);
@@ -506,6 +515,7 @@ tbody tr.link:hover {
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     background: var(--bg);
   }
   .drill-head {
@@ -540,7 +550,20 @@ tbody tr.link:hover {
     padding-left: 0;
   }
   .grid-2 {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) so a wide code block scrolls inside its panel instead of widening the page. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Narrow screens: secondary columns drop; each table still scrolls on its own if needed. */
+@media (max-width: 640px) {
+  .secondary,
+  .secondary-inline {
+    display: none;
+  }
+  td.summary,
+  td.wrap {
+    white-space: normal;
+    min-width: 12ch;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -548,4 +571,300 @@ tbody tr.link:hover {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.agent-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agent-title h1 {
+  margin: 0;
+}
+.agent-id {
+  font-size: var(--fs-mono);
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.tag {
+  display: inline-block;
+  font: 500 0.6875rem/1 var(--mono);
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text-2);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.tag.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: var(--warn-soft);
+}
+.live {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.live > div {
+  background: var(--bg-2);
+  padding: 12px 14px;
+}
+.live dt {
+  color: var(--text-3);
+  font-size: var(--fs-small);
+  margin-bottom: 6px;
+}
+.live dd {
+  margin: 0;
+}
+
+.figure .sub-line {
+  margin-top: 4px;
+}
+td.summary {
+  color: var(--text-2);
+  white-space: normal;
+  min-width: 24ch;
+}
+tr.accent td {
+  background: var(--signal-soft);
+}
+tr.accent td:first-child {
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+tr.open td {
+  background: var(--surface);
+}
+tr.entry-json td {
+  height: auto;
+  padding: 0 0 12px;
+  background: var(--surface);
+}
+tr.entry-json pre {
+  margin: 0;
+  padding: 12px 14px;
+  font: 400 var(--fs-mono) / 1.55 var(--mono);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+}
+tr.flagged td {
+  background: var(--warn-soft);
+}
+.note-link {
+  font: 400 var(--fs-mono) / 1 var(--mono);
+  color: var(--blue-2);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 8px;
+  cursor: pointer;
+}
+.note-link:hover {
+  text-decoration: underline;
+}
+.annotation {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--warn);
+  background: var(--surface);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+.annotation p {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.note {
+  color: var(--text-3);
+  font-size: var(--fs-small);
+  margin: 0 0 10px;
+}
+.live dd .state.bad {
+  color: var(--signal);
+}
+
+/* Apply page. One primary button (Apply); everything else is a hairline secondary. */
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 18px 0 22px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.limits dt {
+  color: var(--text-3);
+  font-size: var(--fs-small);
+}
+.limits dd {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+}
+.apply-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.field-row {
+  display: flex;
+  gap: 10px;
+}
+.field-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.field-row input::placeholder {
+  color: var(--text-3);
+}
+.field-row input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.field-row input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+button.primary,
+button.secondary {
+  padding: 10px 18px;
+  border-radius: var(--radius-s);
+  font: 500 0.875rem/1 var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--press) var(--ease),
+    border-color var(--press) var(--ease),
+    opacity var(--press) var(--ease);
+}
+button.primary {
+  border: 1px solid var(--ice);
+  background: var(--ice);
+  color: var(--bg);
+}
+button.primary:hover:not(:disabled) {
+  background: var(--text);
+}
+button.secondary {
+  border: 1px solid var(--line-3);
+  background: transparent;
+  color: var(--text);
+}
+button.secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.help {
+  margin: 10px 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-small);
+}
+.result {
+  margin-top: 26px;
+}
+.result h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.failed-line {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--signal);
+  background: var(--signal-soft);
+  border-radius: 0 8px 8px 0;
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.checks li.failed .id {
+  color: var(--signal-2);
+}
+.code {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--text-2);
+  font: 400 var(--fs-mono)/1.65 var(--mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+.code.challenge {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sign-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.result .table-wrap {
+  margin-bottom: 14px;
+}
+@media (max-width: 640px) {
+  .field-row {
+    flex-direction: column;
+  }
+}
+button.link {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+button.link:hover {
+  text-decoration: underline;
+}
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.census-line {
+  margin: 4px 0 0;
+}
+.census-line .big {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+.census-card .ext {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: var(--fs-small);
+}
+.plain-line {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line-3);
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  font-size: var(--fs-small);
 }

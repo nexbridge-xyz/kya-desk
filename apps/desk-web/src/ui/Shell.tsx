@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { api } from '../api.js';
+import { DESK_URL } from '../apply.js';
+import { ccd2 } from '../format.js';
 import { State, useLoad } from './kit.js';
 
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
@@ -15,11 +17,14 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           <a href="#/" aria-current={route === 'overview' ? 'page' : undefined}>
             Overview
           </a>
+          <a href="#/apply" aria-current={route === 'apply' ? 'page' : undefined}>
+            Apply
+          </a>
         </nav>
         <div className="rail-foot">
           <div>Issuer desk for KYAJPY</div>
           <div>A testnet demo</div>
-          <div>Desk API 127.0.0.1:8410</div>
+          <div>Desk API {DESK_URL.replace(/^https?:\/\//, '')}</div>
         </div>
       </aside>
       <main className="main">
@@ -41,7 +46,7 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           <span className="spacer" />
           {h?.sponsorBudget ? (
             <span className="chip" title={`Fee sponsor ${h.sponsorBudget.account}`}>
-              fee sponsor {h.sponsorBudget.balance} CCD{h.sponsorBudget.low ? ' · low' : ''}
+              fee sponsor {ccd2(h.sponsorBudget.balance)} CCD{h.sponsorBudget.low ? ' · low' : ''}
             </span>
           ) : null}
         </div>

@@ -1,14 +1,15 @@
-import { api } from '../api.js';
+import { agentTitle, api } from '../api.js';
 import type { Check } from '../api.js';
-import { TIER_NAME, explorerTx, jst, share, tokenNumber, yen } from '../format.js';
+import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
-import { EvidenceTable } from './Overview.js';
+import { watchRows } from '../watch.js';
+import { Checks } from '../ui/Checks.js';
+import { EvidenceTable } from '../ui/EvidenceTable.js';
+import { loadRows } from '../evidence.js';
 
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
   const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
-  const health = useLoad('health', api.health);
-  const onChain = health.state === 'ready' && health.data.rail !== 'fake';
 
   if (view.state === 'loading')
     return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
@@ -25,13 +26,17 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  const { agent, balance, decision } = view.data;
+  const { agent, balance, decision, watch } = view.data;
+  const title = agentTitle(view.data);
   const record = (
     decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
   )?.record;
   const checks = record?.checks ?? [];
   const passed = checks.filter((c) => c.passed).length;
   const receiveOnly = agent.tier === 3;
+  const entries = log.state === 'ready' ? log.data.entries : [];
+  const loads = loadRows(entries, agent.limits.dailyLoad);
+  const notes = [...new Map(loads.flatMap((l) => l.notes).map((n) => [n.seq, n])).values()];
 
   return (
     <>
@@ -41,15 +46,26 @@ export function Agent({ agentId }: { agentId: string }) {
       <Eyebrow>
         Agent #{tokenNumber(agentId)} · Tier {agent.tier} · {TIER_NAME[agent.tier]}
       </Eyebrow>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <h1 className="mono" style={{ fontSize: '1.5rem', letterSpacing: '-0.02em' }}>
-          {agentId}
+      <div className="agent-title">
+        <h1>
+          <span className="mono">{title.number}</span>
+          {title.name ? <> · {title.name}</> : null}
         </h1>
+        {title.unverified ? (
+          <span
+            className="tag warn"
+            title="The card's bytes did not match the hash pinned in the registry, so its name is not verified."
+          >
+            unverified
+          </span>
+        ) : null}
         <State tone={agent.status === 'active' ? 'ok' : 'bad'}>{agent.status}</State>
       </div>
+      <p className="mono dim agent-id">{agentId}</p>
       <p className="lede">
-        Approved {jst(agent.approvedAt)}. Decision record #{agent.lastDecision.seq} in the evidence
-        log.
+        {/* One time per decision: when the decision entry was written to the log. */}
+        Approved {decision ? jst(decision.at) : jst(agent.approvedAt)}, decision #
+        {agent.lastDecision.seq} in the evidence log.
       </p>
 
       <section className="grid-2">
@@ -94,7 +110,7 @@ export function Agent({ agentId }: { agentId: string }) {
         </div>
 
         <div className="panel">
-          <Eyebrow>Mandate and accounts</Eyebrow>
+          <Eyebrow>{receiveOnly ? 'Accounts' : 'Mandate and accounts'}</Eyebrow>
           <dl className="facts">
             <dt>Agent wallet</dt>
             <dd>{agent.agentWallet}</dd>
@@ -122,61 +138,113 @@ export function Agent({ agentId }: { agentId: string }) {
 
       <section>
         <div className="section-head">
+          <h2>Live status</h2>
+          <span className="meta mono">
+            {watch ? `watcher checked ${jst(watch.checkedAt)}` : 'watcher has not checked yet'}
+          </span>
+        </div>
+        <dl className="live">
+          {watchRows(watch, receiveOnly).map((r) => (
+            <div key={r.label}>
+              <dt>{r.label}</dt>
+              <dd>
+                <State tone={r.tone}>{r.value}</State>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <div className="section-head">
           <h2>Tier {agent.tier} checks</h2>
           <span className="meta mono">
             {passed} / {checks.length} passed · {record?.outcome ?? 'no record'}
           </span>
         </div>
-        <ol className="checks">
-          {checks.map((c, i) => (
-            <li key={`${c.id}-${i}`}>
-              <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <span>
-                <span className="id">{c.id}</span>
-                <span className="detail">{c.detail}</span>
-              </span>
-              <State tone={c.passed ? 'ok' : 'bad'}>{c.passed ? 'passed' : 'failed'}</State>
-            </li>
-          ))}
-        </ol>
+        {checks.some((c) => c.id.startsWith('owner.')) ? (
+          <p className="note">
+            Identity attributes come from the testnet identity provider and are invented.
+          </p>
+        ) : null}
+        <Checks checks={checks} />
       </section>
 
       {!receiveOnly ? (
         <section>
           <div className="section-head">
             <h2>Loads from the treasury</h2>
-            <span className="meta">{agent.loads.length} loads</span>
+            <span className="meta">
+              {loads.length} loads · daily load {yen(agent.limits.dailyLoad)}
+            </span>
           </div>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Time</th>
+                  <th className="num">Seq</th>
+                  <th className="secondary">Time</th>
                   <th className="num">Amount</th>
-                  <th>Transaction</th>
+                  <th className="secondary">Transaction</th>
+                  <th>Note</th>
                 </tr>
               </thead>
               <tbody>
-                {agent.loads.map((l) => (
-                  <tr key={l.tx}>
-                    <td className="mono dim">{jst(l.at)}</td>
+                {loads.map((l) => (
+                  <tr key={l.seq} className={l.aboveDailyLoad ? 'flagged' : undefined}>
+                    <td className="num">{l.seq}</td>
+                    <td className="mono dim secondary">{jst(l.at)}</td>
                     <td className="num">{yen(l.amount)}</td>
-                    <td className="mono">
-                      {onChain ? (
-                        <a className="ext" href={explorerTx(l.tx)} target="_blank" rel="noreferrer">
-                          {l.tx.slice(0, 16)}… ↗
-                        </a>
+                    <td className="mono secondary">
+                      {l.tx?.hash ? (
+                        l.tx.explorerUrl && !l.tx.explorerUrl.startsWith('fake://') ? (
+                          <a
+                            className="ext"
+                            href={l.tx.explorerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {l.tx.hash.slice(0, 16)}… ↗
+                          </a>
+                        ) : (
+                          <span className="dim" title="Fake rail: this hash is not on chain">
+                            {l.tx.hash.slice(0, 16)}… · fake rail
+                          </span>
+                        )
                       ) : (
-                        <span className="dim" title="Fake rail: this hash is not on chain">
-                          {l.tx.slice(0, 16)}… · fake rail
-                        </span>
+                        '—'
                       )}
+                    </td>
+                    <td className="wrap">
+                      {l.aboveDailyLoad ? <span className="tag warn">above daily load</span> : null}
+                      {l.notes.map((n) => (
+                        <button
+                          key={n.seq}
+                          type="button"
+                          className="note-link"
+                          onClick={() =>
+                            document
+                              .getElementById(`note-${n.seq}`)
+                              ?.scrollIntoView({ block: 'center' })
+                          }
+                        >
+                          explained in #{n.seq} ↓
+                        </button>
+                      ))}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {notes.map((n) => (
+            <aside key={n.seq} className="annotation" id={`note-${n.seq}`}>
+              <div className="eyebrow">
+                Annotation #{n.seq} · {jst(n.at)}
+              </div>
+              <p>{typeof n.payload.text === 'string' ? n.payload.text : ''}</p>
+            </aside>
+          ))}
         </section>
       ) : null}
 
@@ -185,7 +253,7 @@ export function Agent({ agentId }: { agentId: string }) {
           <h2>Evidence for this agent</h2>
         </div>
         {log.state === 'ready' ? (
-          <EvidenceTable entries={[...log.data.entries].reverse()} />
+          <EvidenceTable entries={[...log.data.entries].reverse()} showAgent={false} />
         ) : log.state === 'error' ? (
           <Problem title="The evidence log could not be read." error={log.error} />
         ) : (
