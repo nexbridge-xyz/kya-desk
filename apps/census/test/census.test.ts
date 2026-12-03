@@ -38,13 +38,22 @@ function sources(
       calls.push(`account:${a}`);
       return Promise.resolve(opts.account ?? true);
     },
-    badge: () => {
-      calls.push('badge');
-      return Promise.resolve('badge' in opts ? opts.badge : badge(true));
+    // The first ask has no timeout of its own; the retry asks with CARD_FETCH_RETRY's 45 s.
+    checkBadge: (_agent, o) => {
+      const retry = o.timeoutMs !== undefined;
+      calls.push(retry ? `badgeRetry:${o.timeoutMs}` : 'badge');
+      const answer = retry
+        ? 'retry' in opts
+          ? opts.retry
+          : badge(true)
+        : 'badge' in opts
+          ? opts.badge
+          : badge(true);
+      return answer ? Promise.resolve(answer) : Promise.reject(new Error('no answer'));
     },
-    badgeRetry: () => {
-      calls.push('badgeRetry');
-      return Promise.resolve('retry' in opts ? opts.retry : badge(true));
+    sleep: (ms) => {
+      calls.push(`sleep:${ms}`);
+      return Promise.resolve();
     },
   };
   return { s, calls };
@@ -122,7 +131,7 @@ describe('judgeAgent', () => {
       badgeValid: false,
       badgeChecksFailed: ['badge_present', 'hash_matches_on_chain'],
     });
-    expect(invalid.calls).not.toContain('badgeRetry');
+    expect(invalid.calls).not.toContain('badgeRetry:45000');
     const down = sources({ badge: undefined });
     expect(await judgeAgent(6n, agent(), down.s)).toMatchObject({
       failedAt: 'badge.valid',
@@ -137,7 +146,12 @@ describe('judgeAgent', () => {
       passed: true,
       cardFetchRetried: true,
     });
-    expect(recovered.calls).toEqual([`account:${WALLET}`, 'badge', 'badgeRetry']);
+    expect(recovered.calls).toEqual([
+      `account:${WALLET}`,
+      'badge',
+      'sleep:3000',
+      'badgeRetry:45000',
+    ]);
 
     const still = sources({ badge: notFetched, retry: notFetched });
     expect(await judgeAgent(8n, agent(), still.s)).toMatchObject({

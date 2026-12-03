@@ -43,11 +43,14 @@ export class BadgeService {
     return `${this.opts.serviceUrl}/v1/check-badge/${encodeURIComponent(badge)}?network=${this.opts.network}`;
   }
 
-  private async getJson(url: string): Promise<{ status: number; body: unknown }> {
+  private async getJson(
+    url: string,
+    timeoutMs = 15_000,
+  ): Promise<{ status: number; body: unknown }> {
     return this.limiter.schedule(async () => {
       const res = await this.fetchImpl(url, {
         headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await res.text();
       let body: unknown = text;
@@ -61,13 +64,17 @@ export class BadgeService {
   }
 
   /** Checks one badge. `agentId` is the CIS-8004 token id (hex) the badge belongs to. */
-  async check(badge: string, agentId: string, opts: { fresh?: boolean } = {}): Promise<BadgeCheck> {
+  async check(
+    badge: string,
+    agentId: string,
+    opts: { fresh?: boolean; timeoutMs?: number } = {},
+  ): Promise<BadgeCheck> {
     if (!opts.fresh) {
       const hit = this.cache.get(badge);
       if (hit) return hit;
     }
     const url = this.checkUrl(badge);
-    const { status, body } = await this.getJson(url);
+    const { status, body } = await this.getJson(url, opts.timeoutMs);
     const parsed = typeof body === 'object' && body !== null ? (body as BadgeServiceBody) : {};
     const result: BadgeCheck = {
       agentId,
