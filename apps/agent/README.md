@@ -69,3 +69,18 @@ both kinds. A request the seller refused before settling moved no money and is n
 **No authentication yet.** The MCP HTTP server signs payments with the agent's key, so it listens
 on 127.0.0.1 only, refuses any other host, and the MCP SDK's DNS-rebinding protection accepts only
 localhost `Host` headers.
+
+## Switching to KYAJPY
+
+When KYAJPY is issued, the switch is one setting: `KYA_X402_ASSET=KYAJPY` in `.env`. The agent,
+the seller and the facilitator all read it. Before the first paid call:
+
+1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (Session A).
+2. `agent-a` holds at least ¥5 KYAJPY, loaded through the Desk.
+3. Run the loop once: facilitator, seller, then `cli quote`. Records go to
+   `evidence/*-log.plt.jsonl`.
+
+`test/kyajpy-loop.test.ts` runs this payment through the real code of all three apps, with FakeRail
+as the chain: the nonce as `CborMemo`, the facilitator's list pre-check, and the seller's chain
+check. It also covers a denied payer, a payer taken off the allow list, and a token paused after
+the pre-check.

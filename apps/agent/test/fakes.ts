@@ -98,20 +98,20 @@ export class FakeScheme implements SchemeNetworkClient {
   }
 }
 
-export function makeAgent(opts: { now?: Date } = {}) {
+export function makeAgent(opts: { now?: Date; env?: NodeJS.ProcessEnv; balance?: bigint } = {}) {
   const desk = new FakeDesk();
   const seller = new FakeSeller();
   const scheme = new FakeScheme();
   const log = new EvidenceLog(
     path.join(mkdtempSync(path.join(tmpdir(), 'agent-')), 'agent-log.ccd.jsonl'),
   );
-  const settings = loadAgentSettings(TESTNET_DEFAULTS, {});
+  const settings = loadAgentSettings(TESTNET_DEFAULTS, opts.env ?? {});
   let now = opts.now ?? NOW;
   const agent = new BuyerAgent({
     settings,
     self: AGENT_WALLET,
     desk,
-    balance: () => Promise.resolve(19_999_000_000n),
+    balance: () => Promise.resolve(opts.balance ?? 19_999_000_000n),
     scheme,
     log,
     links: explorerLinks(),

@@ -159,3 +159,39 @@ describe('buyer agent', () => {
     expect(maxInFlight).toBe(1);
   });
 });
+
+describe('KYAJPY mode: a config change', () => {
+  const KYA = { KYA_X402_ASSET: 'KYAJPY' };
+  const kyaSettings = loadAgentSettings(TESTNET_DEFAULTS, KYA);
+  const kyaOffer = () => offer({ asset: 'KYAJPY', amount: '500' });
+
+  it('pays ¥5 a call and ¥50 a UTC day, in KYAJPY only, logged to agent-log.plt.jsonl', () => {
+    expect(kyaSettings).toMatchObject({
+      asset: 'KYAJPY',
+      decimals: 2,
+      maxPerPayment: 500n,
+      maxPerDay: 5000n,
+    });
+    expect(kyaSettings.logFile).toMatch(/evidence\/agent-log\.plt\.jsonl$/);
+    expect(checkOffer(kyaOffer(), kyaSettings, AGENT_WALLET, 0n)).toEqual({ ok: true });
+    expect(checkOffer(offer(), kyaSettings, AGENT_WALLET, 0n)).toMatchObject({
+      ok: false,
+      reason: /KYAJPY only/,
+    });
+    expect(
+      checkOffer(offer({ asset: 'KYAJPY', amount: '501' }), kyaSettings, AGENT_WALLET, 0n).ok,
+    ).toBe(false);
+    expect(checkOffer(kyaOffer(), kyaSettings, AGENT_WALLET, 4501n).ok).toBe(false);
+  });
+
+  it('shows KYAJPY amounts with two decimals and no placeholder note', async () => {
+    const { agent } = makeAgent({ env: KYA, balance: 1_000_00n });
+    const status = await agent.status();
+    expect(status.balance).toEqual({ asset: 'KYAJPY', amount: '1000.00 KYAJPY' });
+    expect(status.spending).toEqual({
+      perPaymentCap: '5.00 KYAJPY',
+      dailyCap: '50.00 KYAJPY',
+      spentTodayUtc: '0.00 KYAJPY',
+    });
+  });
+});
