@@ -4,10 +4,8 @@
  * Asset: KYAJPY is requested from Concordium but not issued yet. Until it is, the x402 loop runs
  * in CCD (`KYA_X402_ASSET=CCD`, the default). Switch with `KYA_X402_ASSET=KYAJPY` once it exists.
  */
+import { TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
 import type { KyaConfig } from '@kya-desk/kya-core';
-
-/** The demo seller's account (role `seller`, agent #1680). Public; see docs/TESTNET.md. */
-export const SELLER_ACCOUNT = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
 
 export const CCD = 'CCD';
 
@@ -52,7 +50,7 @@ export function loadFacilitatorSettings(
   if (asset.toUpperCase() !== CCD && asset !== kya.token.id) {
     throw new Error(`KYA_X402_ASSET must be ${CCD} or ${kya.token.id}, got ${asset}`);
   }
-  const payTo = (env.KYA_X402_PAY_TO ?? SELLER_ACCOUNT)
+  const payTo = (env.KYA_X402_PAY_TO ?? TESTNET_ACCOUNTS.seller)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);

@@ -2,7 +2,13 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { EvidenceLog, TESTNET_DEFAULTS, explorerLinks } from '@kya-desk/kya-core';
+import {
+  EvidenceLog,
+  TESTNET_ACCOUNTS,
+  TESTNET_AGENTS,
+  TESTNET_DEFAULTS,
+  explorerLinks,
+} from '@kya-desk/kya-core';
 import { encodePaymentRequiredHeader, decodePaymentSignatureHeader } from '@x402/core/http';
 import type {
   PaymentPayload,
@@ -11,17 +17,19 @@ import type {
   SchemeNetworkClient,
 } from '@x402/core/types';
 import { BuyerAgent } from '../src/agent.js';
-import { AGENT_WALLET, SELLER_ACCOUNT, loadAgentSettings } from '../src/config.js';
+import { loadAgentSettings } from '../src/config.js';
 import type { DeskReader, DeskStatus } from '../src/desk.js';
 import type { DeskListing } from '../src/guard.js';
 
 export const NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
-export const DESK_OPS = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
+export const DESK_OPS = TESTNET_ACCOUNTS['desk-ops'];
+export const AGENT_WALLET = TESTNET_ACCOUNTS['agent-a'];
+export const SELLER_ACCOUNT = TESTNET_ACCOUNTS.seller;
 export const NOW = new Date('2026-12-03T09:00:00.000Z');
 export const TX = 'ef'.repeat(32);
 
 export const listing = (over: Partial<DeskListing> = {}): DeskListing => ({
-  agentId: '8f06000000000000',
+  agentId: TESTNET_AGENTS.buyer.agentId,
   agentWallet: AGENT_WALLET,
   tier: 2,
   status: 'active',
@@ -98,20 +106,20 @@ export class FakeScheme implements SchemeNetworkClient {
   }
 }
 
-export function makeAgent(opts: { now?: Date } = {}) {
+export function makeAgent(opts: { now?: Date; env?: NodeJS.ProcessEnv; balance?: bigint } = {}) {
   const desk = new FakeDesk();
   const seller = new FakeSeller();
   const scheme = new FakeScheme();
   const log = new EvidenceLog(
     path.join(mkdtempSync(path.join(tmpdir(), 'agent-')), 'agent-log.ccd.jsonl'),
   );
-  const settings = loadAgentSettings(TESTNET_DEFAULTS, {});
+  const settings = loadAgentSettings(TESTNET_DEFAULTS, opts.env ?? {});
   let now = opts.now ?? NOW;
   const agent = new BuyerAgent({
     settings,
     self: AGENT_WALLET,
     desk,
-    balance: () => Promise.resolve(19_999_000_000n),
+    balance: () => Promise.resolve(opts.balance ?? 19_999_000_000n),
     scheme,
     log,
     links: explorerLinks(),

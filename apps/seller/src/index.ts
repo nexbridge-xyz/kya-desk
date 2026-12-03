@@ -5,9 +5,15 @@
  *
  * The seller loads no key: it receives payments, and its address is public.
  */
-import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { EvidenceLog, createGrpcClient, explorerLinks, loadConfig } from '@kya-desk/kya-core';
+import {
+  EvidenceLog,
+  REPO_ROOT,
+  createGrpcClient,
+  explorerLinks,
+  loadConfig,
+  loadDotEnv,
+} from '@kya-desk/kya-core';
 import { ExactConcordiumScheme } from '@x402/concordium/exact/server';
 import { HTTPFacilitatorClient } from '@x402/core/http';
 import { x402ResourceServer } from '@x402/core/server';
@@ -18,15 +24,12 @@ import { NonceStore } from './nonces.js';
 import { Seller } from './seller.js';
 import { buildSellerServer } from './server.js';
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
-
 /** evidence/seller-log.<rail>.jsonl: one log per rail, so CCD placeholder sales never mix with KYAJPY. */
 export const sellerLogPath = (rail: string, env: NodeJS.ProcessEnv = process.env): string =>
   path.resolve(REPO_ROOT, env.KYA_SELLER_LOG ?? `evidence/seller-log.${rail}.jsonl`);
 
 async function main(): Promise<void> {
-  const envFile = path.join(REPO_ROOT, '.env');
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  loadDotEnv();
   const kya = loadConfig();
   const settings = loadSellerSettings(kya);
 

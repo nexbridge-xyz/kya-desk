@@ -4,7 +4,7 @@
  * fails asks again and gets a new nonce. In memory: a restart forgets open nonces, which only
  * means buyers ask again.
  */
-import { newNonce } from './memo.js';
+import { newNonce } from '@kya-desk/kya-core';
 
 export type TakeResult =
   | { ok: true; issuedAt: number }

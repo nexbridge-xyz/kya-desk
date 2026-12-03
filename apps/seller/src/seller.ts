@@ -25,7 +25,7 @@ import type { PaymentPayload, PaymentRequirements, SettleResponse } from '@x402/
 import type { PaymentReader } from './chain.js';
 import type { SellerSettings } from './config.js';
 import { usdJpyDemo } from './fx.js';
-import { MEMO_ENCODING, isNonce } from './memo.js';
+import { MEMO_ENCODING, isNonce } from '@kya-desk/kya-core';
 import type { NonceStore } from './nonces.js';
 import { checkPayment, precheckSignedTransfer } from './payment.js';
 import type { PaymentCheck } from './payment.js';

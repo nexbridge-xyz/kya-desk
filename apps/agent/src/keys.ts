@@ -3,9 +3,8 @@
  * #1679, and nothing else: not the owner's key, not the issuer's, not desk-ops.
  */
 import path from 'node:path';
-import { loadAccountKey } from '@kya-desk/kya-core';
+import { keysDir, loadAccountKey } from '@kya-desk/kya-core';
 import type { AccountKey } from '@kya-desk/kya-core';
-import { keysDir } from './paths.js';
 
 export const AGENT_ROLE = 'agent-a';
 
