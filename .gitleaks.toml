@@ -35,3 +35,11 @@ description = "Public verification keys are not secrets"
 targetRules = ["generic-api-key"]
 regexTarget = "match"
 regexes = ['''(?i)(verify_?key|public_?key|pub_?key)''']
+
+# CIS-8004 badge addresses ("token_address", base58, e.g. in registry and badge responses) are public
+# on-chain identifiers that anyone can look up; the generic rule mistakes them for API keys.
+[[allowlists]]
+description = "CIS-8004 badge addresses are public identifiers, not secrets"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''(?i)token_?address["']?\s*[:=]\s*["']?[1-9A-HJ-NP-Za-km-z]{16,32}["']?$''']
