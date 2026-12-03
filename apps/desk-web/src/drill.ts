@@ -1,47 +1,12 @@
 /**
- * The drill panel's rules, on kya-core's DrillRecord (read from the Desk).
- *
- * Only types come from kya-core: its drill module writes files with node:fs, so its values
- * cannot go into the browser bundle. The step labels below are checked against kya-core's
- * DRILL_STEPS by a unit test, so they cannot drift.
+ * The drill panel's rules, on kya-core's drill record (read from the Desk). The steps and types
+ * come from @kya-desk/kya-core/drill, which has no Node imports, so it can go in the browser bundle.
  */
-import type { DrillRecord, DrillStep, DrillStepId } from '@kya-desk/kya-core';
+import { DRILL_STEPS } from '@kya-desk/kya-core/drill';
+import type { DrillRecord, DrillStep } from '@kya-desk/kya-core/drill';
 
+export { DRILL_STEPS };
 export type { DrillRecord };
-
-/** Shown before any drill record exists. A record carries its own labels. */
-export const DRILL_STEPS: ReadonlyArray<{ id: DrillStepId; label: string; expect: string }> = [
-  {
-    id: 'leak',
-    label: 'The agent key leaks',
-    expect: 'The attacker uses it straight from the SDK, not through our apps.',
-  },
-  {
-    id: 'attackerPays',
-    label: 'Attacker pays the seller ¥100',
-    expect: 'Goes through: the key is live.',
-  },
-  {
-    id: 'ownerRevokes',
-    label: 'Owner revokes the agent in the registry',
-    expect: 'CIS-8004 status becomes Revoked.',
-  },
-  {
-    id: 'freeze',
-    label: 'Watcher freezes the wallet',
-    expect: 'Wallet added to the KYAJPY deny list.',
-  },
-  {
-    id: 'attackerRetries',
-    label: 'Attacker repeats the same transfer',
-    expect: 'Rejected by the chain.',
-  },
-  {
-    id: 'unlisted',
-    label: 'Listed wallet pays an unlisted account',
-    expect: 'Rejected by the chain, even before any freeze.',
-  },
-];
 
 export type StepState =
   'not_run' | 'running' | 'finalized' | 'rejected_by_chain' | 'done' | 'failed';

@@ -2,7 +2,7 @@
  * Read-only client for the Desk API, proxied at /api. desk-web reads only the Desk: no evidence
  * file is read directly. The UI never writes.
  */
-import type { DrillRecord } from '@kya-desk/kya-core';
+import type { DrillRecord } from '@kya-desk/kya-core/drill';
 import type { AgentWatch } from './watch.js';
 
 export interface Health {
@@ -130,10 +130,10 @@ export const api = {
     get<EvidenceLog>(
       `/api/kya/evidence${agentId ? `?agentId=${encodeURIComponent(agentId)}` : ''}`,
     ),
-  /** The newest drill record. Requested from Session A as GET /kya/drill. */
+  /** The newest drill record, from GET /kya/drill. */
   drill: () =>
     maybe<DrillRecord>('/api/kya/drill', (b) => (b.record as DrillRecord | undefined) ?? null),
-  /** The newest census summary. Requested from Session A as GET /kya/census. */
+  /** The newest census summary, from GET /kya/census. */
   census: () =>
     maybe<CensusSummary>('/api/kya/census', (b) => (b.census as CensusSummary | undefined) ?? null),
 };

@@ -32,10 +32,6 @@ function record(
 }
 
 describe('drillView', () => {
-  it('keeps its fallback labels identical to kya-core', () => {
-    expect(DRILL_STEPS).toEqual(CORE_STEPS.map(({ id, label, expect }) => ({ id, label, expect })));
-  });
-
   it('shows six steps not run, and no clock, before any drill', () => {
     const v = drillView(null, t(0));
     expect(v.latency).toEqual({ state: 'pending' });
