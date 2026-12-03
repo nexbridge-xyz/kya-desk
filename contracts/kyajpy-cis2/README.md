@@ -48,3 +48,16 @@ cargo concordium test --out concordium-out/module.wasm.v1
 ```
 
 The tests run the built module on the local test chain of `concordium-smart-contract-testing`.
+
+## Admin
+
+The issuer is the account that sends `init`, fixed for the contract's life. It is the only
+account that can mint, burn, change the lists and pause, as with the PLT. If we switch to this
+fallback, Session A deploys it with Jack's approval: desk-ops pays to deploy the module, and the
+issuer key signs `init` and every governance call. Nothing is deployed before the 12/5 decision.
+
+## Rail
+
+`packages/cis2-rail` implements kya-core's `TokenRail` on this contract. `tests/vectors.rs` writes
+`test-vectors.json`, the contract's serialization of fixed values, which the rail's tests check
+against. Rewrite it with `KYA_WRITE_VECTORS=1 cargo test --test vectors`.
