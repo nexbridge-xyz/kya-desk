@@ -69,11 +69,6 @@ export function Problem({ title, error }: { title: string; error: string }) {
   );
 }
 
+/** Color is for state only: event kinds are neutral, except a freeze or an offboarding. */
 export const kindTone = (kind: string): Tone =>
-  kind === 'decision'
-    ? 'info'
-    : kind === 'load'
-      ? 'ok'
-      : kind === 'freeze' || kind === 'offboard'
-        ? 'bad'
-        : 'none';
+  kind === 'freeze' || kind === 'offboard' ? 'bad' : 'none';

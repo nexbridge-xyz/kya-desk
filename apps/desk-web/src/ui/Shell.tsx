@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { api } from '../api.js';
+import { ccd2 } from '../format.js';
 import { State, useLoad } from './kit.js';
 
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
@@ -41,7 +42,7 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
           <span className="spacer" />
           {h?.sponsorBudget ? (
             <span className="chip" title={`Fee sponsor ${h.sponsorBudget.account}`}>
-              fee sponsor {h.sponsorBudget.balance} CCD{h.sponsorBudget.low ? ' · low' : ''}
+              fee sponsor {ccd2(h.sponsorBudget.balance)} CCD{h.sponsorBudget.low ? ' · low' : ''}
             </span>
           ) : null}
         </div>

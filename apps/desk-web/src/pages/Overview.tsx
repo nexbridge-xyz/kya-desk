@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
+import { overviewCounts } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
 import { drillView } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
-import { TIER_NAME, explorerTx, groupDigits, jst, short, tokenNumber, yen } from '../format.js';
+import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
-import { Eyebrow, Figure, Problem, State, kindTone, useLoad } from '../ui/kit.js';
+import { EvidenceTable } from '../ui/EvidenceTable.js';
+import { Eyebrow, Figure, Problem, State, useLoad } from '../ui/kit.js';
 
 interface OverviewData {
   log: EvidenceLog;
@@ -33,7 +35,7 @@ export function Overview() {
 
   const { log, list } = data.data;
   const agents = list.agents;
-  const listed = agents.filter((a) => a.status === 'active');
+  const counts = overviewCounts(agents, log.entries);
   const loaded = loadedFromLog(log);
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
   const censusServed = census.state === 'ready' && census.data.served;
@@ -50,7 +52,15 @@ export function Overview() {
       </p>
 
       <section className="figures" aria-label="Key figures">
-        <Figure label="Agents listed" value={listed.length} sub={`${agents.length} decided`} />
+        <Figure
+          label="Agents listed"
+          value={counts.listed}
+          sub={
+            <>
+              {counts.refused} refused · {counts.frozen} frozen
+            </>
+          }
+        />
         <Figure
           label="Loaded from treasury"
           value={yen(loaded.total)}
@@ -61,9 +71,30 @@ export function Overview() {
           value={log.chain.count}
           unit="entries"
           sub={
-            <State tone={log.chain.ok ? 'ok' : 'bad'}>
-              {log.chain.ok ? 'chain_intact' : `chain_broken_at_${log.chain.brokenAt ?? '?'}`}
-            </State>
+            <>
+              <State tone={log.chain.ok ? 'ok' : 'bad'}>
+                {log.chain.ok ? 'chain_intact' : `chain_broken_at_${log.chain.brokenAt ?? '?'}`}
+              </State>
+              <div className="sub-line">
+                {counts.lastAnchor ? (
+                  counts.lastAnchor.tx?.explorerUrl &&
+                  !counts.lastAnchor.tx.explorerUrl.startsWith('fake://') ? (
+                    <a
+                      className="ext"
+                      href={counts.lastAnchor.tx.explorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      anchored {jst(counts.lastAnchor.at).slice(0, 16)} ↗
+                    </a>
+                  ) : (
+                    `anchored ${jst(counts.lastAnchor.at).slice(0, 16)}`
+                  )
+                ) : (
+                  'head not anchored yet'
+                )}
+              </div>
+            </>
           }
         />
         <Figure
@@ -71,11 +102,18 @@ export function Overview() {
           value={c ? groupDigits(String(c.summary.passTier1)) : '—'}
           unit={c ? `of ${groupDigits(String(c.summary.registered))}` : undefined}
           sub={
-            c
-              ? `checked ${jst(c.finishedAt)}`
-              : censusServed
-                ? 'no census yet'
-                : 'not served by the Desk yet'
+            c ? (
+              <>
+                {c.summary.passWithDedicatedWallet !== undefined
+                  ? `${groupDigits(String(c.summary.passWithDedicatedWallet))} with a dedicated wallet`
+                  : null}
+                <div className="sub-line">checked {jst(c.finishedAt).slice(0, 10)}</div>
+              </>
+            ) : censusServed ? (
+              'no census yet'
+            ) : (
+              'not served by the Desk yet'
+            )
           }
         />
       </section>
@@ -87,7 +125,7 @@ export function Overview() {
       <section>
         <div className="section-head">
           <h2>Agents</h2>
-          <span className="meta">Click a row for the decision record</span>
+          <span className="meta">Select a row for the decision record</span>
         </div>
         <div className="table-wrap">
           <table>
@@ -96,10 +134,10 @@ export function Overview() {
                 <th>Agent</th>
                 <th>Tier</th>
                 <th>Status</th>
-                <th>Wallet</th>
+                <th className="secondary">Wallet</th>
                 <th className="num">Balance</th>
-                <th className="num">Cap</th>
-                <th>Mandate expires</th>
+                <th className="num secondary">Cap</th>
+                <th className="secondary">Mandate expires</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +156,7 @@ export function Overview() {
                     onKeyDown={(e) => e.key === 'Enter' && go(agent.agentId)()}
                     tabIndex={0}
                   >
-                    <td>
+                    <td className="wrap">
                       <a href={`#/agents/${agent.agentId}`}>
                         <span className="mono">#{agent.number}</span>{' '}
                         {agent.name ? (
@@ -133,12 +171,12 @@ export function Overview() {
                     </td>
                     <td>
                       <span className="mono">T{agent.tier}</span>{' '}
-                      <span className="dim">{TIER_NAME[agent.tier]}</span>
+                      <span className="dim secondary-inline">{TIER_NAME[agent.tier]}</span>
                     </td>
                     <td>
                       <State tone={agent.status === 'active' ? 'ok' : 'bad'}>{agent.status}</State>
                     </td>
-                    <td className="mono" title={agent.wallet}>
+                    <td className="mono secondary" title={agent.wallet}>
                       {short(agent.wallet, 8, 6)}
                     </td>
                     <td className="num">
@@ -148,10 +186,10 @@ export function Overview() {
                         <span className="dim">cannot read</span>
                       )}
                     </td>
-                    <td className="num dim">
+                    <td className="num dim secondary">
                       {agent.tier === 3 ? 'receive only' : yen(agent.balanceCap)}
                     </td>
-                    <td className="mono dim">{jst(agent.expiresAt).slice(0, 10)}</td>
+                    <td className="mono dim secondary">{jst(agent.expiresAt).slice(0, 10)}</td>
                   </tr>
                 ))
               )}
@@ -163,44 +201,13 @@ export function Overview() {
       <section>
         <div className="section-head">
           <h2>Evidence log</h2>
-          <span className="meta mono">head {short(log.chain.head, 10, 6)}</span>
+          <span className="meta mono">
+            head {short(log.chain.head, 10, 6)} · select a row for the full entry
+          </span>
         </div>
         <EvidenceTable entries={[...log.entries].reverse().slice(0, 12)} />
       </section>
     </>
-  );
-}
-
-export function EvidenceTable({ entries }: { entries: EvidenceLog['entries'] }) {
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th className="num">Seq</th>
-            <th>Time</th>
-            <th>Kind</th>
-            <th>Agent</th>
-            <th>Entry hash</th>
-            <th>Previous</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr key={e.seq}>
-              <td className="num">{e.seq}</td>
-              <td className="mono dim">{jst(e.at)}</td>
-              <td>
-                <State tone={kindTone(e.kind)}>{e.kind}</State>
-              </td>
-              <td className="mono">{e.agentId ? `#${tokenNumber(e.agentId)}` : '—'}</td>
-              <td className="mono">{short(e.hash, 10, 4)}</td>
-              <td className="mono dim">{short(e.prevHash, 10, 4)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -290,8 +297,8 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
       ) : (
         <div className="notice">
           {served
-            ? 'No drill has run yet. It runs in Phase 3 (12/5), with a CCDExplorer link for every step.'
-            : 'The Desk does not serve the drill record yet (GET /kya/drill).'}
+            ? 'No drill has run yet. When it runs, every step links to its transaction on CCDExplorer.'
+            : 'The drill record is not available from the Desk yet.'}
         </div>
       )}
     </div>

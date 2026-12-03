@@ -230,11 +230,11 @@ section {
   font-size: var(--fs-small);
 }
 .figure .value {
-  font: 400 1.6rem/1.2 var(--mono);
+  font: 400 clamp(1.15rem, 4.6vw, 1.6rem) / 1.2 var(--mono);
+  white-space: nowrap;
   letter-spacing: -0.02em;
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 .figure .value .unit {
   font-size: 0.8rem;
@@ -515,6 +515,7 @@ tbody tr.link:hover {
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     background: var(--bg);
   }
   .drill-head {
@@ -550,6 +551,18 @@ tbody tr.link:hover {
   }
   .grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+/* Narrow screens: secondary columns drop; each table still scrolls on its own if needed. */
+@media (max-width: 640px) {
+  .secondary,
+  .secondary-inline {
+    display: none;
+  }
+  td.summary,
+  td.wrap {
+    white-space: normal;
+    min-width: 12ch;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -609,4 +622,73 @@ tbody tr.link:hover {
 }
 .live dd {
   margin: 0;
+}
+
+.figure .sub-line {
+  margin-top: 4px;
+}
+td.summary {
+  color: var(--text-2);
+  white-space: normal;
+  min-width: 24ch;
+}
+tr.accent td {
+  background: var(--signal-soft);
+}
+tr.accent td:first-child {
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+tr.open td {
+  background: var(--surface);
+}
+tr.entry-json td {
+  height: auto;
+  padding: 0 0 12px;
+  background: var(--surface);
+}
+tr.entry-json pre {
+  margin: 0;
+  padding: 12px 14px;
+  font: 400 var(--fs-mono) / 1.55 var(--mono);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+}
+tr.flagged td {
+  background: var(--warn-soft);
+}
+.note-link {
+  font: 400 var(--fs-mono) / 1 var(--mono);
+  color: var(--blue-2);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 8px;
+  cursor: pointer;
+}
+.note-link:hover {
+  text-decoration: underline;
+}
+.annotation {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--warn);
+  background: var(--surface);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+.annotation p {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.note {
+  color: var(--text-3);
+  font-size: var(--fs-small);
+  margin: 0 0 10px;
+}
+.live dd .state.bad {
+  color: var(--signal);
 }

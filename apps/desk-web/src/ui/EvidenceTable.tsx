@@ -1,0 +1,75 @@
+import { Fragment, useState } from 'react';
+import type { EvidenceEntry } from '../api.js';
+import { entrySummary } from '../evidence.js';
+import { jst, short, tokenNumber } from '../format.js';
+import { State, kindTone } from './kit.js';
+
+/**
+ * The evidence log, newest first. Each row says what the entry did; a click opens the full entry
+ * as JSON. `showAgent` is off on an agent's own page. Columns marked secondary drop on narrow screens.
+ */
+export function EvidenceTable({
+  entries,
+  showAgent = true,
+}: {
+  entries: readonly EvidenceEntry[];
+  showAgent?: boolean;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  const cols = showAgent ? 6 : 5;
+  const toggle = (seq: number) => setOpen((o) => (o === seq ? null : seq));
+  return (
+    <div className="table-wrap">
+      <table className="evidence">
+        <thead>
+          <tr>
+            <th className="num">Seq</th>
+            <th className="secondary">Time</th>
+            <th>Kind</th>
+            {showAgent ? <th className="secondary">Agent</th> : null}
+            <th>What it did</th>
+            <th className="secondary">Entry hash</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((e) => {
+            const accent = kindTone(e.kind) === 'bad';
+            const isOpen = open === e.seq;
+            return (
+              <Fragment key={e.seq}>
+                <tr
+                  id={`entry-${e.seq}`}
+                  className={`link${accent ? ' accent' : ''}${isOpen ? ' open' : ''}`}
+                  onClick={() => toggle(e.seq)}
+                  onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && toggle(e.seq)}
+                  tabIndex={0}
+                  aria-expanded={isOpen}
+                >
+                  <td className="num">{e.seq}</td>
+                  <td className="mono dim secondary">{jst(e.at)}</td>
+                  <td>
+                    <State tone={kindTone(e.kind)}>{e.kind}</State>
+                  </td>
+                  {showAgent ? (
+                    <td className="mono secondary">
+                      {e.agentId ? `#${tokenNumber(e.agentId)}` : '—'}
+                    </td>
+                  ) : null}
+                  <td className="summary">{entrySummary(e)}</td>
+                  <td className="mono dim secondary">{short(e.hash, 10, 4)}</td>
+                </tr>
+                {isOpen ? (
+                  <tr className="entry-json">
+                    <td colSpan={cols}>
+                      <pre>{JSON.stringify(e, null, 2)}</pre>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

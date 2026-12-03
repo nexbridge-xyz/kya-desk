@@ -1,0 +1,135 @@
+/**
+ * What the evidence log says, in words: one summary per entry, the loads with any annotation that
+ * explains them, and the counts on the overview. Pure functions over the Desk's evidence entries.
+ */
+import type { AgentRow, Check, EvidenceEntry } from './api.js';
+import { yenShort } from './format.js';
+
+type Tx = { hash?: string; explorerUrl?: string; finalizedAt?: string };
+type DecisionRecord = { tier?: number; outcome?: string; checks?: Check[]; decidedAt?: string };
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const txOf = (p: Record<string, unknown>): Tx | undefined =>
+  p.tx && typeof p.tx === 'object' ? p.tx : undefined;
+export const isFakeTx = (tx: Tx | undefined): boolean =>
+  tx?.explorerUrl?.startsWith('fake://') ?? false;
+
+/** The first sentence of a text, without its full stop. */
+export function firstSentence(text: string): string {
+  const line = text.split('\n')[0]!.trim();
+  const m = /^(.+?[.!?])(\s|$)/.exec(line);
+  return (m ? m[1]! : line).replace(/\.$/, '');
+}
+
+export function decisionOf(e: EvidenceEntry): DecisionRecord | undefined {
+  if (e.kind !== 'decision') return undefined;
+  const r = e.payload.record;
+  return r && typeof r === 'object' ? r : undefined;
+}
+
+/** What an entry did, in a few words: "approved Tier 2, 15/15", "load ¥10,000.00 · fake rail". */
+export function entrySummary(e: EvidenceEntry): string {
+  const p = e.payload;
+  switch (e.kind) {
+    case 'decision': {
+      const r = decisionOf(e);
+      if (!r) return 'decision';
+      const checks = r.checks ?? [];
+      const passed = checks.filter((c) => c.passed).length;
+      const verb =
+        r.outcome === 'approved'
+          ? 'approved'
+          : r.outcome === 'rejected'
+            ? 'refused'
+            : (r.outcome ?? 'decided');
+      const failed = checks.find((c) => !c.passed);
+      return `${verb} Tier ${r.tier ?? '?'}, ${passed}/${checks.length}${failed ? ` · failed ${failed.id}` : ''}`;
+    }
+    case 'load': {
+      const amount = str(p.amount);
+      return `load ${amount ? yenShort(amount) : '?'}${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+    }
+    case 'annotation':
+      return firstSentence(str(p.text) ?? 'annotation');
+    case 'anchor':
+      return `anchored log head${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+    default: {
+      const why = str(p.reason) ?? str(p.text);
+      return why ? `${e.kind}: ${firstSentence(why)}` : e.kind;
+    }
+  }
+}
+
+/** Annotations that name this entry in their `about` list. */
+export function annotationsAbout(entries: readonly EvidenceEntry[], seq: number): EvidenceEntry[] {
+  return entries.filter(
+    (e) =>
+      e.kind === 'annotation' && Array.isArray(e.payload.about) && e.payload.about.includes(seq),
+  );
+}
+
+export interface LoadRow {
+  seq: number;
+  at: string;
+  amount: string;
+  tx?: Tx;
+  /** Loads for this agent on the same UTC day, this one included, went above the daily load. */
+  aboveDailyLoad: boolean;
+  /** The annotations that explain this load. */
+  notes: EvidenceEntry[];
+}
+
+const minor = (amount: string): bigint => {
+  const m = /^(\d+)\.(\d{2})$/.exec(amount);
+  return m ? BigInt(m[1]! + m[2]!) : 0n;
+};
+
+/** The agent's loads, newest first, each marked if the day's total went above the daily load. */
+export function loadRows(
+  entries: readonly EvidenceEntry[],
+  dailyLoad: string | undefined,
+): LoadRow[] {
+  const limit = dailyLoad ? minor(dailyLoad) : undefined;
+  const perDay = new Map<string, bigint>();
+  const rows: LoadRow[] = [];
+  for (const e of [...entries].sort((a, b) => a.seq - b.seq)) {
+    if (e.kind !== 'load') continue;
+    const amount = str(e.payload.amount) ?? '0.00';
+    const day = e.at.slice(0, 10);
+    const total = (perDay.get(day) ?? 0n) + minor(amount);
+    perDay.set(day, total);
+    const tx = txOf(e.payload);
+    rows.push({
+      seq: e.seq,
+      at: e.at,
+      amount,
+      ...(tx ? { tx } : {}),
+      aboveDailyLoad: limit !== undefined && total > limit,
+      notes: annotationsAbout(entries, e.seq),
+    });
+  }
+  return rows.reverse();
+}
+
+export interface OverviewCounts {
+  listed: number;
+  /** Applications the Desk refused (decision entries with outcome rejected). */
+  refused: number;
+  /** Listed agents whose wallet the watcher saw on the deny list. */
+  frozen: number;
+  lastAnchor?: { seq: number; at: string; tx?: Tx };
+}
+
+export function overviewCounts(
+  agents: readonly AgentRow[],
+  entries: readonly EvidenceEntry[],
+): OverviewCounts {
+  const anchor = [...entries].reverse().find((e) => e.kind === 'anchor');
+  const tx = anchor ? txOf(anchor.payload) : undefined;
+  return {
+    listed: agents.filter((a) => a.status === 'active').length,
+    refused: entries.filter((e) => decisionOf(e)?.outcome === 'rejected').length,
+    frozen: agents.filter((a) => a.status === 'frozen' || a.watch?.denyListed === true).length,
+    ...(anchor ? { lastAnchor: { seq: anchor.seq, at: anchor.at, ...(tx ? { tx } : {}) } } : {}),
+  };
+}

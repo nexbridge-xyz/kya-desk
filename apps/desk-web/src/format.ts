@@ -71,3 +71,16 @@ export function sumAmounts(amounts: readonly string[]): string {
   }, 0n);
   return `${minor / 100n}.${(minor % 100n).toString().padStart(2, '0')}`;
 }
+
+/** "10000.00" → "¥10,000"; keeps the decimals only when they are not zero. */
+export const yenShort = (amount: string): string => yen(amount.replace(/\.0+$/, ''));
+
+/** A CCD balance with six decimals, rounded half up to two: "19871.066675" → "19,871.07". */
+export function ccd2(amount: string): string {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(amount.trim());
+  if (!m) return amount;
+  const frac = (m[2] ?? '').padEnd(3, '0');
+  let cents = BigInt(m[1]!) * 100n + BigInt(frac.slice(0, 2));
+  if (Number(frac[2]) >= 5) cents += 1n;
+  return groupDigits(`${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`);
+}
