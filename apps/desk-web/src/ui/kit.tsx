@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+
+export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'none';
+
+/** A state: a dot and the state's name in mono. */
+export function State({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={`state ${tone === 'none' ? '' : tone}`}>{children}</span>;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="eyebrow">{children}</p>;
+}
+
+export function Figure(props: { label: string; value: ReactNode; unit?: string; sub?: ReactNode }) {
+  return (
+    <div className="figure">
+      <div className="label">{props.label}</div>
+      <div className="value">
+        {props.value}
+        {props.unit ? <span className="unit">{props.unit}</span> : null}
+      </div>
+      {props.sub ? <div className="sub">{props.sub}</div> : null}
+    </div>
+  );
+}
+
+export type Load<T> =
+  { state: 'loading' } | { state: 'error'; error: string } | { state: 'ready'; data: T };
+
+/** Loads once per key; refreshes every `everyMs` if given. */
+export function useLoad<T>(key: string, load: () => Promise<T>, everyMs?: number): Load<T> {
+  const [value, setValue] = useState<Load<T>>({ state: 'loading' });
+  useEffect(() => {
+    let live = true;
+    const run = () =>
+      load().then(
+        (data) => live && setValue({ state: 'ready', data }),
+        (err: unknown) =>
+          live &&
+          setValue({ state: 'error', error: err instanceof Error ? err.message : String(err) }),
+      );
+    void run();
+    const timer = everyMs ? setInterval(() => void run(), everyMs) : undefined;
+    return () => {
+      live = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [key]);
+  return value;
+}
+
+export function Problem({ title, error }: { title: string; error: string }) {
+  return (
+    <div className="panel error" role="alert">
+      <strong>{title}</strong>
+      <div className="mono" style={{ marginTop: 6, fontSize: '0.75rem' }}>
+        {error}
+      </div>
+    </div>
+  );
+}
+
+export const kindTone = (kind: string): Tone =>
+  kind === 'decision'
+    ? 'info'
+    : kind === 'load'
+      ? 'ok'
+      : kind === 'freeze' || kind === 'offboard'
+        ? 'bad'
+        : 'none';

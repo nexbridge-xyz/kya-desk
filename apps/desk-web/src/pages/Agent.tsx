@@ -1,0 +1,197 @@
+import { api } from '../api.js';
+import type { Check } from '../api.js';
+import { TIER_NAME, explorerTx, jst, share, tokenNumber, yen } from '../format.js';
+import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
+import { EvidenceTable } from './Overview.js';
+
+export function Agent({ agentId }: { agentId: string }) {
+  const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
+  const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
+  const health = useLoad('health', api.health);
+  const onChain = health.state === 'ready' && health.data.rail !== 'fake';
+
+  if (view.state === 'loading')
+    return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
+  if (view.state === 'error')
+    return (
+      <>
+        <a className="back" href="#/">
+          ← Overview
+        </a>
+        <Problem
+          title={`Agent #${tokenNumber(agentId)} is not listed by this Desk.`}
+          error={view.error}
+        />
+      </>
+    );
+
+  const { agent, balance, decision } = view.data;
+  const record = (
+    decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
+  )?.record;
+  const checks = record?.checks ?? [];
+  const passed = checks.filter((c) => c.passed).length;
+  const receiveOnly = agent.tier === 3;
+
+  return (
+    <>
+      <a className="back" href="#/">
+        ← Overview
+      </a>
+      <Eyebrow>
+        Agent #{tokenNumber(agentId)} · Tier {agent.tier} · {TIER_NAME[agent.tier]}
+      </Eyebrow>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <h1 className="mono" style={{ fontSize: '1.5rem', letterSpacing: '-0.02em' }}>
+          {agentId}
+        </h1>
+        <State tone={agent.status === 'active' ? 'ok' : 'bad'}>{agent.status}</State>
+      </div>
+      <p className="lede">
+        Approved {jst(agent.approvedAt)}. Decision record #{agent.lastDecision.seq} in the evidence
+        log.
+      </p>
+
+      <section className="grid-2">
+        <div className="panel">
+          <Eyebrow>KYAJPY balance</Eyebrow>
+          {'amount' in balance ? (
+            <>
+              <div className="balance">
+                <span className="yen">¥</span>
+                {yen(balance.amount).slice(1)}
+              </div>
+              {receiveOnly ? (
+                <p className="dim" style={{ margin: '10px 0 0' }}>
+                  Receive only. The Desk never loads a Tier 3 account.
+                </p>
+              ) : (
+                <div className="meter">
+                  <div
+                    className="bar"
+                    role="img"
+                    aria-label={`Balance is ${Math.round(share(balance.amount, agent.limits.balanceCap) * 100)}% of the cap`}
+                  >
+                    <div
+                      className="fill"
+                      style={{ width: `${share(balance.amount, agent.limits.balanceCap) * 100}%` }}
+                    />
+                  </div>
+                  <div className="row">
+                    <span>¥0</span>
+                    <span>cap {yen(agent.limits.balanceCap)}</span>
+                  </div>
+                </div>
+              )}
+              <p className="dim mono" style={{ fontSize: 'var(--fs-mono)', margin: '14px 0 0' }}>
+                read {jst(balance.readAt)} from the {balance.rail} rail
+                {balance.rail === 'fake' ? ' (not on chain until KYAJPY is issued)' : ''}
+              </p>
+            </>
+          ) : (
+            <Problem title="The balance could not be read." error={balance.error} />
+          )}
+        </div>
+
+        <div className="panel">
+          <Eyebrow>Mandate and accounts</Eyebrow>
+          <dl className="facts">
+            <dt>Agent wallet</dt>
+            <dd>{agent.agentWallet}</dd>
+            <dt>Owner account</dt>
+            <dd>{agent.ownerAccount}</dd>
+            {!receiveOnly ? (
+              <>
+                <dt>Balance cap</dt>
+                <dd>{yen(agent.limits.balanceCap)}</dd>
+                <dt>Daily load</dt>
+                <dd>{yen(agent.limits.dailyLoad)}</dd>
+              </>
+            ) : null}
+            <dt>Expires</dt>
+            <dd>{jst(agent.limits.expiresAt)}</dd>
+            {agent.mandateHash ? (
+              <>
+                <dt>Mandate hash</dt>
+                <dd>{agent.mandateHash}</dd>
+              </>
+            ) : null}
+          </dl>
+        </div>
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>Tier {agent.tier} checks</h2>
+          <span className="meta mono">
+            {passed} / {checks.length} passed · {record?.outcome ?? 'no record'}
+          </span>
+        </div>
+        <ol className="checks">
+          {checks.map((c, i) => (
+            <li key={`${c.id}-${i}`}>
+              <span className="n">{String(i + 1).padStart(2, '0')}</span>
+              <span>
+                <span className="id">{c.id}</span>
+                <span className="detail">{c.detail}</span>
+              </span>
+              <State tone={c.passed ? 'ok' : 'bad'}>{c.passed ? 'passed' : 'failed'}</State>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {!receiveOnly ? (
+        <section>
+          <div className="section-head">
+            <h2>Loads from the treasury</h2>
+            <span className="meta">{agent.loads.length} loads</span>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th className="num">Amount</th>
+                  <th>Transaction</th>
+                </tr>
+              </thead>
+              <tbody>
+                {agent.loads.map((l) => (
+                  <tr key={l.tx}>
+                    <td className="mono dim">{jst(l.at)}</td>
+                    <td className="num">{yen(l.amount)}</td>
+                    <td className="mono">
+                      {onChain ? (
+                        <a className="ext" href={explorerTx(l.tx)} target="_blank" rel="noreferrer">
+                          {l.tx.slice(0, 16)}… ↗
+                        </a>
+                      ) : (
+                        <span className="dim" title="Fake rail: this hash is not on chain">
+                          {l.tx.slice(0, 16)}… · fake rail
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      <section>
+        <div className="section-head">
+          <h2>Evidence for this agent</h2>
+        </div>
+        {log.state === 'ready' ? (
+          <EvidenceTable entries={[...log.data.entries].reverse()} />
+        ) : log.state === 'error' ? (
+          <Problem title="The evidence log could not be read." error={log.error} />
+        ) : (
+          <p className="skeleton">Reading…</p>
+        )}
+      </section>
+    </>
+  );
+}

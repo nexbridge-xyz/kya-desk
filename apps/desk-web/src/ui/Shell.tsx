@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react';
+import { api } from '../api.js';
+import { State, useLoad } from './kit.js';
+
+export function Shell({ route, children }: { route: string; children: ReactNode }) {
+  const health = useLoad('health', api.health, 10_000);
+  const h = health.state === 'ready' ? health.data : undefined;
+  return (
+    <div className="shell">
+      <aside className="rail">
+        <div className="wordmark">
+          KYA Desk <span className="mono">testnet</span>
+        </div>
+        <nav className="nav" aria-label="Main">
+          <a href="#/" aria-current={route === 'overview' ? 'page' : undefined}>
+            Overview
+          </a>
+        </nav>
+        <div className="rail-foot">
+          <div>Issuer desk for KYAJPY</div>
+          <div>A testnet demo</div>
+          <div>Desk API 127.0.0.1:8410</div>
+        </div>
+      </aside>
+      <main className="main">
+        <div className="topbar">
+          {health.state === 'error' ? (
+            <State tone="bad">desk_unreachable</State>
+          ) : h ? (
+            <State tone="ok">desk_online</State>
+          ) : (
+            <State tone="none">connecting</State>
+          )}
+          {h ? <span className="chip">{h.network}</span> : null}
+          {h ? (
+            <span className="chip" title="Which token rail the Desk runs on">
+              rail: {h.rail}
+              {h.rail === 'fake' ? ' · not on chain' : ''}
+            </span>
+          ) : null}
+          <span className="spacer" />
+          {h?.sponsorBudget ? (
+            <span className="chip" title={`Fee sponsor ${h.sponsorBudget.account}`}>
+              fee sponsor {h.sponsorBudget.balance} CCD{h.sponsorBudget.low ? ' · low' : ''}
+            </span>
+          ) : null}
+        </div>
+        {children}
+      </main>
+    </div>
+  );
+}
