@@ -225,7 +225,21 @@ export type EvidenceKind =
   | 'anchor'
   | 'drill'
   /** A later note on earlier entries; it never changes them. */
-  | 'annotation';
+  | 'annotation'
+  /**
+   * The Desk's token steps move to another rail from here on. Every listing before it ends;
+   * no balance carries over. Payload: RailSwitchPayload.
+   */
+  | 'rail.switch';
+
+/** The payload of a rail.switch entry. */
+export interface RailSwitchPayload {
+  from: TokenRail['kind'];
+  to: TokenRail['kind'];
+  /** The listings that end here, by agent, with the tier they had. */
+  endedListings: Array<{ agentId: AgentId; agentWallet: Address; tier: Tier }>;
+  note: string;
+}
 
 /** One line of the append-only JSONL evidence log. */
 export interface EvidenceEntry<P = unknown> {

@@ -172,7 +172,7 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
   const label = (agentId: string) =>
     ({ '8f06000000000000': 'agent-a (#1679)', '9006000000000000': 'seller (#1680)' })[agentId] ??
     agentId;
-  const logFile = evidenceDir('desk-log.fake.jsonl');
+  const logFile = evidenceDir('desk-log.jsonl');
   const log = readFileSync(logFile, 'utf8')
     .split('\n')
     .filter((l) => l.trim())

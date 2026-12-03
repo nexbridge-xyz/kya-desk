@@ -1,7 +1,7 @@
 /**
  * Checks the hash chain of the Desk's evidence logs. Read-only; needs no key and no network.
  *
- *   pnpm evidence:verify                 # every evidence/desk-log.*.jsonl
+ *   pnpm evidence:verify                 # every evidence/desk-log*.jsonl
  *   pnpm evidence:verify <file.jsonl>…   # the given logs
  *
  * Each line's hash covers its sequence number, time, kind, agent, payload and the previous line's
@@ -15,7 +15,7 @@ import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 const files = process.argv.slice(2).length
   ? process.argv.slice(2).map((f) => path.resolve(process.env.INIT_CWD ?? process.cwd(), f))
   : readdirSync(evidenceDir())
-      .filter((f) => /^desk-log\..+\.jsonl$/.test(f))
+      .filter((f) => /^desk-log(\..+)?\.jsonl$/.test(f))
       .map((f) => evidenceDir(f));
 
 if (files.length === 0) {

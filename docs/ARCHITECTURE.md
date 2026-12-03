@@ -156,7 +156,11 @@ mainnet the issuer's compliance team owns them.
    this agent, wallet and challenge, so every check appears by name in the decision record.
 8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `FakeRail` follows the
    same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
-   and `fake://` links, and the Desk writes a separate evidence log per rail.
+   and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
+   hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
+   move to another rail, ends every listing before it and carries no balance over. A Desk refuses
+   to start on a rail other than the one the log's last switch names. Listings and loads are
+   rebuilt only from the log; the Desk's state file keeps open applications and signed mandates.
 9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
    (JCS, SHA-256), so a changed, removed or reordered line is detected
    (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for Phase 3: after

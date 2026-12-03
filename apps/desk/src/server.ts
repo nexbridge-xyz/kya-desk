@@ -5,6 +5,7 @@
  *   POST /kya/complete   {applicationId, walletSignature, ownerProof?, mandate?} -> decision record
  *   GET  /kya/agents/:id                                                  -> listed agent, its balance on the Desk's rail and its last decision
  *   GET  /evidence[?agentId=]                                             -> evidence entries and chain check
+ *   GET  /kya/status                                                      -> running commit, rail (fake, plt or cis2), network, evidence log
  *   GET  /kya/self-serve                                                  -> today's self-serve count: {day, timeZone, approved, max}
  *   GET  /health
  */
@@ -32,6 +33,10 @@ export interface ServerDeps {
   agentView?: (agentId: string) => AgentWatch | undefined;
   /** The evidence directory for /kya/drill and /kya/census (default REPO_ROOT/evidence). */
   evidenceDir?: string;
+  /** The running build, for /kya/status: git commit and whether code had local changes. */
+  build?: { commit: string; dirty: boolean; startedAt: string };
+  /** The evidence log's path relative to the repository, for /kya/status. */
+  evidenceLog?: string;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -157,6 +162,16 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   app.get('/kya/drill', () => ({ ok: true, record: latestDrill(evidenceDir) }));
   app.get('/kya/census', () => ({ ok: true, census: latestCensus(evidenceDir) }));
   // Today's self-serve count, so the apply page shows the Desk's own number.
+  // Which build runs and which rail the token steps use.
+  app.get('/kya/status', () => ({
+    ok: true,
+    commit: deps.build?.commit ?? 'unknown',
+    dirty: deps.build?.dirty ?? false,
+    startedAt: deps.build?.startedAt,
+    rail: deps.rail.kind,
+    network: deps.network,
+    evidenceLog: deps.evidenceLog,
+  }));
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
