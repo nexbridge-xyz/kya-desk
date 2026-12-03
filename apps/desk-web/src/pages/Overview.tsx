@@ -1,8 +1,19 @@
 import { agentIdsIn, api } from '../api.js';
 import type { AgentView, EvidenceLog } from '../api.js';
-import { DRILL_STEPS, asDrill } from '../drill.js';
-import type { DrillRecord } from '../drill.js';
-import { TIER_NAME, explorerTx, groupDigits, jst, short, tokenNumber, yen } from '../format.js';
+import { useEffect, useState } from 'react';
+import { asDrill, drillView } from '../drill.js';
+import type { DrillRecord, StepState } from '../drill.js';
+import {
+  TIER_NAME,
+  explorerTx,
+  groupDigits,
+  jst,
+  short,
+  sumAmounts,
+  tokenNumber,
+  yen,
+} from '../format.js';
+import type { Tone } from '../ui/kit.js';
 import { Eyebrow, Figure, Problem, State, kindTone, useLoad } from '../ui/kit.js';
 
 interface OverviewData {
@@ -18,13 +29,6 @@ async function loadOverview(): Promise<OverviewData> {
   return { log, agents: agents.filter((a): a is AgentView => a !== undefined) };
 }
 
-/** Sum of decimal strings with two places, without floating point. */
-function sumAmounts(amounts: string[]): string {
-  const minor = amounts.reduce((s, a) => s + BigInt(a.replace('.', '')), 0n);
-  const whole = minor / 100n;
-  return `${whole}.${(minor % 100n).toString().padStart(2, '0')}`;
-}
-
 const go = (agentId: string) => () => {
   window.location.hash = `#/agents/${agentId}`;
 };
@@ -32,7 +36,8 @@ const go = (agentId: string) => () => {
 export function Overview() {
   const data = useLoad('overview', loadOverview, 10_000);
   const census = useLoad('census', api.census);
-  const drillFile = useLoad('drill', api.drill);
+  // Polled every 2 s, so a drill in progress shows up while it runs.
+  const drillFile = useLoad('drill', api.drill, 2_000);
 
   if (data.state === 'loading') return <p className="skeleton">Reading the Desk…</p>;
   if (data.state === 'error')
@@ -194,10 +199,30 @@ export function EvidenceTable({ entries }: { entries: EvidenceLog['entries'] }) 
   );
 }
 
+const STEP_TONE: Record<StepState, Tone> = {
+  not_run: 'none',
+  recorded: 'info',
+  finalized: 'ok',
+  rejected_by_chain: 'bad',
+};
+
+/** Re-renders every 100 ms while `on`, for a counter that runs in real time. */
+function useNow(on: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [on]);
+  return now;
+}
+
 function DrillPanel({ drill, file }: { drill: DrillRecord | undefined; file: string | null }) {
-  const byId = new Map((drill?.steps ?? []).map((s) => [s.id, s]));
-  const seconds =
-    drill?.freezeLatencyMs !== undefined ? (drill.freezeLatencyMs / 1000).toFixed(1) : undefined;
+  // The counter runs only between the revocation and the finalized freeze; a stored result is
+  // shown at once, never counted up.
+  const running = drillView(drill, Date.now()).latency.state === 'running';
+  const now = useNow(running);
+  const { latency, steps } = drillView(drill, now);
   return (
     <div className="panel drill">
       <div className="drill-head">
@@ -210,46 +235,38 @@ function DrillPanel({ drill, file }: { drill: DrillRecord | undefined; file: str
           </p>
         </div>
         <div className="latency" aria-label="Seconds from revocation to finalized freeze">
-          <div className={`value ${seconds ? '' : 'pending'}`}>
-            {seconds ? `${seconds}s` : '—.—s'}
+          <div className={`value ${latency.state === 'measured' ? '' : 'pending'}`}>
+            {latency.state === 'pending' ? '—.—s' : `${latency.seconds.toFixed(1)}s`}
           </div>
-          <div className="label">revocation → freeze finalized</div>
+          <div className="label">
+            {latency.state === 'running'
+              ? 'since revocation · freeze pending'
+              : 'revocation → freeze finalized'}
+          </div>
         </div>
       </div>
       <ol className="steps">
-        {DRILL_STEPS.map((step) => {
-          const done = byId.get(step.id);
-          const tx = done?.tx;
-          return (
-            <li key={step.id}>
-              <div className="what">
-                {step.label}
-                <small>{step.expect}</small>
-              </div>
-              <div>
-                {tx?.outcome === 'rejected' ? (
-                  <State tone="bad">rejected_by_chain</State>
-                ) : tx?.outcome === 'success' ? (
-                  <State tone="ok">finalized</State>
-                ) : done ? (
-                  <State tone="info">recorded</State>
-                ) : (
-                  <State tone="none">not_run</State>
-                )}{' '}
-                {tx?.hash ? (
-                  <a
-                    className="ext mono"
-                    href={tx.explorerUrl ?? explorerTx(tx.hash)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {short(tx.hash, 6, 4)} ↗
-                  </a>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
+        {steps.map((step) => (
+          <li key={step.id}>
+            <div className="what">
+              {step.label}
+              <small>{step.expect}</small>
+            </div>
+            <div>
+              <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}
+              {step.tx?.hash ? (
+                <a
+                  className="ext mono"
+                  href={step.tx.explorerUrl ?? explorerTx(step.tx.hash)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {short(step.tx.hash, 6, 4)} ↗
+                </a>
+              ) : null}
+            </div>
+          </li>
+        ))}
       </ol>
       {file ? (
         <div className="notice mono">Read from {file}</div>

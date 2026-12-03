@@ -61,3 +61,13 @@ export const TIER_NAME: Record<number, string> = {
 
 export const explorerTx = (hash: string): string =>
   `https://ccdexplorer.io/testnet/transaction/${hash}`;
+
+/** Sum of decimal strings with two places, without floating point. */
+export function sumAmounts(amounts: readonly string[]): string {
+  const minor = amounts.reduce((sum, a) => {
+    const m = /^(\d+)\.(\d{2})$/.exec(a);
+    if (!m) throw new Error(`not an amount with two decimals: ${a}`);
+    return sum + BigInt(m[1]! + m[2]!);
+  }, 0n);
+  return `${minor / 100n}.${(minor % 100n).toString().padStart(2, '0')}`;
+}
