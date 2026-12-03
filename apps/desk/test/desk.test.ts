@@ -409,10 +409,15 @@ describe('HTTP API', () => {
       },
     });
     expect(done.json<{ outcome: string }>().outcome).toBe('approved');
-    expect(
-      (await app.inject({ url: '/kya/agents/1679' })).json<{ agent: { tier: number } }>().agent
-        .tier,
-    ).toBe(1);
+    const listed = (await app.inject({ url: '/kya/agents/1679' })).json<{
+      agent: { tier: number; loads: Array<{ amount: string }> };
+      balance: { amount: string; tokenId: string; rail: string };
+    }>();
+    expect(listed.agent.tier).toBe(1);
+    // The balance is read from the rail, and equals the first load here.
+    expect(listed.balance).toMatchObject({ tokenId: 'KYAJPY', rail: 'fake' });
+    expect(listed.balance.amount).toBe(listed.agent.loads[0]?.amount);
+    expect(await rail.balanceOf(WALLET)).toBeGreaterThan(0n);
     const ev = (await app.inject({ url: `/evidence?agentId=${AGENT_A}` })).json<{
       chain: { ok: boolean };
       entries: unknown[];

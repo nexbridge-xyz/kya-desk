@@ -3,13 +3,14 @@
  *
  *   POST /kya/apply      {agentId, tier?, wallet?}                        -> challenge (+ proof request, mandate fields)
  *   POST /kya/complete   {applicationId, walletSignature, ownerProof?, mandate?} -> decision record
- *   GET  /kya/agents/:id                                                  -> listed agent and its last decision
+ *   GET  /kya/agents/:id                                                  -> listed agent, its balance on the Desk's rail and its last decision
  *   GET  /evidence[?agentId=]                                             -> evidence entries and chain check
  *   GET  /health
  */
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
-import type { EvidenceLog, TokenRail } from '@kya-desk/kya-core';
+import { toDecimalString } from '@kya-desk/kya-core';
+import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
@@ -28,7 +29,37 @@ const body = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
+export interface WalletBalance {
+  /** In whole units with the token's decimals, for example "500.00". */
+  amount: string;
+  tokenId: string;
+  rail: TokenRail['kind'];
+  readAt: string;
+}
+
 export function buildServer(deps: ServerDeps): FastifyInstance {
+  // Token id and decimals never change, so the rail is asked once.
+  let tokenInfo: Promise<TokenInfo> | undefined;
+  const token = (): Promise<TokenInfo> =>
+    (tokenInfo ??= deps.rail.info().catch((e: unknown) => {
+      tokenInfo = undefined;
+      throw e;
+    }));
+  const balanceOf = async (wallet: Address): Promise<WalletBalance | { error: string }> => {
+    try {
+      const [minor, info] = await Promise.all([deps.rail.balanceOf(wallet), token()]);
+      return {
+        amount: toDecimalString(minor, info.decimals),
+        tokenId: info.tokenId,
+        rail: deps.rail.kind,
+        readAt: new Date().toISOString(),
+      };
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : String(e);
+      return { error: `The balance could not be read from the ${deps.rail.kind} rail: ${reason}` };
+    }
+  };
+
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 512 * 1024 });
 
   app.get('/health', () => ({ ok: true, network: deps.network, rail: deps.rail.kind }));
@@ -53,12 +84,13 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     return reply.code(result.ok ? 200 : result.status).send(result);
   });
 
-  app.get<{ Params: { id: string } }>('/kya/agents/:id', (request, reply) => {
+  app.get<{ Params: { id: string } }>('/kya/agents/:id', async (request, reply) => {
     const agentId = normalizeAgentId(request.params.id);
     const listed = agentId ? deps.store.agent(agentId) : undefined;
     if (!listed) return reply.code(404).send({ ok: false, error: 'agent not listed by this Desk' });
     const decision = deps.evidence.entries().find((e) => e.seq === listed.lastDecision.seq);
-    return reply.send({ ok: true, agent: listed, decision });
+    const balance = await balanceOf(listed.agentWallet);
+    return reply.send({ ok: true, agent: listed, balance, decision });
   });
 
   app.get<{ Querystring: { agentId?: string } }>('/evidence', (request) => {
