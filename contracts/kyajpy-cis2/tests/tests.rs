@@ -339,5 +339,113 @@ fn a_rejected_transfer_changes_nothing() {
     assert_eq!((t.balance(AGENT), t.balance(SELLER), t.info().total_supply), before);
 }
 
-#[allow(dead_code)]
-fn _receiver_types_compile(_: OwnedEntrypointName) {}
+fn transfer_to(from: AccountAddress, to: Receiver, amount: u64) -> TransferParams<ContractTokenId, TokenAmountU64> {
+    TransferParams::from(vec![concordium_cis2::Transfer {
+        token_id: the_token(),
+        amount:   TokenAmountU64(amount),
+        from:     acc(from),
+        to,
+        data:     AdditionalData::empty(),
+    }])
+}
+
+#[test]
+fn a_batch_is_all_or_nothing() {
+    let mut t = Token::funded();
+    let batch = TransferParams::from(vec![
+        concordium_cis2::Transfer {
+            token_id: the_token(),
+            amount:   TokenAmountU64(1_00),
+            from:     acc(AGENT),
+            to:       Receiver::from_account(SELLER),
+            data:     AdditionalData::empty(),
+        },
+        // OTHER is not on the allow list, so the whole batch fails.
+        concordium_cis2::Transfer {
+            token_id: the_token(),
+            amount:   TokenAmountU64(1_00),
+            from:     acc(AGENT),
+            to:       Receiver::from_account(OTHER),
+            data:     AdditionalData::empty(),
+        },
+    ]);
+    assert_eq!(code(t.update(AGENT, "transfer", &batch)), RECIPIENT_NOT_ALLOWED);
+    assert_eq!((t.balance(AGENT), t.balance(SELLER), t.balance(OTHER)), (100_00, 0, 0));
+}
+
+#[test]
+fn a_zero_transfer_still_obeys_the_lists() {
+    let mut t = Token::funded();
+    t.transfer(AGENT, SELLER, 0, b"").expect("zero between allowed parties");
+    assert_eq!(code(t.transfer(AGENT, OTHER, 0, b"")), RECIPIENT_NOT_ALLOWED);
+}
+
+#[test]
+fn a_contract_recipient_must_be_allowed_and_its_hook_must_accept() {
+    let mut t = Token::funded();
+    let me = t.contract;
+    // This contract's own viewInfo stands in for a receiving contract's hook: it ignores the
+    // parameter and accepts.
+    let hook = Receiver::from_contract(me, OwnedEntrypointName::new_unchecked("viewInfo".into()));
+    assert_eq!(code(t.update(AGENT, "transfer", &transfer_to(AGENT, hook.clone(), 1_00))), RECIPIENT_NOT_ALLOWED);
+
+    t.update(ISSUER, "updateList", &UpdateListParams {
+        list:    List::Allow,
+        action:  ListAction::Add,
+        address: Address::Contract(me),
+    })
+    .expect("allow the contract");
+    t.update(AGENT, "transfer", &transfer_to(AGENT, hook, 1_00)).expect("hook accepts");
+    let r: BalanceOfQueryResponse<TokenAmountU64> = t.view("balanceOf", &BalanceOfQueryParams {
+        queries: vec![BalanceOfQuery {
+            token_id: the_token(),
+            address:  Address::Contract(me),
+        }],
+    });
+    assert_eq!(r.0[0].0, 1_00);
+
+    // A recipient without the hook: the call fails and the transfer is undone.
+    let no_hook = Receiver::from_contract(me, OwnedEntrypointName::new_unchecked("noSuchHook".into()));
+    assert_eq!(code(t.update(AGENT, "transfer", &transfer_to(AGENT, no_hook, 1_00))), -4);
+    assert_eq!(t.balance(AGENT), 99_00);
+}
+
+#[test]
+fn an_operator_can_be_removed() {
+    let mut t = Token::funded();
+    let set = |update| {
+        UpdateOperatorParams(vec![UpdateOperator {
+            update,
+            operator: acc(SELLER),
+        }])
+    };
+    t.update(AGENT, "updateOperator", &set(OperatorUpdate::Add)).expect("add");
+    let removed = t.update(AGENT, "updateOperator", &set(OperatorUpdate::Remove)).expect("remove");
+    assert_eq!(events(&removed), vec![Event::UpdateOperator(UpdateOperatorEvent {
+        update:   OperatorUpdate::Remove,
+        owner:    acc(AGENT),
+        operator: acc(SELLER),
+    })]);
+    assert_eq!(code(t.transfer_as(SELLER, AGENT, SELLER, 1_00, b"")), UNAUTHORIZED);
+}
+
+#[test]
+fn views_report_metadata_and_list_status_for_several_addresses() {
+    let mut t = Token::funded();
+    t.list(ISSUER, List::Deny, ListAction::Add, OTHER).expect("deny");
+    let meta: TokenMetadataQueryResponse = t.view("tokenMetadata", &TokenMetadataQueryParams {
+        queries: vec![the_token()],
+    });
+    assert_eq!(meta.0[0].url, "https://example.invalid/kyajpy.json");
+    let r: ListStatusResponse = t.view("listStatus", &ListStatusParams(vec![acc(AGENT), acc(OTHER)]));
+    assert_eq!(r.0, vec![
+        ListStatus {
+            allowed: true,
+            denied:  false,
+        },
+        ListStatus {
+            allowed: false,
+            denied:  true,
+        },
+    ]);
+}
