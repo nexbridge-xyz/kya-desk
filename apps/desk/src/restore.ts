@@ -79,6 +79,8 @@ export async function restoreFromEvidence(
       if (p.mandateNonce && !store.mandateNonceUsed(p.mandateNonce)) {
         store.useMandateNonce(p.mandateNonce);
       }
+      // Entries written before the log kept nonces still name the accepted mandate's hash.
+      if (r?.outcome === 'approved' && r.mandateHash) store.useMandateHash(r.mandateHash);
       if (i < from) continue;
       if (!r || r.outcome !== 'approved' || !r.limits) continue;
       const previous = store.agent(r.agentId);

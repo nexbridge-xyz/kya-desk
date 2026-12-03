@@ -1074,6 +1074,46 @@ describe('rail switch', () => {
     expect(again.ok && again.failed.map((c) => c.id)).toEqual(['mandate.matches']);
   });
 
+  it('refuses after the switch a mandate accepted before nonces were logged, by its hash', async () => {
+    // As evidence #0 and #5: an approved Tier 2 decision with a mandate hash and no mandateNonce.
+    const fakeEra = await setup();
+    fakeEra.evidence.append(
+      'decision',
+      {
+        record: {
+          ...tier1Record(AGENT_A, WALLET, NOW),
+          ownerAccount: OWNER,
+          tier: 2,
+          mandateHash: 'ab'.repeat(32),
+        },
+      },
+      { agentId: AGENT_A, at: NOW },
+    );
+    switchToPlt(fakeEra.evidence, new Date(NOW.getTime() + 1000));
+    const hashRule = (expect: MandateExpectation): CheckResult[] =>
+      (
+        ['mandate.signature', 'mandate.matches', 'mandate.limits', 'mandate.notExpired'] as const
+      ).map((id) => ({
+        id,
+        passed: id !== 'mandate.matches' || !(expect.hashUsed?.('ab'.repeat(32)) ?? false),
+        detail: id,
+      }));
+    const live = await setup({
+      chain: await treasury(),
+      restartFrom: fakeEra.evidence,
+      mandateChecks: hashRule,
+    });
+    expect(live.store.mandateHashUsed('ab'.repeat(32))).toBe(true);
+    const b = await applyAndSign(live.desk, AGENT_A, 2);
+    const again = await live.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(again.ok && again.failed.map((c) => c.id)).toEqual(['mandate.matches']);
+  });
+
   it('drops applications opened before the switch, so a FakeRail challenge never completes on chain', async () => {
     const chain = await treasury();
     const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');

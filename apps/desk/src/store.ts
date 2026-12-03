@@ -124,6 +124,17 @@ export class DeskStore {
     return before;
   }
 
+  /** Hashes of mandates the Desk accepted: rebuilt from the whole log, never saved. */
+  private readonly mandateHashes = new Set<Sha256Hex>();
+
+  mandateHashUsed(hash: Sha256Hex): boolean {
+    return this.mandateHashes.has(hash);
+  }
+
+  useMandateHash(hash: Sha256Hex): void {
+    this.mandateHashes.add(hash);
+  }
+
   mandateNonceUsed(nonce: string): boolean {
     return this.state.mandateNonces.includes(nonce);
   }
