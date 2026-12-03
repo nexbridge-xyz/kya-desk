@@ -1,7 +1,8 @@
 /**
- * The buyer agent (agent #1679, wallet agent-a). Three operations, used by the MCP tools and the
+ * The buyer agent (agent #1679, wallet agent-a). Four operations, used by the MCP tools and the
  * CLI:
  * - status(): its tier, limits and status as the Desk lists them, and its balance;
+ * - apply(): applies to the Desk for Tier 1 and signs the Desk's challenge with its own key;
  * - quote(): buys USD/JPY demo data from the seller over x402;
  * - payments(): its own payment record.
  *
@@ -32,9 +33,43 @@ export interface AgentDeps {
   scheme: SchemeNetworkClient;
   log: EvidenceLog;
   links: ExplorerLinks;
+  /** Signs a message with agent-a's key (a Concordium account message signature). */
+  signMessage: (message: string) => Promise<unknown>;
+  /** The registry agent this process is. Default #1679; tests set another. */
+  agent?: { id: string; number: number };
   fetch?: typeof fetch;
   now?: () => Date;
 }
+
+interface DeskCheck {
+  id: string;
+  passed: boolean;
+  detail: string;
+}
+
+/** What kya_apply returns: the decision and the first failed check, or why it stopped. */
+export type ApplyResult =
+  | {
+      ok: true;
+      outcome: 'approved' | 'rejected';
+      tier: number;
+      /** The first check that failed, if any. */
+      failed?: DeskCheck;
+      checks: DeskCheck[];
+      decision: { seq: number; hash: string };
+      txs: Array<{ hash: string; outcome: string; explorerUrl: string }>;
+      /** The Desk listed this agent at Tier 1 before: it records the decision and loads nothing. */
+      alreadyListed?: true;
+      limits?: unknown;
+    }
+  | {
+      ok: false;
+      /** Where it stopped: before applying, at /kya/apply, before signing, or at /kya/complete. */
+      step: 'listing' | 'apply' | 'wallet' | 'complete';
+      reason: string;
+      failed?: DeskCheck;
+      checks?: DeskCheck[];
+    };
 
 export type QuoteResult =
   | {
@@ -60,13 +95,111 @@ export class BuyerAgent {
     return `${toDecimalString(amount, this.d.settings.decimals)} ${this.d.settings.asset}`;
   }
 
+  private get agentId(): string {
+    return this.d.agent?.id ?? AGENT_ID;
+  }
+
+  private async deskPost(route: string, body: unknown): Promise<Record<string, unknown>> {
+    const res = await this.fetch(`${this.d.settings.deskUrl}${route}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!json || typeof json.ok !== 'boolean') {
+      throw new Error(`the Desk answered ${route} with HTTP ${res.status} and no decision`);
+    }
+    return json;
+  }
+
+  /**
+   * Applies for Tier 1 (self-serve): asks the Desk for a challenge, checks it names this agent's
+   * own wallet, signs it with the agent's key in this process, and completes. Only the signature
+   * leaves the process.
+   *
+   * An agent the Desk already lists above Tier 1 does not apply: a Tier 1 approval would replace
+   * that listing with Tier 1 limits.
+   */
+  async apply(): Promise<ApplyResult> {
+    const agentId = this.agentId;
+    const before = await this.d.desk.status(agentId);
+    if (!before.reachable)
+      return { ok: false, step: 'listing', reason: before.error ?? 'the Desk is not reachable' };
+    if (before.listing && before.listing.tier > 1) {
+      return {
+        ok: false,
+        step: 'listing',
+        reason: `The Desk already lists this agent at Tier ${before.listing.tier}. A Tier 1 application would replace that listing, so the agent does not apply.`,
+      };
+    }
+    const firstFailed = (checks: DeskCheck[] | undefined) => checks?.find((c) => !c.passed);
+
+    const applied = await this.deskPost('/kya/apply', { agentId, tier: 1 });
+    if (applied.ok !== true) {
+      const checks = applied.checks as DeskCheck[] | undefined;
+      const failed = firstFailed(checks);
+      return {
+        ok: false,
+        step: 'apply',
+        reason: String(applied.error),
+        ...(failed ? { failed } : {}),
+        ...(checks ? { checks } : {}),
+      };
+    }
+    const wallet = applied.agentWallet as string;
+    if (wallet !== this.d.self) {
+      return {
+        ok: false,
+        step: 'wallet',
+        reason: `The registry names wallet ${wallet} for this agent; this agent holds ${this.d.self}, so it does not sign.`,
+      };
+    }
+    const challenge = applied.challenge as { message: string };
+    const walletSignature = await this.d.signMessage(challenge.message);
+    const done = await this.deskPost('/kya/complete', {
+      applicationId: applied.applicationId,
+      walletSignature,
+    });
+    if (done.ok !== true) {
+      const checks = done.checks as DeskCheck[] | undefined;
+      const failed = firstFailed(checks);
+      return {
+        ok: false,
+        step: 'complete',
+        reason: String(done.error),
+        ...(failed ? { failed } : {}),
+        ...(checks ? { checks } : {}),
+      };
+    }
+    const record = done.record as {
+      tier: number;
+      checks: DeskCheck[];
+      txs: Array<{ hash: string; outcome: string; explorerUrl: string }>;
+      limits?: unknown;
+    };
+    const failed = firstFailed(record.checks);
+    return {
+      ok: true,
+      outcome: done.outcome as 'approved' | 'rejected',
+      tier: record.tier,
+      ...(failed ? { failed } : {}),
+      checks: record.checks,
+      decision: done.evidence as { seq: number; hash: string },
+      txs: record.txs.map(({ hash, outcome, explorerUrl }) => ({ hash, outcome, explorerUrl })),
+      ...(before.listing && done.outcome === 'approved' ? { alreadyListed: true as const } : {}),
+      ...(record.limits ? { limits: record.limits } : {}),
+    };
+  }
+
   async status() {
     const s = this.d.settings;
+    const AGENT_ID = this.agentId;
     const [desk, balance] = await Promise.all([this.d.desk.status(AGENT_ID), this.d.balance()]);
     const spent = spentOn(this.d.log, s.asset, this.now());
     const listing = checkListing(desk.listing, this.d.self, this.now());
     return {
-      agent: { number: AGENT_NUMBER, id: AGENT_ID, wallet: this.d.self },
+      agent: { number: this.d.agent?.number ?? AGENT_NUMBER, id: AGENT_ID, wallet: this.d.self },
       desk: desk.listing
         ? {
             tier: desk.listing.tier,
@@ -182,6 +315,6 @@ export class BuyerAgent {
   }
 
   private record(payment: PaymentRecord): void {
-    this.d.log.append('payment', payment, { agentId: AGENT_ID, at: this.now() });
+    this.d.log.append('payment', payment, { agentId: this.agentId, at: this.now() });
   }
 }

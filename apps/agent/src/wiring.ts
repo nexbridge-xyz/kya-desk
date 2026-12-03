@@ -9,6 +9,7 @@ import {
   explorerLinks,
   loadConfig,
   loadDotEnv,
+  signAccountMessage,
 } from '@kya-desk/kya-core';
 import { BuyerAgent } from './agent.js';
 import { CCD, loadAgentSettings } from './config.js';
@@ -41,6 +42,7 @@ export function buildLiveAgent(): { agent: BuyerAgent; describe: string } {
     scheme: new ExactConcordiumMemoScheme({ address: key.address, signer: key.signer }, client),
     log,
     links,
+    signMessage: (message) => signAccountMessage(key.address, message, key.signer),
   });
   return {
     agent,

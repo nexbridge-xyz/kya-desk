@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { startMcpHttp } from '../src/mcp/httpServer.js';
 import { buildMcpServer } from '../src/mcp/tools.js';
-import { TX, listing, makeAgent } from './fakes.js';
+import { AGENT_WALLET, TX, listing, makeAgent } from './fakes.js';
 
 async function connect() {
   const fakes = makeAgent();
@@ -20,11 +20,12 @@ const text = (r: unknown): unknown =>
   JSON.parse((r as { content: Array<{ text: string }> }).content[0]!.text);
 
 describe('MCP tools', () => {
-  it('lists the three tools', async () => {
+  it('lists the four tools', async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'get_fx_quote',
+      'kya_apply',
       'kya_status',
       'list_my_payments',
     ]);
@@ -122,5 +123,108 @@ describe('MCP over HTTP', () => {
     } finally {
       server.close();
     }
+  });
+});
+
+const A = '8f06000000000000';
+const CHALLENGE = '{"agentId":"8f06000000000000","type":"kya-desk-challenge/v1"}';
+const applied = (wallet: string = AGENT_WALLET) => ({
+  ok: true,
+  applicationId: 'app-1',
+  agentId: A,
+  tier: 1,
+  agentWallet: wallet,
+  ownerAccount: 'o',
+  challenge: { message: CHALLENGE, expiresAt: '2026-12-03T10:00:00.000Z' },
+});
+const check = (id: string, passed = true) => ({ id, passed, detail: `${id} detail` });
+const completed = (outcome: 'approved' | 'rejected', checks = [check('registry.found')]) => ({
+  ok: true,
+  outcome,
+  failed: checks.filter((c) => !c.passed),
+  record: {
+    tier: 1,
+    checks,
+    txs: outcome === 'approved' ? [{ hash: 'aa', outcome: 'success', explorerUrl: 'x' }] : [],
+    limits: outcome === 'approved' ? { balanceCap: '1000.00' } : undefined,
+  },
+  evidence: { seq: 12, hash: 'h' },
+});
+
+describe('kya_apply', () => {
+  const unlisted = { reachable: true, error: 'not listed by the Desk' } as const;
+
+  it('applies for Tier 1, signs the challenge itself and returns the decision', async () => {
+    const { client, desk, deskHttp, signer } = await connect();
+    desk.answer = unlisted;
+    deskHttp.answers['/kya/apply'] = applied();
+    deskHttp.answers['/kya/complete'] = completed('approved');
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toMatchObject({ ok: true, outcome: 'approved', decision: { seq: 12 } });
+    expect(signer.signed).toEqual([CHALLENGE]);
+    expect(deskHttp.posted.map((p) => p.route)).toEqual(['/kya/apply', '/kya/complete']);
+    expect(deskHttp.posted[0]!.body).toEqual({ agentId: A, tier: 1 });
+    // Only the signature leaves the process.
+    expect(Object.keys(deskHttp.posted[1]!.body).sort()).toEqual([
+      'applicationId',
+      'walletSignature',
+    ]);
+  });
+
+  it('returns a rejection with the first failed check', async () => {
+    const { client, desk, deskHttp } = await connect();
+    desk.answer = unlisted;
+    deskHttp.answers['/kya/apply'] = applied();
+    deskHttp.answers['/kya/complete'] = completed('rejected', [
+      check('registry.found'),
+      check('badge.valid', false),
+      check('wallet.challenge'),
+    ]);
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(text(r)).toMatchObject({ ok: true, outcome: 'rejected', failed: { id: 'badge.valid' } });
+  });
+
+  it('reports a refusal at /kya/apply as a tool error, without signing', async () => {
+    const { client, desk, deskHttp, signer } = await connect();
+    desk.answer = unlisted;
+    deskHttp.answers['/kya/apply'] = {
+      ok: false,
+      status: 404,
+      error: 'agent not found in the registry',
+      checks: [check('registry.found', false)],
+    };
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toMatchObject({ ok: false, step: 'apply', failed: { id: 'registry.found' } });
+    expect(signer.signed).toEqual([]);
+  });
+
+  it('does not sign a challenge for a wallet it does not hold', async () => {
+    const { client, desk, deskHttp, signer } = await connect();
+    desk.answer = unlisted;
+    deskHttp.answers['/kya/apply'] = applied('3someoneElse');
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(text(r)).toMatchObject({ ok: false, step: 'wallet' });
+    expect(signer.signed).toEqual([]);
+  });
+
+  it('does not apply when the Desk lists it above Tier 1', async () => {
+    const { client, deskHttp } = await connect();
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(text(r)).toMatchObject({ ok: false, step: 'listing' });
+    expect(deskHttp.posted).toEqual([]);
+  });
+
+  it('marks a Tier 1 re-application of a listed agent as already listed', async () => {
+    const { client, desk, deskHttp } = await connect();
+    desk.answer = { reachable: true, listing: listing({ tier: 1 }) };
+    deskHttp.answers['/kya/apply'] = applied();
+    deskHttp.answers['/kya/complete'] = {
+      ...completed('approved'),
+      record: { ...completed('approved').record, txs: [] },
+    };
+    const r = await client.callTool({ name: 'kya_apply', arguments: {} });
+    expect(text(r)).toMatchObject({ ok: true, outcome: 'approved', alreadyListed: true, txs: [] });
   });
 });
