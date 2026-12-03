@@ -134,7 +134,10 @@ export interface DecisionRecord {
   agentWallet: string;
   ownerAccount: string;
   tier: number;
-  outcome: 'approved' | 'rejected';
+  /** already_listed: a Tier 1 application for an agent or wallet the Desk already lists. */
+  outcome: 'approved' | 'rejected' | 'already_listed';
+  /** With already_listed: the listing that stays as it is. */
+  alreadyListed?: { agentId: string; tier: number; decision: { seq: number; hash: string } };
   checks: Check[];
   limits?: { balanceCap: string; dailyLoad?: string; expiresAt: string };
   txs: TxRef[];
@@ -147,6 +150,8 @@ export interface Refusal {
   status: number;
   error: string;
   checks?: Check[];
+  /** When the Desk refuses at /kya/apply because it already lists the agent or wallet. */
+  alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
 }
 
 export type Applied =
@@ -164,7 +169,7 @@ export type Applied =
 export type Completed =
   | {
       ok: true;
-      outcome: 'approved' | 'rejected';
+      outcome: DecisionRecord['outcome'];
       failed: Check[];
       record: DecisionRecord;
       evidence: { seq: number; hash: string };

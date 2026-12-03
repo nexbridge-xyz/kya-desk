@@ -154,11 +154,8 @@ const completed = (outcome: 'approved' | 'rejected', checks = [check('registry.f
 });
 
 describe('kya_apply', () => {
-  const unlisted = { reachable: true, error: 'not listed by the Desk' } as const;
-
   it('applies for Tier 1, signs the challenge itself and returns the decision', async () => {
-    const { client, desk, deskHttp, signer } = await connect();
-    desk.answer = unlisted;
+    const { client, deskHttp, signer } = await connect();
     deskHttp.answers['/kya/apply'] = applied();
     deskHttp.answers['/kya/complete'] = completed('approved');
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
@@ -175,8 +172,7 @@ describe('kya_apply', () => {
   });
 
   it('returns a rejection with the first failed check', async () => {
-    const { client, desk, deskHttp } = await connect();
-    desk.answer = unlisted;
+    const { client, deskHttp } = await connect();
     deskHttp.answers['/kya/apply'] = applied();
     deskHttp.answers['/kya/complete'] = completed('rejected', [
       check('registry.found'),
@@ -188,8 +184,7 @@ describe('kya_apply', () => {
   });
 
   it('reports a refusal at /kya/apply as a tool error, without signing', async () => {
-    const { client, desk, deskHttp, signer } = await connect();
-    desk.answer = unlisted;
+    const { client, deskHttp, signer } = await connect();
     deskHttp.answers['/kya/apply'] = {
       ok: false,
       status: 404,
@@ -203,28 +198,45 @@ describe('kya_apply', () => {
   });
 
   it('does not sign a challenge for a wallet it does not hold', async () => {
-    const { client, desk, deskHttp, signer } = await connect();
-    desk.answer = unlisted;
+    const { client, deskHttp, signer } = await connect();
     deskHttp.answers['/kya/apply'] = applied('3someoneElse');
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
     expect(text(r)).toMatchObject({ ok: false, step: 'wallet' });
     expect(signer.signed).toEqual([]);
   });
 
-  it('does not apply when the Desk lists it above Tier 1', async () => {
-    const { client, deskHttp } = await connect();
+  it('reports the Desk refusing a listed agent at /kya/apply, without signing', async () => {
+    const { client, deskHttp, signer } = await connect();
+    const listedAs = { agentId: A, tier: 2, decision: { seq: 5, hash: 'h5' } };
+    deskHttp.answers['/kya/apply'] = {
+      ok: false,
+      status: 409,
+      error: 'already_listed: agent #1679 is listed at Tier 2',
+      alreadyListed: listedAs,
+    };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
-    expect(text(r)).toMatchObject({ ok: false, step: 'listing' });
-    expect(deskHttp.posted).toEqual([]);
+    expect(text(r)).toMatchObject({ ok: false, step: 'apply', alreadyListed: listedAs });
+    expect(signer.signed).toEqual([]);
   });
 
-  it('does not apply again when the Desk lists it at Tier 1', async () => {
-    const { client, desk, deskHttp, signer } = await connect();
-    desk.answer = { reachable: true, listing: listing({ tier: 1 }) };
+  it("reports the Desk's already_listed decision, with no transactions", async () => {
+    const { client, deskHttp } = await connect();
+    const listedAs = { agentId: A, tier: 1, decision: { seq: 11, hash: 'h11' } };
+    deskHttp.answers['/kya/apply'] = applied();
+    const base = completed('approved');
+    deskHttp.answers['/kya/complete'] = {
+      ...base,
+      outcome: 'already_listed',
+      record: { ...base.record, txs: [], alreadyListed: listedAs },
+    };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
-    expect(text(r)).toMatchObject({ ok: false, step: 'listing' });
-    expect(deskHttp.posted).toEqual([]);
-    expect(signer.signed).toEqual([]);
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toMatchObject({
+      ok: true,
+      outcome: 'already_listed',
+      alreadyListed: listedAs,
+      txs: [],
+    });
   });
 
   it('signs only a KYA Desk challenge for this agent and its own wallet', async () => {

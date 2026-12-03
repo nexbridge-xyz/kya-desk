@@ -5,7 +5,7 @@
 import { toDecimalString } from '@kya-desk/kya-core/amount';
 import { TESTNET_DEFAULTS } from '@kya-desk/kya-core/config';
 import { dayOf } from '@kya-desk/kya-core/day';
-import type { DecisionRecord, EvidenceEntry, TxRef } from './api.js';
+import type { DecisionRecord, EvidenceEntry, Refusal, TxRef } from './api.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const C = TESTNET_DEFAULTS;
@@ -66,24 +66,21 @@ export function approvedOn(entries: readonly EvidenceEntry[], day: string): numb
 export function decisionFor(
   entries: readonly EvidenceEntry[],
   applicationId: string,
-): { seq: number; record: DecisionRecord; alreadyListed?: true } | undefined {
+): { seq: number; record: DecisionRecord } | undefined {
   for (const e of entries) {
     if (e.kind !== 'decision') continue;
-    const p = e.payload as {
-      applicationId?: unknown;
-      record?: DecisionRecord;
-      firstLoad?: unknown;
-    };
-    if (p.applicationId === applicationId && p.record) {
-      // The Desk notes `firstLoad` when the wallet was already listed and loaded.
-      return {
-        seq: e.seq,
-        record: p.record,
-        ...(typeof p.firstLoad === 'string' ? { alreadyListed: true as const } : {}),
-      };
-    }
+    const p = e.payload as { applicationId?: unknown; record?: DecisionRecord };
+    if (p.applicationId === applicationId && p.record) return { seq: e.seq, record: p.record };
   }
   return undefined;
+}
+
+/**
+ * The Desk's answer when it already lists the agent: an already_listed decision at /kya/complete,
+ * or a refusal at /kya/apply that names the listing. The page reports it as the Desk gives it.
+ */
+export function listedRefusal(r: Refusal): boolean {
+  return r.alreadyListed !== undefined || /already[ _]listed/i.test(r.error);
 }
 
 /** The first load the Desk logged for this application: its amount and transaction. */

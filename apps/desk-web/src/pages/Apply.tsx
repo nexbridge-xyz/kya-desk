@@ -11,6 +11,7 @@ import {
   mcpExample,
   decisionFor,
   findBrowserWallet,
+  listedRefusal,
   loadFor,
   today,
   txRows,
@@ -25,8 +26,6 @@ type Decided = {
   record: DecisionRecord;
   seq: number;
   load?: { amount: string; hash: string };
-  /** The wallet was already listed and loaded: the Desk recorded the decision, no new load. */
-  alreadyListed?: true;
 };
 
 type Phase =
@@ -271,13 +270,22 @@ export function Apply() {
 
 function RefusalView({ refusal, step }: { refusal: Refusal; step: 'apply' | 'complete' }) {
   const checks = refusal.checks ?? [];
+  const listed = listedRefusal(refusal);
   return (
     <section className="result" role="status">
       <div className="section-head">
-        <h2>Refused</h2>
+        <h2>{listed ? <State tone="none">already listed</State> : 'Refused'}</h2>
         <span className="meta mono">{step === 'apply' ? 'at /kya/apply' : 'at /kya/complete'}</span>
       </div>
-      <FailedLine checks={checks} fallback={refusal.error} />
+      {listed ? (
+        <p className="plain-line">
+          The Desk already lists this agent
+          {refusal.alreadyListed ? ` at Tier ${refusal.alreadyListed.tier}` : ''}, so it issued no
+          challenge and changed nothing. The Desk says: {refusal.error}
+        </p>
+      ) : (
+        <FailedLine checks={checks} fallback={refusal.error} />
+      )}
       {checks.length ? <Checks checks={checks} /> : null}
     </section>
   );
@@ -345,26 +353,32 @@ function ChallengeView(props: {
 function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
   const { record, seq } = decided;
   const approved = record.outcome === 'approved';
+  const listed = record.outcome === 'already_listed';
   const passed = record.checks.filter((c) => c.passed).length;
   const rows = approved ? txRows(record, decided.load) : [];
   return (
     <section className="result" role="status">
       <div className="section-head">
         <h2>
-          <State tone={approved ? 'ok' : 'bad'}>{approved ? 'approved' : 'refused'}</State> Tier{' '}
-          {record.tier}
+          <State tone={approved ? 'ok' : listed ? 'none' : 'bad'}>
+            {approved ? 'approved' : listed ? 'already listed' : 'refused'}
+          </State>{' '}
+          Tier {record.tier}
         </h2>
         <span className="meta mono">
           {passed} / {record.checks.length} passed · decision #{seq}
         </span>
       </div>
-      {approved && decided.alreadyListed ? (
+      {listed ? (
         <p className="plain-line">
-          Already listed. The Desk recorded this decision and made no new load: agent #
-          {tokenNumber(app.agentId)} was already on the allow list and had its first load.
+          Already listed. The Desk lists agent #
+          {tokenNumber(record.alreadyListed?.agentId ?? app.agentId)}
+          {record.alreadyListed
+            ? ` at Tier ${record.alreadyListed.tier} (decision #${record.alreadyListed.decision.seq})`
+            : ''}
+          , so this application changed nothing: no load, and the same tier, cap and expiry.
         </p>
-      ) : null}
-      {approved ? (
+      ) : approved ? (
         <>
           {rows.length ? (
             <div className="table-wrap">
@@ -406,7 +420,7 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
                 </tbody>
               </table>
             </div>
-          ) : decided.alreadyListed ? null : (
+          ) : (
             <p className="help">No new transaction.</p>
           )}
         </>
@@ -414,7 +428,7 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
         <FailedLine checks={record.checks} fallback="The Desk refused this application." />
       )}
       <Checks checks={record.checks} />
-      {approved ? (
+      {approved || listed ? (
         <p>
           <a className="ext" href={`#/agents/${app.agentId}`}>
             Agent #{tokenNumber(app.agentId)} →

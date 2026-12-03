@@ -41,6 +41,8 @@ export interface AgentDeps {
   now?: () => Date;
 }
 
+type ListingRef = { agentId: string; tier: number; decision?: { seq: number; hash: string } };
+
 interface DeskCheck {
   id: string;
   passed: boolean;
@@ -51,24 +53,27 @@ interface DeskCheck {
 export type ApplyResult =
   | {
       ok: true;
-      outcome: 'approved' | 'rejected';
+      /** already_listed: the Desk already lists this agent or wallet and changed nothing. */
+      outcome: 'approved' | 'rejected' | 'already_listed';
       tier: number;
       /** The first check that failed, if any. */
       failed?: DeskCheck;
       checks: DeskCheck[];
       decision: { seq: number; hash: string };
       txs: Array<{ hash: string; outcome: string; explorerUrl: string }>;
-      /** The Desk listed this agent at Tier 1 before: it records the decision and loads nothing. */
-      alreadyListed?: true;
+      /** With already_listed: the listing the Desk keeps as it is, as the Desk names it. */
+      alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
       limits?: unknown;
     }
   | {
       ok: false;
-      /** Where it stopped: before applying, at /kya/apply, before signing, or at /kya/complete. */
-      step: 'listing' | 'apply' | 'wallet' | 'complete';
+      /** Where it stopped: at /kya/apply, before signing, or at /kya/complete. */
+      step: 'apply' | 'wallet' | 'complete';
       reason: string;
       failed?: DeskCheck;
       checks?: DeskCheck[];
+      /** The Desk refused because it already lists this agent or wallet, as the Desk names it. */
+      alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
     };
 
 export type QuoteResult =
@@ -118,26 +123,11 @@ export class BuyerAgent {
    * own wallet, signs it with the agent's key in this process, and completes. Only the signature
    * leaves the process.
    *
-   * An agent the Desk already lists does not apply: today an approval rewrites the listing, and
-   * above Tier 1 it would replace it with Tier 1 limits.
+   * For an agent the Desk already lists, the Desk decides and the result says so: a refusal at
+   * /kya/apply or an already_listed decision, with nothing changed.
    */
   async apply(): Promise<ApplyResult> {
     const agentId = this.agentId;
-    const before = await this.d.desk.status(agentId);
-    if (!before.reachable)
-      return { ok: false, step: 'listing', reason: before.error ?? 'the Desk is not reachable' };
-    // Until the Desk records an explicit already_listed outcome, any approval of a listed agent
-    // rewrites its listing (and above Tier 1 would downgrade it), so a listed agent does not apply.
-    if (before.listing) {
-      return {
-        ok: false,
-        step: 'listing',
-        reason:
-          before.listing.tier > 1
-            ? `The Desk already lists this agent at Tier ${before.listing.tier}. A Tier 1 application would replace that listing, so the agent does not apply.`
-            : 'The Desk already lists this agent at Tier 1. It does not apply again until the Desk records re-applications as already listed.',
-      };
-    }
     const firstFailed = (checks: DeskCheck[] | undefined) => checks?.find((c) => !c.passed);
 
     const applied = await this.deskPost('/kya/apply', { agentId, tier: 1 });
@@ -150,15 +140,13 @@ export class BuyerAgent {
         reason: String(applied.error),
         ...(failed ? { failed } : {}),
         ...(checks ? { checks } : {}),
+        ...(applied.alreadyListed ? { alreadyListed: applied.alreadyListed as ListingRef } : {}),
       };
     }
-    const result = await this.completeChallenge(
+    return this.completeChallenge(
       String(applied.applicationId),
       (applied.challenge as { message: string }).message,
     );
-    return result.ok && before.listing && result.outcome === 'approved'
-      ? { ...result, alreadyListed: true }
-      : result;
   }
 
   /**
@@ -210,17 +198,19 @@ export class BuyerAgent {
       checks: DeskCheck[];
       txs: Array<{ hash: string; outcome: string; explorerUrl: string }>;
       limits?: unknown;
+      alreadyListed?: ListingRef;
     };
     const failed = firstFailed(record.checks);
     return {
       ok: true,
-      outcome: done.outcome as 'approved' | 'rejected',
+      outcome: done.outcome as 'approved' | 'rejected' | 'already_listed',
       tier: record.tier,
       ...(failed ? { failed } : {}),
       checks: record.checks,
       decision: done.evidence as { seq: number; hash: string },
       txs: record.txs.map(({ hash, outcome, explorerUrl }) => ({ hash, outcome, explorerUrl })),
       ...(record.limits ? { limits: record.limits } : {}),
+      ...(record.alreadyListed ? { alreadyListed: record.alreadyListed } : {}),
     };
   }
 

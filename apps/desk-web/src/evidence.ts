@@ -41,7 +41,9 @@ export function entrySummary(e: EvidenceEntry): string {
           ? 'approved'
           : r.outcome === 'rejected'
             ? 'refused'
-            : (r.outcome ?? 'decided');
+            : r.outcome === 'already_listed'
+              ? 'already listed'
+              : (r.outcome ?? 'decided');
       const failed = checks.find((c) => !c.passed);
       return `${verb} Tier ${r.tier ?? '?'}, ${passed}/${checks.length}${failed ? ` · failed ${failed.id}` : ''}`;
     }

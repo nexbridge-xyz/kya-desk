@@ -36,6 +36,11 @@ describe('entrySummary', () => {
     ).toBe('approved Tier 2, 15/15');
     expect(
       entrySummary(
+        e('decision', { record: { tier: 1, outcome: 'already_listed', checks: checks(8) } }),
+      ),
+    ).toBe('already listed Tier 1, 8/8');
+    expect(
+      entrySummary(
         e('decision', {
           record: { tier: 1, outcome: 'rejected', checks: checks(4, 'wallet.challenge') },
         }),

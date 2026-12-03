@@ -2,7 +2,7 @@
  * kya_apply against the running Desk (KYA_DESK_URL, default 127.0.0.1:8410). Opt-in:
  * `pnpm test:int`. Loads no key from ~/.kya-desk:
  * - an unknown agent number is refused at /kya/apply (nothing written);
- * - #1679, listed at Tier 2, stops before applying (nothing written);
+ * - #1679, listed at Tier 2, is refused at /kya/apply as already listed (nothing written);
  * - #1697 signed with a throwaway key is rejected at wallet.challenge. This one writes a rejected
  *   decision for #1697 to the Desk's log; a rejection does not change the listing.
  */
@@ -59,10 +59,10 @@ run('kya_apply against the Desk', () => {
     expect(signed).toEqual([]);
   });
 
-  it('an agent the Desk already lists at Tier 2 (#1679) does not apply', async () => {
+  it('#1679, listed at Tier 2, is refused at /kya/apply as already listed', async () => {
     const { agent, signed } = agentFor(1679);
     const r = await agent.apply();
-    expect(r).toMatchObject({ ok: false, step: 'listing' });
+    expect(r).toMatchObject({ ok: false, step: 'apply', alreadyListed: { tier: 2 } });
     expect(signed).toEqual([]);
   });
 

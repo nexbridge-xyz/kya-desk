@@ -8,6 +8,7 @@ import {
   approvedOn,
   curlExample,
   decisionFor,
+  listedRefusal,
   loadFor,
   mcpExample,
   today,
@@ -107,17 +108,26 @@ describe('apply page', () => {
     expect(c).not.toMatch(/key|seed|private/i);
   });
 
-  it('flags a decision the Desk made for an agent already listed and loaded', () => {
-    const r = record('approved', []);
-    const entries = [
-      e('decision', {
-        applicationId: 'app-9',
-        record: r,
-        firstLoad: 'already listed and loaded; no second first load',
-      }),
-    ];
-    expect(decisionFor(entries, 'app-9')).toMatchObject({ alreadyListed: true });
+  it("reads already listed from the Desk's answer, not from the page's own check", () => {
+    const listedAs = { agentId: A, tier: 1, decision: { seq: 11, hash: 'h11' } };
+    const r = {
+      ...record('approved', []),
+      outcome: 'already_listed' as const,
+      alreadyListed: listedAs,
+    };
+    const entries = [e('decision', { applicationId: 'app-9', record: r })];
+    expect(decisionFor(entries, 'app-9')?.record).toMatchObject({
+      outcome: 'already_listed',
+      alreadyListed: listedAs,
+    });
     expect(loadFor(entries, 'app-9')).toBeUndefined();
+    expect(listedRefusal({ ok: false, status: 409, error: 'x', alreadyListed: listedAs })).toBe(
+      true,
+    );
+    expect(listedRefusal({ ok: false, status: 409, error: 'already_listed: #1679' })).toBe(true);
+    expect(
+      listedRefusal({ ok: false, status: 404, error: 'agent not found in the registry' }),
+    ).toBe(false);
   });
 
   it('names the SDK call that makes walletSignature, and shows the MCP call', () => {
