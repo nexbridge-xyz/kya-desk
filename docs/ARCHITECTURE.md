@@ -93,6 +93,12 @@ approved or rejected.
 `setAgentWallet`; it names no stand-in. So an agent without one fails `wallet.registered`, and the
 Desk never falls back to the owner account.
 
+**A day is a day in Japan time.** The daily load and the self-serve cap of new agents a day count
+per calendar day in `dayTimeZone` (`packages/kya-core/src/config.ts`; `KYA_DAY_TIME_ZONE` overrides
+it). The default is Asia/Tokyo, since a yen issuer counts its days in Japan time and the UI shows
+JST: a day runs from 00:00 to 24:00 JST (15:00 to 15:00 UTC). Times in the evidence log stay in
+UTC.
+
 **Watcher intervals.** Registry status and the two lists: every 5 seconds. Badge, card and
 balances: every minute. Chain reads go through the Desk's limit of 2 requests a second, so with
 many listed agents a round takes longer than 5 seconds; a round never overlaps the one before it.
@@ -140,4 +146,11 @@ mainnet the issuer's compliance team owns them.
    and `fake://` links, and the Desk writes a separate evidence log per rail.
 9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
    (JCS, SHA-256), so a changed, removed or reordered line is detected
-   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for the drill.
+   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for Phase 3: after
+   each drill and once a day. Until then the UI shows "head not anchored yet".
+
+   **Known gap: a decision is written after its chain actions.** The Desk appends the decision
+   record only once the allow-list entry and the first load have finished, so a crash between
+   them would leave a listed or loaded wallet with no evidence entry. `pnpm verify` (*planned*,
+   Phase 3) compares the chain with the log and reports any such wallet. If it is cheap after
+   Phase 3, the Desk will write the decision first and a result entry after each chain action.
