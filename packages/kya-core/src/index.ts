@@ -25,3 +25,4 @@ export * from './tiers.js';
 export * from './paths.js';
 export * from './roles.js';
 export * from './memo.js';
+export * from './drill.js';
