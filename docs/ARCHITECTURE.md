@@ -13,7 +13,7 @@ phases.
 | Part | What it does | Where |
 | --- | --- | --- |
 | `kya-core` | Rules and chain access: tier checks, mandates, owner-proof requests and verification, the evidence log, the registry reader and writer, badge checks, token rails. | `packages/kya-core` |
-| Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
+| Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
 | Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. Freezing a wallet on chain when its agent is revoked is *planned* (Phase 3). | `apps/desk` |
@@ -80,12 +80,18 @@ when the checks fail. Refusals before a decision (unknown, used or expired chall
 with an error and write no record; every completed application writes one decision record:
 approved, rejected or already_listed.
 
-**Self-serve never changes a listing.** A Tier 1 application for an agent or wallet the Desk
-already lists, at any tier, ends in `already_listed`: the record names the current listing and
-its tier, nothing is loaded, and the tier, cap and expiry stay as they are. It does not count
-toward the new agents a day. **A frozen or offboarded wallet does not come back through the
-Desk.** An application for such an agent or wallet, at any tier, is refused at apply and again at
-complete (409, no record), with a pointer to the issuer, who alone can restore it.
+**Self-serve never changes a listing.** A Tier 1 application for an agent or wallet with a
+current listing (active and not expired), at any tier, is answered `already_listed` at
+`/kya/apply`, with the listing's tier, before any challenge is issued, and nothing is written.
+`/kya/complete` decides one application at a time per agent and per wallet and checks again, so
+of two applications that run at once the second is recorded as `already_listed`: no load, and
+the tier, cap and expiry stay as they are. **The self-serve cap counts new Tier 1 agents.** A
+Tier 1 approval counts toward the 20 a day when the agent and its wallet had no current listing
+at that moment; re-applications and Tier 2 and 3 approvals do not count. `GET /kya/self-serve`
+gives today's count. **A wallet stopped for a trigger does not come back through the Desk.** An
+agent or wallet the Desk froze or offboarded because of a revocation, a badge failure, an owner's
+panic or an incident is refused at apply and again at complete (409, no record), with a pointer
+to the issuer, who alone can restore it. A listing that simply expired may apply again.
 
 ## Tiers
 
