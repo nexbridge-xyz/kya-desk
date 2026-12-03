@@ -2,7 +2,14 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EvidenceLog, FakeRail, TESTNET_DEFAULTS, sha256Hex, yen } from '@kya-desk/kya-core';
+import {
+  EvidenceLog,
+  FakeRail,
+  TESTNET_ACCOUNTS,
+  TESTNET_DEFAULTS,
+  sha256Hex,
+  yen,
+} from '@kya-desk/kya-core';
 import type {
   CheckResult,
   DecisionRecord,
@@ -19,10 +26,10 @@ import { restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
-const OWNER = '46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR';
-const WALLET = '36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63';
-const SELLER = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
-const OTHER = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
+const OWNER = TESTNET_ACCOUNTS['owner-a'];
+const WALLET = TESTNET_ACCOUNTS['agent-a'];
+const SELLER = TESTNET_ACCOUNTS.seller;
+const OTHER = TESTNET_ACCOUNTS['desk-ops'];
 const AGENT_A = '8f06000000000000';
 const SELLER_AGENT = '9006000000000000';
 const NOW = new Date('2026-12-03T09:00:00.000Z');

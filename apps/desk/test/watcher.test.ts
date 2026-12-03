@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
 import { Watcher } from '../src/watcher.js';
 
-const OPS = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
+const OPS = TESTNET_ACCOUNTS['desk-ops'];
 
 describe('watcher: sponsor budget', () => {
   it('warns when desk-ops falls below 2,000 CCD, and only then', async () => {
