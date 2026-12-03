@@ -9,7 +9,7 @@
  * Prints addresses and transaction hashes only, never a key or seed phrase.
  */
 import { existsSync } from 'node:fs';
-import { generateMnemonic, mnemonicToSeedSync } from '@scure/bip39';
+import { generateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
 import {
   AccountAddress,
@@ -22,14 +22,11 @@ import {
   serializeCredentialDeploymentPayload,
   signCredentialTransaction,
 } from '@concordium/web-sdk';
-import type {
-  CryptographicParameters,
-  IdentityObjectV1,
-  Versioned,
-  WalletExportFormat,
-} from '@concordium/web-sdk';
+import type { CryptographicParameters, WalletExportFormat } from '@concordium/web-sdk';
 import { createGrpcClient, loadConfig } from '@kya-desk/kya-core';
 import { loadDotEnv } from '../lib/env.js';
+import { seedHexOf } from '../lib/identity-file.js';
+import type { IdentityFile } from '../lib/identity-file.js';
 import {
   ensureKeysDir,
   identityPath,
@@ -48,23 +45,6 @@ const client = createGrpcClient(config.grpc);
 const explore = process.argv.includes('--explore');
 const ipArg = process.argv.indexOf('--ip');
 const exploreIp = ipArg > 0 ? Number(process.argv[ipArg + 1]) : IDENTITY_PROVIDER_INDEX;
-
-interface IdentityFile {
-  version: 1;
-  name: string;
-  network: 'Testnet';
-  note: string;
-  mnemonic: string;
-  identityProvider: number;
-  identityIndex: number;
-  arThreshold?: number;
-  idObject?: Versioned<IdentityObjectV1>;
-  createdAt: string;
-  issuedAt?: string;
-}
-
-const seedHexOf = (mnemonic: string): string =>
-  Buffer.from(mnemonicToSeedSync(mnemonic)).toString('hex');
 
 const identityExpiry = (): string => {
   const d = new Date();

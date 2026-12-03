@@ -31,3 +31,16 @@ export function evidenceDir(...parts: string[]): string {
 
 /** Small courtesy delay between calls to public endpoints (at most 2 requests a second). */
 export const politePause = (ms = 600): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The Desk's private records (full Verify and Access audit records). Outside the repository;
+ * only hashes of these records go on chain and into the public evidence.
+ */
+export function deskDataDir(...parts: string[]): string {
+  const dir = path.resolve(expandHome(process.env.KYA_DESK_DATA_DIR ?? '~/.kya-desk/desk-data'));
+  const rel = path.relative(REPO_ROOT, dir);
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
+    throw new Error(`Refusing to keep private Desk records inside the repository: ${dir}`);
+  }
+  return path.join(dir, ...parts);
+}

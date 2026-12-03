@@ -1,0 +1,302 @@
+{
+  "network": "testnet",
+  "note": "Verify and Access proofs made on the owner side (a stand-in wallet built from a demo identity) and verified by the Desk. Every identity attribute is invented for testnet. The request and audit anchors hold hashes only. Full audit records stay in the Desk private data directory.",
+  "updatedAt": "2026-12-03T01:45:19.589Z",
+  "results": [
+    {
+      "agent": "agent-a",
+      "agentId": "8f06000000000000",
+      "tokenNumber": "1679",
+      "tier": 2,
+      "kind": "owner",
+      "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+      "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+      "deskNonce": "6147031080498fc20465079d1b3ba421c6a3ef9be2ddc94d917c3eb65bafe2a1",
+      "binding": "c92df3a0901aa73aeec9c74f5dbb911d62661dfca30d0bc6135138061dd83069",
+      "request": {
+        "type": "ConcordiumVerificationRequestV1",
+        "context": {
+          "type": "ConcordiumUnfilledContextInformationV1",
+          "given": [
+            {
+              "label": "Nonce",
+              "context": "c92df3a0901aa73aeec9c74f5dbb911d62661dfca30d0bc6135138061dd83069"
+            },
+            {
+              "label": "ConnectionID",
+              "context": "app-4b911ce0482534bd"
+            },
+            {
+              "label": "ResourceID",
+              "context": "kya-desk-testnet"
+            },
+            {
+              "label": "ContextString",
+              "context": "Owner check for agent #1679 (wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63)"
+            }
+          ],
+          "requested": [
+            "BlockHash"
+          ]
+        },
+        "subjectClaims": [
+          {
+            "type": "identity",
+            "source": [
+              "accountCredential"
+            ],
+            "statements": [
+              {
+                "type": "AttributeInRange",
+                "attributeTag": "dob",
+                "lower": "18000101",
+                "upper": "20081204"
+              },
+              {
+                "type": "AttributeInSet",
+                "attributeTag": "countryOfResidence",
+                "set": [
+                  "JP",
+                  "SG",
+                  "DE",
+                  "FR",
+                  "NL",
+                  "CH",
+                  "GB"
+                ]
+              }
+            ],
+            "issuers": [
+              "did:ccd:testnet:idp:0",
+              "did:ccd:testnet:idp:1",
+              "did:ccd:testnet:idp:3",
+              "did:ccd:testnet:idp:5"
+            ]
+          }
+        ],
+        "transactionRef": "67e4e9e03f74a858d1223de3bde03c54b20717d960a0c904568c6f28ed456414"
+      },
+      "requestAnchorTx": {
+        "hash": "67e4e9e03f74a858d1223de3bde03c54b20717d960a0c904568c6f28ed456414",
+        "blockHash": "d3ddaedc3d399ab414be4da5ed596c8e8fb7df4d0107cda7201a400b2f7b8323",
+        "finalizedAt": "2026-12-03T01:44:46.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/67e4e9e03f74a858d1223de3bde03c54b20717d960a0c904568c6f28ed456414",
+        "outcome": "success"
+      },
+      "proofMs": 1332,
+      "verification": {
+        "passed": true,
+        "checks": [
+          {
+            "id": "owner.proof",
+            "passed": true,
+            "detail": "Verify and Access proof checked against chain data: request anchored in transaction 67e4e9e03f74…, credential 94912e016aea… active, identity provider 0 accepted.",
+            "ref": "https://ccdexplorer.io/testnet/transaction/67e4e9e03f74a858d1223de3bde03c54b20717d960a0c904568c6f28ed456414"
+          },
+          {
+            "id": "owner.binding",
+            "passed": true,
+            "detail": "The proof is bound to this agent, wallet and challenge (c92df3a0901a…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
+          },
+          {
+            "id": "owner.age",
+            "passed": true,
+            "detail": "The owner proved a date of birth before 20081204, so 18 or over; the date itself stays hidden."
+          },
+          {
+            "id": "owner.residence",
+            "passed": true,
+            "detail": "The owner proved a country of residence in {CH, DE, FR, GB, JP, NL, SG}; the country itself stays hidden."
+          }
+        ],
+        "credential": {
+          "credId": "94912e016aeaedd66c8121231d5f6a37ba42729742e8df882d2afedae625a587a931711f84252242b9fe17dcc5ad0ad7",
+          "account": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+          "identityProvider": 0
+        },
+        "revealed": {}
+      },
+      "auditRecord": {
+        "id": "8f06000000000000-app-4b911ce0482534bd",
+        "sha256": "514fc254518f9e260e7670b881d075a3055679596b76d2e0a402adcd5da0f4dc",
+        "anchorTx": {
+          "hash": "31bd9de966339a25c056e97cbace24d6cd4f3f5259311e5b3fc1138969577ea1",
+          "blockHash": "7a27afe90e5d82b4894b65b33bb7d233e6dc063abae757c17b0c9c0b9eb4be9a",
+          "finalizedAt": "2026-12-03T01:44:54.605Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/31bd9de966339a25c056e97cbace24d6cd4f3f5259311e5b3fc1138969577ea1",
+          "outcome": "success"
+        },
+        "keptAt": "the Desk private data directory (not in this repository)"
+      },
+      "redTeam": [
+        {
+          "attack": "proof checked for another agent (#1680)",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made for another agent, wallet or challenge."
+          }
+        },
+        {
+          "attack": "proof replayed against a new challenge",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made for another agent, wallet or challenge."
+          }
+        },
+        {
+          "attack": "proof checked against another owner account",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made with account 46bS4LCWy1Qn…, not the registered owner 41ydFbjscuto…."
+          }
+        }
+      ]
+    },
+    {
+      "agent": "seller",
+      "agentId": "9006000000000000",
+      "tokenNumber": "1680",
+      "tier": 3,
+      "kind": "business",
+      "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "deskNonce": "df8e6f660fb84805c35681cbf892ae4261e94afb2c76b574a30465db74cd7d1f",
+      "binding": "15aa025ec961763620678efc99662c84fe3cbf6b2e2cc1d9f5de178c1676031a",
+      "request": {
+        "type": "ConcordiumVerificationRequestV1",
+        "context": {
+          "type": "ConcordiumUnfilledContextInformationV1",
+          "given": [
+            {
+              "label": "Nonce",
+              "context": "15aa025ec961763620678efc99662c84fe3cbf6b2e2cc1d9f5de178c1676031a"
+            },
+            {
+              "label": "ConnectionID",
+              "context": "app-3b383e7e38aa6eab"
+            },
+            {
+              "label": "ResourceID",
+              "context": "kya-desk-testnet"
+            },
+            {
+              "label": "ContextString",
+              "context": "Owner check for agent #1680 (wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2)"
+            }
+          ],
+          "requested": [
+            "BlockHash"
+          ]
+        },
+        "subjectClaims": [
+          {
+            "type": "identity",
+            "source": [
+              "accountCredential"
+            ],
+            "statements": [
+              {
+                "type": "RevealAttribute",
+                "attributeTag": "legalName"
+              }
+            ],
+            "issuers": [
+              "did:ccd:testnet:idp:4",
+              "did:ccd:testnet:idp:0"
+            ]
+          }
+        ],
+        "transactionRef": "772422e483663d1518096f5f0f01f96b5fa546b91a5af0094ee6a7854d28e8d1"
+      },
+      "requestAnchorTx": {
+        "hash": "772422e483663d1518096f5f0f01f96b5fa546b91a5af0094ee6a7854d28e8d1",
+        "blockHash": "1c2aaebe3a8098e9dee12780b409f79d06bc4de3c08ea524b1c623237eb81c01",
+        "finalizedAt": "2026-12-03T01:45:04.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/772422e483663d1518096f5f0f01f96b5fa546b91a5af0094ee6a7854d28e8d1",
+        "outcome": "success"
+      },
+      "proofMs": 1008,
+      "verification": {
+        "passed": true,
+        "checks": [
+          {
+            "id": "owner.proof",
+            "passed": true,
+            "detail": "Verify and Access proof checked against chain data: request anchored in transaction 772422e48366…, credential 849416cc388d… active, identity provider 0 accepted.",
+            "ref": "https://ccdexplorer.io/testnet/transaction/772422e483663d1518096f5f0f01f96b5fa546b91a5af0094ee6a7854d28e8d1"
+          },
+          {
+            "id": "owner.binding",
+            "passed": true,
+            "detail": "The proof is bound to this agent, wallet and challenge (15aa025ec961…) and was made with a credential of the registered owner account 41ydFbjscuto…."
+          },
+          {
+            "id": "business.identity",
+            "passed": true,
+            "detail": "The credential comes from identity provider 0, which this issuer accepts for business identities."
+          },
+          {
+            "id": "business.legalName",
+            "passed": true,
+            "detail": "The business identity revealed its legal name: \"Example FX Data K.K.\"."
+          }
+        ],
+        "credential": {
+          "credId": "849416cc388d891bc2856214416aec0ee4e2fbf9336e1aec6756355275ec2f85ec4dd52d46a202b5ef81b66894907431",
+          "account": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+          "identityProvider": 0
+        },
+        "revealed": {
+          "legalName": "Example FX Data K.K."
+        }
+      },
+      "auditRecord": {
+        "id": "9006000000000000-app-3b383e7e38aa6eab",
+        "sha256": "fc336b33ee29b8500ad0294559e147361b4a9d38f537ed0812a6f2323810a817",
+        "anchorTx": {
+          "hash": "8c56375e01f064c3d42694889f076b49d814c14b86e4b42d120817d50cf8c015",
+          "blockHash": "b6313e8c7e4d64fe7df41d36afab445d97327e7a4fe33caf7829e16ae1b063b1",
+          "finalizedAt": "2026-12-03T01:45:12.605Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/8c56375e01f064c3d42694889f076b49d814c14b86e4b42d120817d50cf8c015",
+          "outcome": "success"
+        },
+        "keptAt": "the Desk private data directory (not in this repository)"
+      },
+      "redTeam": [
+        {
+          "attack": "proof checked for another agent (#1679)",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made for another agent, wallet or challenge."
+          }
+        },
+        {
+          "attack": "proof replayed against a new challenge",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made for another agent, wallet or challenge."
+          }
+        },
+        {
+          "attack": "proof checked against another owner account",
+          "refused": true,
+          "check": {
+            "id": "owner.binding",
+            "passed": false,
+            "detail": "The proof was made with account 41ydFbjscuto…, not the registered owner 46bS4LCWy1Qn…."
+          }
+        }
+      ]
+    }
+  ]
+}
