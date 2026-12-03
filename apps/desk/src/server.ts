@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import { toDecimalString } from '@kya-desk/kya-core';
 import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
+import type { SponsorBudget } from './watcher.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
 
@@ -22,6 +23,8 @@ export interface ServerDeps {
   rail: TokenRail;
   network: string;
   logger?: boolean;
+  /** The watcher's last reading of the desk-ops balance, if a watcher runs. */
+  sponsorBudget?: () => SponsorBudget | undefined;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -62,7 +65,12 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
 
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 512 * 1024 });
 
-  app.get('/health', () => ({ ok: true, network: deps.network, rail: deps.rail.kind }));
+  app.get('/health', () => ({
+    ok: true,
+    network: deps.network,
+    rail: deps.rail.kind,
+    ...(deps.sponsorBudget ? { sponsorBudget: deps.sponsorBudget() ?? null } : {}),
+  }));
 
   app.post('/kya/apply', async (request, reply) => {
     const b = body(request.body);

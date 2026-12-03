@@ -7,7 +7,7 @@
  * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
 import path from 'node:path';
-import { ContractAddress } from '@concordium/web-sdk';
+import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
   BadgeService,
   EvidenceLog,
@@ -28,6 +28,7 @@ import { deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
 import { restoreFromEvidence } from './restore.js';
+import { Watcher } from './watcher.js';
 import { DeskStore } from './store.js';
 
 /** FakeRail with a minted treasury and the issuer on its own allow list (the first governance step). */
@@ -93,7 +94,19 @@ async function main(): Promise<void> {
     store,
   });
 
+  // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
+  const watcher = new Watcher({
+    account: deskOps.address.address,
+    balanceOf: async (account) =>
+      (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAmount
+        .microCcdAmount,
+    minimumMicroCcd: BigInt(Number(process.env.KYA_SPONSOR_MIN_CCD ?? 2000) * 1_000_000),
+    warn: (m) => console.warn(`[watcher] ${m}`),
+  });
+  watcher.start(60_000);
+
   const server = buildServer({
+    sponsorBudget: () => watcher.sponsorBudget(),
     desk,
     store,
     evidence,
