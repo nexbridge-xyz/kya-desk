@@ -355,8 +355,17 @@ tbody tr.link:hover {
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-.latency .value.pending {
+.latency.pending .value {
   color: var(--text-3);
+}
+/* While the freeze is pending: a smaller gray wall clock, so the switch to the measured value
+   reads as the final measurement, not a glitch. */
+.latency.elapsed .value {
+  font-size: 1.6rem;
+  color: var(--text-3);
+}
+.latency.measured .value {
+  color: var(--signal);
 }
 .latency .label {
   color: var(--text-3);
@@ -548,4 +557,56 @@ tbody tr.link:hover {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.agent-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agent-title h1 {
+  margin: 0;
+}
+.agent-id {
+  font-size: var(--fs-mono);
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.tag {
+  display: inline-block;
+  font: 500 0.6875rem/1 var(--mono);
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text-2);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.tag.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: var(--warn-soft);
+}
+.live {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.live > div {
+  background: var(--bg-2);
+  padding: 12px 14px;
+}
+.live dt {
+  color: var(--text-3);
+  font-size: var(--fs-small);
+  margin-bottom: 6px;
+}
+.live dd {
+  margin: 0;
 }

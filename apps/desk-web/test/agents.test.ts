@@ -1,15 +1,19 @@
 /** The agent list on the overview: which agents, in what order, and the figures shown for them. */
 import { describe, expect, it } from 'vitest';
-import { agentIdsIn } from '../src/api.js';
+import { agentTitle, loadedFromLog } from '../src/api.js';
 import type { EvidenceEntry, EvidenceLog } from '../src/api.js';
 import { groupDigits, share, sumAmounts, tokenNumber, yen } from '../src/format.js';
 
-const entry = (seq: number, kind: string, agentId?: string): EvidenceEntry => ({
+const entry = (
+  seq: number,
+  kind: string,
+  payload: Record<string, unknown> = {},
+): EvidenceEntry => ({
   seq,
   at: '2026-12-03T00:00:00.000Z',
   kind,
-  ...(agentId ? { agentId } : {}),
-  payload: {},
+  agentId: '8f06000000000000',
+  payload,
   prevHash: '0'.repeat(64),
   hash: String(seq).padStart(64, '0'),
 });
@@ -19,30 +23,46 @@ const log = (entries: EvidenceEntry[]): EvidenceLog => ({
   entries,
 });
 
-describe('agentIdsIn', () => {
-  it('lists each agent once, in the order of its first entry', () => {
-    const ids = agentIdsIn(
-      log([
-        entry(0, 'decision', '8f06000000000000'),
-        entry(1, 'load', '8f06000000000000'),
-        entry(2, 'decision', '9006000000000000'),
-        entry(3, 'anchor'),
-        entry(4, 'annotation', '8f06000000000000'),
-      ]),
-    );
-    expect(ids).toEqual(['8f06000000000000', '9006000000000000']);
+describe('agentTitle', () => {
+  it('reads "#1679 · Demo Buyer Agent A" from a verified card', () => {
+    expect(
+      agentTitle({
+        number: 1679,
+        name: 'Demo Buyer Agent A',
+        nameFromVerifiedCard: true,
+        watch: null,
+      }),
+    ).toEqual({ number: '#1679', name: 'Demo Buyer Agent A', unverified: false });
   });
 
-  it('is empty for an empty log or one with no agent entries', () => {
-    expect(agentIdsIn(log([]))).toEqual([]);
-    expect(agentIdsIn(log([entry(0, 'anchor')]))).toEqual([]);
+  it('marks the name unverified when the card hash did not match', () => {
+    expect(
+      agentTitle({ number: 1680, name: 'Seller', nameFromVerifiedCard: false, watch: null }),
+    ).toEqual({
+      number: '#1680',
+      name: 'Seller',
+      unverified: true,
+    });
   });
 
-  it('handles a thousand agents', () => {
-    const many = Array.from({ length: 1000 }, (_, i) =>
-      entry(i, 'decision', i.toString(16).padStart(4, '0').padEnd(16, '0')),
-    );
-    expect(agentIdsIn(log(many))).toHaveLength(1000);
+  it('shows the number only when the card gives no name', () => {
+    expect(agentTitle({ number: 12, watch: null })).toEqual({ number: '#12', unverified: false });
+  });
+});
+
+describe('loadedFromLog', () => {
+  it('sums load entries only, without floating point', () => {
+    expect(
+      loadedFromLog(
+        log([
+          entry(0, 'decision'),
+          entry(1, 'load', { amount: '10000.00' }),
+          entry(2, 'load', { amount: '0.10' }),
+          entry(3, 'load', { amount: '0.20' }),
+        ]),
+      ),
+    ).toEqual({ total: '10000.30', count: 3 });
+    expect(loadedFromLog(log([]))).toEqual({ total: '0.00', count: 0 });
   });
 });
 

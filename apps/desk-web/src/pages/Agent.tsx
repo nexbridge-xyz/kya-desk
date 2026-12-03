@@ -1,7 +1,8 @@
-import { api } from '../api.js';
+import { agentTitle, api } from '../api.js';
 import type { Check } from '../api.js';
 import { TIER_NAME, explorerTx, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
+import { watchRows } from '../watch.js';
 import { EvidenceTable } from './Overview.js';
 
 export function Agent({ agentId }: { agentId: string }) {
@@ -25,7 +26,8 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  const { agent, balance, decision } = view.data;
+  const { agent, balance, decision, watch } = view.data;
+  const title = agentTitle(view.data);
   const record = (
     decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
   )?.record;
@@ -41,12 +43,22 @@ export function Agent({ agentId }: { agentId: string }) {
       <Eyebrow>
         Agent #{tokenNumber(agentId)} · Tier {agent.tier} · {TIER_NAME[agent.tier]}
       </Eyebrow>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <h1 className="mono" style={{ fontSize: '1.5rem', letterSpacing: '-0.02em' }}>
-          {agentId}
+      <div className="agent-title">
+        <h1>
+          <span className="mono">{title.number}</span>
+          {title.name ? <> · {title.name}</> : null}
         </h1>
+        {title.unverified ? (
+          <span
+            className="tag warn"
+            title="The card's bytes did not match the hash pinned in the registry, so its name is not verified."
+          >
+            unverified
+          </span>
+        ) : null}
         <State tone={agent.status === 'active' ? 'ok' : 'bad'}>{agent.status}</State>
       </div>
+      <p className="mono dim agent-id">{agentId}</p>
       <p className="lede">
         Approved {jst(agent.approvedAt)}. Decision record #{agent.lastDecision.seq} in the evidence
         log.
@@ -118,6 +130,25 @@ export function Agent({ agentId }: { agentId: string }) {
             ) : null}
           </dl>
         </div>
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>Live status</h2>
+          <span className="meta mono">
+            {watch ? `watcher checked ${jst(watch.checkedAt)}` : 'watcher has not checked yet'}
+          </span>
+        </div>
+        <dl className="live">
+          {watchRows(watch, receiveOnly).map((r) => (
+            <div key={r.label}>
+              <dt>{r.label}</dt>
+              <dd>
+                <State tone={r.tone}>{r.value}</State>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section>

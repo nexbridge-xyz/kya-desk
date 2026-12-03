@@ -1,7 +1,10 @@
 /**
- * Read-only client for the Desk API (proxied at /api) and the evidence files (/files).
- * The shapes mirror what the Desk returns today; the UI only reads, never writes.
+ * Read-only client for the Desk API, proxied at /api. desk-web reads only the Desk: no evidence
+ * file is read directly. The UI never writes.
  */
+import type { DrillRecord } from '@kya-desk/kya-core';
+import type { AgentWatch } from './watch.js';
+
 export interface Health {
   ok: boolean;
   network: string;
@@ -37,6 +40,39 @@ export interface EvidenceLog {
   entries: EvidenceEntry[];
 }
 
+type Balance =
+  { amount: string; tokenId: string; rail: string; readAt: string } | { error: string };
+
+/** How the Desk names an agent: from its registry card, and whether the card's hash matched. */
+export interface Display {
+  number: number;
+  name?: string;
+  nameFromVerifiedCard?: boolean;
+  /** The watcher's last check; null until it has checked this agent. */
+  watch: AgentWatch | null;
+}
+
+/** One row of GET /kya/agents. */
+export interface AgentRow extends Display {
+  agentId: string;
+  wallet: string;
+  ownerAccount: string;
+  tier: 1 | 2 | 3;
+  status: string;
+  balanceCap: string;
+  dailyLoad?: string;
+  expiresAt: string;
+  approvedAt: string;
+  lastDecision: { seq: number; hash: string };
+  balance: Balance;
+}
+
+export interface AgentsList {
+  ok: true;
+  rail: string;
+  agents: AgentRow[];
+}
+
 export interface ListedAgent {
   agentId: string;
   agentWallet: string;
@@ -50,26 +86,21 @@ export interface ListedAgent {
   lastDecision: { seq: number; hash: string };
 }
 
-export interface AgentView {
+export interface AgentView extends Display {
   ok: true;
   agent: ListedAgent;
-  balance: { amount: string; tokenId: string; rail: string; readAt: string } | { error: string };
+  balance: Balance;
   decision?: EvidenceEntry;
 }
 
-export interface CensusFile {
-  file: string | null;
-  body?: {
-    finishedAt: string;
-    newestTokenNumber: string;
-    summary: {
-      registered: number;
-      active: number;
-      passTier1: number;
-      stoppedAt: Record<string, number>;
-    };
-  };
+export interface CensusSummary {
+  finishedAt: string;
+  registry: string;
+  summary: { registered: number; passTier1: number; passWithDedicatedWallet?: number };
 }
+
+/** Optional Desk views that may not exist yet: undefined when the Desk answers 404. */
+export type Maybe<T> = { served: false } | { served: true; data: T | null };
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { accept: 'application/json' } });
@@ -77,18 +108,56 @@ async function get<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function maybe<T>(
+  url: string,
+  pick: (body: Record<string, unknown>) => T | null,
+): Promise<Maybe<T>> {
+  const res = await fetch(url, { headers: { accept: 'application/json' } });
+  if (res.status === 404) {
+    // A 404 with a JSON body that says "none yet" means the route exists but has nothing.
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return body && body.ok === true ? { served: true, data: null } : { served: false };
+  }
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return { served: true, data: pick((await res.json()) as Record<string, unknown>) };
+}
+
 export const api = {
   health: () => get<Health>('/api/health'),
-  evidence: (agentId?: string) =>
-    get<EvidenceLog>(`/api/evidence${agentId ? `?agentId=${encodeURIComponent(agentId)}` : ''}`),
+  agents: () => get<AgentsList>('/api/kya/agents'),
   agent: (agentId: string) => get<AgentView>(`/api/kya/agents/${encodeURIComponent(agentId)}`),
-  census: () => get<CensusFile>('/files/census'),
-  drill: () => get<{ file: string | null; body?: unknown }>('/files/drill'),
+  evidence: (agentId?: string) =>
+    get<EvidenceLog>(
+      `/api/kya/evidence${agentId ? `?agentId=${encodeURIComponent(agentId)}` : ''}`,
+    ),
+  /** The newest drill record. Requested from Session A as GET /kya/drill. */
+  drill: () =>
+    maybe<DrillRecord>('/api/kya/drill', (b) => (b.record as DrillRecord | undefined) ?? null),
+  /** The newest census summary. Requested from Session A as GET /kya/census. */
+  census: () =>
+    maybe<CensusSummary>('/api/kya/census', (b) => (b.census as CensusSummary | undefined) ?? null),
 };
 
-/** The agents this Desk has decided on, in the order of their first decision. */
-export function agentIdsIn(log: EvidenceLog): string[] {
-  const ids: string[] = [];
-  for (const e of log.entries) if (e.agentId && !ids.includes(e.agentId)) ids.push(e.agentId);
-  return ids;
+/** The page title: "#1679 · Demo Buyer Agent A", or "#1679" when the card gives no name. */
+export function agentTitle(d: Display): { number: string; name?: string; unverified: boolean } {
+  return {
+    number: `#${d.number}`,
+    ...(d.name ? { name: d.name } : {}),
+    unverified: d.name !== undefined && d.nameFromVerifiedCard !== true,
+  };
+}
+
+/** Total loaded from the treasury, from the evidence log's load entries (two decimals). */
+export function loadedFromLog(log: EvidenceLog): { total: string; count: number } {
+  const loads = log.entries.filter((e) => e.kind === 'load');
+  let minor = 0n;
+  for (const e of loads) {
+    const amount = e.payload.amount;
+    const m = typeof amount === 'string' ? /^(\d+)\.(\d{2})$/.exec(amount) : null;
+    if (m) minor += BigInt(m[1]! + m[2]!);
+  }
+  return {
+    total: `${minor / 100n}.${(minor % 100n).toString().padStart(2, '0')}`,
+    count: loads.length,
+  };
 }

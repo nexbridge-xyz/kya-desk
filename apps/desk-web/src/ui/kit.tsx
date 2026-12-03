@@ -28,18 +28,26 @@ export function Figure(props: { label: string; value: ReactNode; unit?: string; 
 export type Load<T> =
   { state: 'loading' } | { state: 'error'; error: string } | { state: 'ready'; data: T };
 
-/** Loads once per key; refreshes every `everyMs` if given. */
+/** Loads once per key; refreshes every `everyMs` if given, never with two reads in flight. */
 export function useLoad<T>(key: string, load: () => Promise<T>, everyMs?: number): Load<T> {
   const [value, setValue] = useState<Load<T>>({ state: 'loading' });
   useEffect(() => {
     let live = true;
-    const run = () =>
-      load().then(
-        (data) => live && setValue({ state: 'ready', data }),
-        (err: unknown) =>
-          live &&
-          setValue({ state: 'error', error: err instanceof Error ? err.message : String(err) }),
-      );
+    let busy = false;
+    const run = () => {
+      if (busy) return Promise.resolve();
+      busy = true;
+      return load()
+        .then(
+          (data) => live && setValue({ state: 'ready', data }),
+          (err: unknown) =>
+            live &&
+            setValue({ state: 'error', error: err instanceof Error ? err.message : String(err) }),
+        )
+        .finally(() => {
+          busy = false;
+        });
+    };
     void run();
     const timer = everyMs ? setInterval(() => void run(), everyMs) : undefined;
     return () => {
