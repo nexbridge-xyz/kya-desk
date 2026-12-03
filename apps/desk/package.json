@@ -6,9 +6,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
-    "@kya-desk/kya-core": "workspace:*"
+    "@concordium/web-sdk": "12.1.0",
+    "@kya-desk/kya-core": "workspace:*",
+    "fastify": "5.12.8"
   }
 }

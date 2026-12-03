@@ -1,0 +1,388 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { EvidenceLog, FakeRail, TESTNET_DEFAULTS, sha256Hex, yen } from '@kya-desk/kya-core';
+import type {
+  CheckResult,
+  DecisionRecord,
+  MandateExpectation,
+  MandateVerification,
+  ProofExpectation,
+  ProofVerification,
+  RegistryAgent,
+} from '@kya-desk/kya-core';
+import { Desk } from '../src/desk.js';
+import type { ProofService } from '../src/desk.js';
+import { buildServer } from '../src/server.js';
+import { DeskStore } from '../src/store.js';
+
+const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
+const OWNER = '46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR';
+const WALLET = '36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63';
+const SELLER = '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2';
+const OTHER = '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o';
+const AGENT_A = '8f06000000000000';
+const SELLER_AGENT = '9006000000000000';
+const NOW = new Date('2026-12-03T09:00:00.000Z');
+
+/** Stand-in for an account message signature: only the named wallet can produce it. */
+const fakeSign = (wallet: string, message: string) => ({ fake: `${wallet}:${sha256Hex(message)}` });
+
+interface Setup {
+  registry?: Record<string, RegistryAgent>;
+  proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
+  mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
+  now?: () => Date;
+}
+
+async function setup(s: Setup = {}) {
+  const registry: Record<string, RegistryAgent> = s.registry ?? {
+    [AGENT_A]: {
+      agentId: AGENT_A,
+      ownerAccount: OWNER,
+      agentWallet: WALLET,
+      registeredAt: NOW.toISOString(),
+      status: 'active',
+    },
+    [SELLER_AGENT]: {
+      agentId: SELLER_AGENT,
+      ownerAccount: SELLER,
+      agentWallet: SELLER,
+      registeredAt: NOW.toISOString(),
+      status: 'active',
+    },
+  };
+  const rail = new FakeRail({ governanceAccount: ISSUER, now: () => NOW });
+  await rail.mint(yen(1_000_000));
+  await rail.allow(ISSUER);
+  const evidence = new EvidenceLog(
+    path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl'),
+  );
+  const store = new DeskStore();
+  const anchor = (n: string) => ({
+    hash: sha256Hex(n),
+    outcome: 'success' as const,
+    explorerUrl: `fake://anchor/${n}`,
+  });
+  const proofs: ProofService = {
+    request: (input) =>
+      Promise.resolve({
+        request: { binding: input.binding, kind: input.kind } as never,
+        tx: anchor('request'),
+      }),
+    verify: (request, presentation, expect): Promise<ProofVerification> => {
+      const sameBinding = (request as unknown as { binding: string }).binding === expect.binding;
+      const ok = sameBinding && (s.proofOk ? s.proofOk(expect, presentation) : true);
+      const ids =
+        expect.kind === 'owner'
+          ? (['owner.proof', 'owner.binding', 'owner.age', 'owner.residence'] as const)
+          : (['owner.proof', 'owner.binding', 'business.identity', 'business.legalName'] as const);
+      const revealed: Record<string, string> =
+        expect.kind === 'business' ? { legalName: 'Example FX Data K.K.' } : {};
+      const result: ProofVerification = {
+        passed: ok,
+        checks: ids.map((id) => ({ id, passed: id === 'owner.binding' ? ok : true, detail: id })),
+        revealed,
+        requestAnchor: { hash: 'r', explorerUrl: 'fake://r' },
+      };
+      return Promise.resolve(result);
+    },
+    audit: (id) => Promise.resolve({ tx: anchor(`audit-${id}`), recordHash: sha256Hex(id) }),
+  };
+  const desk = new Desk({
+    config: TESTNET_DEFAULTS,
+    links: { tx: (h) => `fake://tx/${h}`, account: (a) => `fake://account/${a}` },
+    registry: { agentOf: (id) => Promise.resolve(registry[id]) },
+    badges: {
+      check: (badge, agentId) =>
+        Promise.resolve({
+          agentId,
+          badgeValid: true,
+          checkedAt: NOW.toISOString(),
+          details: {},
+          source: badge,
+        }),
+      checkUrl: (badge) => `https://badge.example/${badge}`,
+    },
+    badgeOf: (id) => `badge-${id}`,
+    rail,
+    verifyMessage: (address, message, signature) =>
+      Promise.resolve(
+        JSON.stringify(signature) === JSON.stringify(fakeSign(address, message))
+          ? { ok: true as const }
+          : { ok: false as const, reason: 'signature does not verify' },
+      ),
+    verifyMandate: (signed, expect): Promise<MandateVerification> => {
+      const checks: CheckResult[] = s.mandateChecks
+        ? s.mandateChecks(expect, signed)
+        : (
+            [
+              'mandate.signature',
+              'mandate.matches',
+              'mandate.limits',
+              'mandate.notExpired',
+            ] as const
+          ).map((id) => ({ id, passed: true, detail: id }));
+      return Promise.resolve({
+        passed: checks.every((c) => c.passed),
+        checks,
+        hash: 'ab'.repeat(32),
+        mandate: { nonce: 'cd'.repeat(32) } as never,
+        terms: {
+          balanceCap: yen(30_000),
+          dailyLoad: yen(10_000),
+          expiresAt: new Date('2027-01-02T00:00:00.000Z'),
+        },
+      });
+    },
+    proofs,
+    evidence,
+    store,
+    now: s.now ?? (() => NOW),
+  });
+  return { desk, rail, evidence, store, registry };
+}
+
+async function applyAndSign(desk: Desk, agentId: string, tier: 1 | 2 | 3, signer?: string) {
+  const applied = await desk.apply({ agentId, tier });
+  if (!applied.ok) throw new Error(applied.error);
+  const walletSignature = fakeSign(signer ?? applied.agentWallet, applied.challenge.message);
+  return { applied, walletSignature };
+}
+
+describe('Tier 1 onboarding', () => {
+  it('lists the wallet, loads the first ¥500 and records the decision', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, '1679', 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
+    expect(done.outcome).toBe('approved');
+    expect(await rail.isAllowed(WALLET)).toBe(true);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(500));
+    expect(done.record.limits).toEqual({
+      balanceCap: '1000.00',
+      expiresAt: '2026-12-10T09:00:00.000Z',
+    });
+    expect(done.record.txs.map((t) => t.outcome)).toEqual(['success', 'success']);
+    const entries = evidence.entries();
+    expect(entries.map((e) => e.kind)).toEqual(['decision', 'load']);
+    expect(evidence.verify()).toMatchObject({ ok: true, count: 2 });
+    expect(store.agent(AGENT_A)?.loads[0]?.amount).toBe('500.00');
+  });
+
+  it('refuses a replayed challenge without writing evidence', async () => {
+    const { desk, evidence } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    const replay = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    expect(replay).toMatchObject({ ok: false, status: 409 });
+    expect(!replay.ok && replay.checks?.[0]).toMatchObject({
+      id: 'wallet.challenge',
+      passed: false,
+    });
+    expect(evidence.entries()).toHaveLength(2);
+  });
+
+  it('refuses a signature from a wallet that is not the registered agent wallet', async () => {
+    const { desk, rail } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1, OTHER);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    expect(done.ok && done.outcome).toBe('rejected');
+    expect(done.ok && done.failed.map((c) => c.id)).toEqual(['wallet.challenge']);
+    expect(await rail.isAllowed(WALLET)).toBe(false);
+  });
+
+  it('refuses a revoked agent at apply, and a revocation between apply and complete', async () => {
+    const revoked = await setup();
+    revoked.registry[AGENT_A]!.status = 'revoked';
+    const refused = await revoked.desk.apply({ agentId: AGENT_A });
+    expect(refused).toMatchObject({ ok: false, status: 409 });
+
+    const { desk, registry } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    registry[AGENT_A]!.status = 'revoked';
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    expect(done.ok && done.failed.map((c) => c.id)).toEqual(['registry.active']);
+  });
+
+  it('refuses a deny-listed wallet, an expired challenge and the self-serve cap', async () => {
+    const denied = await setup();
+    await denied.rail.deny(WALLET);
+    const a = await applyAndSign(denied.desk, AGENT_A, 1);
+    const d1 = await denied.desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+    });
+    expect(d1.ok && d1.failed.map((c) => c.id)).toEqual(['wallet.notDenied']);
+
+    let clock = NOW;
+    const late = await setup({ now: () => clock });
+    const b = await applyAndSign(late.desk, AGENT_A, 1);
+    clock = new Date(NOW.getTime() + 31 * 60_000);
+    const d2 = await late.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+    });
+    expect(d2).toMatchObject({
+      ok: false,
+      status: 409,
+      error: expect.stringMatching(/expired/) as unknown,
+    });
+
+    const capped = await setup();
+    for (let i = 0; i < TESTNET_DEFAULTS.selfServe.maxNewAgentsPerDay; i++)
+      capped.store.recordApproval(NOW.toISOString());
+    const c = await applyAndSign(capped.desk, AGENT_A, 1);
+    const d3 = await capped.desk.complete({
+      applicationId: c.applied.applicationId,
+      walletSignature: c.walletSignature,
+    });
+    expect(d3.ok && d3.failed.map((x) => x.id)).toEqual(['selfServe.dailyCap']);
+  });
+});
+
+describe('Tier 2 and Tier 3 onboarding', () => {
+  it('approves a verified owner within the mandate and loads up to the daily load', async () => {
+    const { desk, rail, evidence } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 2);
+    expect(applied.ok && applied.proofRequest).toBeDefined();
+    expect(applied.ok && applied.mandate?.bounds).toEqual({
+      balanceCap: '50000.00',
+      dailyLoad: '20000.00',
+      latestExpiry: '2027-03-03T09:00:00.000Z',
+    });
+    const done = await desk.complete({
+      applicationId: applied.applicationId,
+      walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    if (!done.ok) throw new Error(done.error);
+    expect(done.outcome).toBe('approved');
+    const record: DecisionRecord = done.record;
+    expect(record.limits).toEqual({
+      balanceCap: '30000.00',
+      dailyLoad: '10000.00',
+      expiresAt: '2027-01-02T00:00:00.000Z',
+    });
+    expect(record.mandateHash).toBe('ab'.repeat(32));
+    expect(record.proofBinding).toMatch(/^[0-9a-f]{64}$/);
+    expect(record.txs.map((t) => t.explorerUrl)).toEqual([
+      'fake://anchor/request',
+      expect.stringMatching(/^fake:\/\/anchor\/audit-/) as unknown,
+      expect.stringMatching(/^fake:\/\/kyajpy\/tx\//) as unknown,
+      expect.stringMatching(/^fake:\/\/kyajpy\/tx\//) as unknown,
+    ]);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(10_000));
+    expect(evidence.entries()[0]?.payload).toMatchObject({
+      auditRecordHash: expect.any(String) as unknown,
+    });
+  });
+
+  it('refuses an owner proof bound to another agent, and a mandate outside the limits', async () => {
+    const proofElsewhere = await setup({ proofOk: () => false });
+    const a = await applyAndSign(proofElsewhere.desk, AGENT_A, 2);
+    const d1 = await proofElsewhere.desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(d1.ok && d1.failed.map((c) => c.id)).toEqual(['owner.binding']);
+    expect(await proofElsewhere.rail.isAllowed(WALLET)).toBe(false);
+
+    const overCap = await setup({
+      mandateChecks: () => [
+        { id: 'mandate.signature', passed: true, detail: 'ok' },
+        { id: 'mandate.matches', passed: true, detail: 'ok' },
+        { id: 'mandate.limits', passed: false, detail: 'balance cap above the tier limit' },
+        { id: 'mandate.notExpired', passed: true, detail: 'ok' },
+      ],
+    });
+    const b = await applyAndSign(overCap.desk, AGENT_A, 2);
+    const d2 = await overCap.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(d2.ok && d2.failed.map((c) => c.id)).toEqual(['mandate.limits']);
+  });
+
+  it('refuses Tier 2 without an owner proof', async () => {
+    const { desk } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 2);
+    const done = await desk.complete({
+      applicationId: applied.applicationId,
+      walletSignature,
+      mandate: {},
+    });
+    expect(done.ok && done.failed.map((c) => c.id)).toEqual([
+      'owner.proof',
+      'owner.binding',
+      'owner.age',
+      'owner.residence',
+    ]);
+  });
+
+  it('approves a business for receiving only, with its legal name on record', async () => {
+    const { desk, rail, evidence } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, SELLER_AGENT, 3);
+    const done = await desk.complete({
+      applicationId: applied.applicationId,
+      walletSignature,
+      ownerProof: {},
+    });
+    if (!done.ok) throw new Error(done.error);
+    expect(done.outcome).toBe('approved');
+    expect(done.record.limits?.balanceCap).toBe('0.00');
+    expect(await rail.isAllowed(SELLER)).toBe(true);
+    expect(await rail.balanceOf(SELLER)).toBe(0n);
+    expect(evidence.entries().map((e) => e.kind)).toEqual(['decision']);
+    expect(evidence.entries()[0]?.payload).toMatchObject({
+      business: { legalName: 'Example FX Data K.K.' },
+    });
+  });
+});
+
+describe('HTTP API', () => {
+  it('serves apply, complete, the agent and the evidence', async () => {
+    const { desk, store, evidence, rail } = await setup();
+    const app = buildServer({ desk, store, evidence, rail, network: 'testnet' });
+    const applied = await app.inject({
+      method: 'POST',
+      url: '/kya/apply',
+      payload: { agentId: '#1679' },
+    });
+    expect(applied.statusCode).toBe(200);
+    const a = applied.json<{ applicationId: string; challenge: { message: string } }>();
+    const done = await app.inject({
+      method: 'POST',
+      url: '/kya/complete',
+      payload: {
+        applicationId: a.applicationId,
+        walletSignature: fakeSign(WALLET, a.challenge.message),
+      },
+    });
+    expect(done.json<{ outcome: string }>().outcome).toBe('approved');
+    expect(
+      (await app.inject({ url: '/kya/agents/1679' })).json<{ agent: { tier: number } }>().agent
+        .tier,
+    ).toBe(1);
+    const ev = (await app.inject({ url: `/evidence?agentId=${AGENT_A}` })).json<{
+      chain: { ok: boolean };
+      entries: unknown[];
+    }>();
+    expect(ev.chain.ok).toBe(true);
+    expect(ev.entries).toHaveLength(2);
+    expect(
+      (await app.inject({ method: 'POST', url: '/kya/apply', payload: { agentId: 'x' } }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await app.inject({ method: 'POST', url: '/kya/complete', payload: {} })).statusCode,
+    ).toBe(400);
+    await app.close();
+  });
+});

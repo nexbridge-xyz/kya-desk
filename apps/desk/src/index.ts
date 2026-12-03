@@ -1,8 +1,100 @@
 /**
- * KYA Desk issuer API and watcher (Fastify). Built in Phase 1:
- * POST /kya/apply, POST /kya/complete, GET /kya/agents/:id, GET /evidence, GET /export/:agentId,
- * issuer actions (freeze, unfreeze, offboard), the owner's signed revoke, and the watcher.
+ * KYA Desk issuer API. Start: `pnpm desk` (listens on 127.0.0.1:8787, or KYA_DESK_PORT).
+ *
+ * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt (governance and treasury).
+ * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token.
+ * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
-import { loadConfig } from '@kya-desk/kya-core';
+import path from 'node:path';
+import { ContractAddress } from '@concordium/web-sdk';
+import {
+  BadgeService,
+  EvidenceLog,
+  FakeRail,
+  PltRail,
+  RegistryReader,
+  badgeOf,
+  createGrpcClient,
+  createRateLimiter,
+  explorerLinks,
+  loadConfig,
+  yen,
+} from '@kya-desk/kya-core';
+import type { TokenRail } from '@kya-desk/kya-core';
+import { Desk } from './desk.js';
+import { loadDeskKey } from './keys.js';
+import { deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
+import { buildServer } from './server.js';
+import { chainProofService, chainSignatureServices } from './services.js';
+import { DeskStore } from './store.js';
 
-export const config = loadConfig();
+/** FakeRail with a minted treasury and the issuer on its own allow list (the first governance step). */
+async function fakeTreasury(governanceAccount: string): Promise<FakeRail> {
+  const rail = new FakeRail({ governanceAccount });
+  await rail.mint(yen(10_000_000));
+  await rail.allow(governanceAccount);
+  return rail;
+}
+
+async function main(): Promise<void> {
+  loadDotEnv();
+  const config = loadConfig();
+  const client = createGrpcClient(config.grpc);
+  const links = explorerLinks(config.explorer.ccdExplorer);
+  const deskOps = loadDeskKey('desk-ops');
+  const usePlt = process.env.KYA_RAIL === 'plt';
+  const rail: TokenRail = usePlt
+    ? new PltRail({ client, links, tokenId: config.token.id, account: loadDeskKey('issuer') })
+    : await fakeTreasury(config.token.governanceAccount);
+
+  const reader = RegistryReader.fromIndex(
+    client,
+    config.registry.contract.index,
+    config.registry.contract.subindex,
+  );
+  const registryContract = ContractAddress.create(
+    config.registry.contract.index,
+    config.registry.contract.subindex,
+  );
+  const limiter = createRateLimiter(config.publicRateLimitPerSecond);
+  const badges = new BadgeService({
+    serviceUrl: config.registry.serviceUrl,
+    network: config.network,
+    limiter,
+  });
+  const dataDir = deskDataDir();
+  const store = new DeskStore(path.join(dataDir, `desk-state.${rail.kind}.json`));
+  const evidence = new EvidenceLog(evidenceLogPath(rail.kind));
+
+  const desk = new Desk({
+    config,
+    links,
+    registry: reader,
+    badges,
+    badgeOf: (agentId) => badgeOf(registryContract, agentId),
+    rail,
+    ...chainSignatureServices(client),
+    proofs: chainProofService(client, links, config, deskOps, path.join(dataDir, 'audit-records')),
+    evidence,
+    store,
+  });
+
+  const server = buildServer({
+    desk,
+    store,
+    evidence,
+    rail,
+    network: config.network,
+    logger: process.env.KYA_DESK_LOG === '1',
+  });
+  const port = Number(process.env.KYA_DESK_PORT ?? 8787);
+  await server.listen({ host: '127.0.0.1', port });
+  console.log(
+    `KYA Desk on http://127.0.0.1:${port} (${config.network}, ${rail.kind} rail, desk-ops ${deskOps.address.address})`,
+  );
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exitCode = 1;
+});

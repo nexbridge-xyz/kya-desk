@@ -29,7 +29,8 @@
     "agents:register": "pnpm --filter @kya-desk/scripts run agents:register",
     "owner:proof": "pnpm --filter @kya-desk/scripts run owner:proof",
     "anchor:show": "pnpm --filter @kya-desk/scripts run anchor:show",
-    "plt:read": "pnpm --filter @kya-desk/scripts run plt:read"
+    "plt:read": "pnpm --filter @kya-desk/scripts run plt:read",
+    "desk": "pnpm --filter @kya-desk/desk start"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,0 +1,482 @@
+/**
+ * The Desk's onboarding service: one-time challenges, tier checks, decisions, the allow-list
+ * transaction, the first load and the decision record in the evidence log.
+ *
+ *   apply(agentId, tier)  -> a challenge for the registered agent wallet to sign; for Tier 2 and 3
+ *                            also a proof request anchored on chain (hash only) for the owner;
+ *                            for Tier 2 the mandate fields and bounds.
+ *   complete(...)         -> every check for the tier, a decision, and on approval: allow list,
+ *                            first load (never above the limits), audit anchor; one decision
+ *                            record in the evidence log either way.
+ *
+ * Dependencies are injected, so tests run it on FakeRail with fake chain reads.
+ */
+import type { VerificationRequestV1 } from '@concordium/web-sdk';
+import {
+  RegistryReader,
+  approvedLimits,
+  badgeValidCheck,
+  challengeMessage,
+  dailyCapCheck,
+  decideTier,
+  identityPolicy,
+  notDeniedCheck,
+  parseAmount,
+  proofBinding,
+  randomNonce,
+  registeredWallet,
+  registryChecks,
+  toDecimalString,
+  walletChallengeCheck,
+  walletRegisteredCheck,
+} from '@kya-desk/kya-core';
+import type {
+  Address,
+  AgentId,
+  AmountString,
+  BadgeCheck,
+  CheckResult,
+  DecisionRecord,
+  EvidenceLog,
+  ExplorerLinks,
+  IsoTime,
+  KyaConfig,
+  Mandate,
+  MandateExpectation,
+  MandateVerification,
+  ProofExpectation,
+  ProofRequestInput,
+  ProofVerification,
+  RegistryAgent,
+  Sha256Hex,
+  SignatureCheck,
+  Tier,
+  TokenRail,
+  TxRef,
+} from '@kya-desk/kya-core';
+import type { DeskStore, ListedAgent } from './store.js';
+
+export interface ProofService {
+  /** Builds the request and anchors it with desk-ops (hash only). */
+  request(input: ProofRequestInput): Promise<{ request: VerificationRequestV1.JSON; tx: TxRef }>;
+  verify(
+    request: VerificationRequestV1.JSON,
+    presentation: unknown,
+    expect: ProofExpectation,
+  ): Promise<ProofVerification>;
+  /** Keeps the full audit record privately and anchors its hash with desk-ops. */
+  audit(
+    id: string,
+    request: VerificationRequestV1.JSON,
+    presentation: unknown,
+  ): Promise<{ tx: TxRef; recordHash: Sha256Hex }>;
+}
+
+export interface DeskDeps {
+  config: KyaConfig;
+  links: ExplorerLinks;
+  registry: { agentOf(agentId: AgentId): Promise<RegistryAgent | undefined> };
+  badges: {
+    check(badge: string, agentId: AgentId, opts?: { fresh?: boolean }): Promise<BadgeCheck>;
+    checkUrl(badge: string): string;
+  };
+  badgeOf: (agentId: AgentId) => string;
+  rail: TokenRail;
+  verifyMessage: (address: Address, message: string, signature: unknown) => Promise<SignatureCheck>;
+  verifyMandate: (signed: unknown, expect: MandateExpectation) => Promise<MandateVerification>;
+  proofs: ProofService;
+  evidence: EvidenceLog;
+  store: DeskStore;
+  now?: () => Date;
+  /** How long a challenge stays open. Default 30 minutes (the owner may need to open a wallet). */
+  challengeTtlMs?: number;
+}
+
+export type Refusal = { ok: false; status: 400 | 404 | 409; error: string; checks?: CheckResult[] };
+
+export type ApplyResult =
+  | {
+      ok: true;
+      applicationId: string;
+      agentId: AgentId;
+      tier: Tier;
+      agentWallet: Address;
+      ownerAccount: Address;
+      challenge: { message: string; expiresAt: IsoTime };
+      proofRequest?: VerificationRequestV1.JSON;
+      proofRequestTx?: TxRef;
+      mandate?: {
+        fields: Pick<Mandate, 'version' | 'agentId' | 'agentWallet' | 'ownerAccount' | 'token'>;
+        bounds: { balanceCap: AmountString; dailyLoad: AmountString; latestExpiry: IsoTime };
+      };
+    }
+  | Refusal;
+
+export type CompleteResult =
+  | {
+      ok: true;
+      outcome: 'approved' | 'rejected';
+      failed: CheckResult[];
+      record: DecisionRecord;
+      evidence: { seq: number; hash: Sha256Hex };
+    }
+  | Refusal;
+
+export interface CompleteInput {
+  applicationId: string;
+  walletSignature: unknown;
+  ownerProof?: unknown;
+  mandate?: unknown;
+}
+
+const AGENT_HEX = /^[0-9a-f]{16}$/;
+const AGENT_NUMBER = /^#?\d{1,19}$/;
+
+/** Accepts the registry token id (16 hex) or its number ("1679" or "#1679"). */
+export function normalizeAgentId(value: unknown): AgentId | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return RegistryReader.tokenIdFromNumber(value);
+  }
+  if (typeof value !== 'string') return undefined;
+  if (AGENT_HEX.test(value)) return value;
+  if (AGENT_NUMBER.test(value)) {
+    const n = BigInt(value.replace('#', ''));
+    return n < 2n ** 64n ? RegistryReader.tokenIdFromNumber(n) : undefined;
+  }
+  return undefined;
+}
+
+const proofKind = (tier: Tier) => (tier === 3 ? 'business' : 'owner');
+
+export class Desk {
+  private readonly now: () => Date;
+  private readonly ttl: number;
+
+  constructor(private readonly d: DeskDeps) {
+    this.now = d.now ?? (() => new Date());
+    this.ttl = d.challengeTtlMs ?? 30 * 60_000;
+  }
+
+  private agentNumber(agentId: AgentId): string {
+    return RegistryReader.tokenIdToNumber(agentId).toString();
+  }
+
+  async apply(input: { agentId: unknown; tier?: unknown; wallet?: unknown }): Promise<ApplyResult> {
+    const agentId = normalizeAgentId(input.agentId);
+    if (!agentId)
+      return { ok: false, status: 400, error: 'agentId must be a registry token id or number' };
+    const tier = (input.tier ?? 1) as Tier;
+    if (![1, 2, 3].includes(tier))
+      return { ok: false, status: 400, error: 'tier must be 1, 2 or 3' };
+    if (input.wallet !== undefined && typeof input.wallet !== 'string') {
+      return { ok: false, status: 400, error: 'wallet must be an account address' };
+    }
+
+    const agent = await this.d.registry.agentOf(agentId);
+    const registry = registryChecks(agentId, agent);
+    if (!agent)
+      return { ok: false, status: 404, error: 'agent not found in the registry', checks: registry };
+    if (agent.status !== 'active') {
+      return {
+        ok: false,
+        status: 409,
+        error: 'agent is not active in the registry',
+        checks: registry,
+      };
+    }
+    const walletCheck = walletRegisteredCheck(agent, input.wallet);
+    if (!walletCheck.passed) {
+      return { ok: false, status: 409, error: walletCheck.detail, checks: [walletCheck] };
+    }
+
+    const now = this.now();
+    const agentWallet = registeredWallet(agent);
+    const applicationId = `app-${randomNonce(8)}`;
+    const challenge = {
+      agentId,
+      agentWallet,
+      deskNonce: randomNonce(),
+      expiresAt: new Date(now.getTime() + this.ttl).toISOString(),
+    };
+
+    let proofRequest: VerificationRequestV1.JSON | undefined;
+    let proofRequestTx: TxRef | undefined;
+    if (tier >= 2) {
+      const anchored = await this.d.proofs.request({
+        kind: proofKind(tier),
+        binding: proofBinding(agentId, agentWallet, challenge.deskNonce),
+        applicationId,
+        purpose: `${tier === 3 ? 'Business' : 'Owner'} check for agent #${this.agentNumber(agentId)} (wallet ${agentWallet})`,
+        now,
+      });
+      proofRequest = anchored.request;
+      proofRequestTx = anchored.tx;
+    }
+
+    this.d.store.addApplication({
+      id: applicationId,
+      agentId,
+      tier,
+      agentWallet,
+      ownerAccount: agent.ownerAccount,
+      challenge,
+      createdAt: now.toISOString(),
+      state: 'open',
+      ...(proofRequest ? { proofRequest } : {}),
+      ...(proofRequestTx ? { proofRequestTx } : {}),
+    });
+
+    const t2 = this.d.config.tiers.tier2;
+    const decimals = this.d.config.token.decimals;
+    return {
+      ok: true,
+      applicationId,
+      agentId,
+      tier,
+      agentWallet,
+      ownerAccount: agent.ownerAccount,
+      challenge: { message: challengeMessage(challenge), expiresAt: challenge.expiresAt },
+      ...(proofRequest ? { proofRequest, proofRequestTx } : {}),
+      ...(tier === 2
+        ? {
+            mandate: {
+              fields: {
+                version: 1 as const,
+                agentId,
+                agentWallet,
+                ownerAccount: agent.ownerAccount,
+                token: 'KYAJPY' as const,
+              },
+              bounds: {
+                balanceCap: toDecimalString(t2.balanceCap, decimals),
+                dailyLoad: toDecimalString(t2.dailyLoad, decimals),
+                latestExpiry: new Date(now.getTime() + t2.maxValidityMs).toISOString(),
+              },
+            },
+          }
+        : {}),
+    };
+  }
+
+  async complete(input: CompleteInput): Promise<CompleteResult> {
+    const app =
+      typeof input.applicationId === 'string'
+        ? this.d.store.application(input.applicationId)
+        : undefined;
+    const unsigned = { ok: true } as const;
+    if (!app) {
+      return {
+        ok: false,
+        status: 404,
+        error: 'unknown application',
+        checks: [walletChallengeCheck('unknown', unsigned, '')],
+      };
+    }
+    // Consume the challenge before anything else: it is accepted at most once, even on failure.
+    const before = this.d.store.consumeApplication(app.id);
+    const now = this.now();
+    const state =
+      before === 'used'
+        ? 'used'
+        : now.getTime() >= Date.parse(app.challenge.expiresAt)
+          ? 'expired'
+          : 'open';
+    if (state !== 'open') {
+      const check = walletChallengeCheck(state, unsigned, app.agentWallet);
+      return { ok: false, status: 409, error: check.detail, checks: [check] };
+    }
+
+    const { config } = this.d;
+    const agentId = app.agentId;
+    const checks: CheckResult[] = [];
+
+    // Tier 1: registry, wallet, badge, challenge signature, deny list, self-serve cap.
+    const agent = await this.d.registry.agentOf(agentId);
+    checks.push(...registryChecks(agentId, agent));
+    checks.push(walletRegisteredCheck(agent, app.agentWallet));
+    const wallet = agent ? registeredWallet(agent) : app.agentWallet;
+    const badge = this.d.badgeOf(agentId);
+    let badgeResult: BadgeCheck | undefined;
+    try {
+      badgeResult = await this.d.badges.check(badge, agentId, { fresh: true });
+    } catch {
+      badgeResult = undefined;
+    }
+    checks.push(badgeValidCheck(badgeResult, this.d.badges.checkUrl(badge)));
+    const signature = await this.d.verifyMessage(
+      wallet,
+      challengeMessage(app.challenge),
+      input.walletSignature,
+    );
+    checks.push(walletChallengeCheck('open', signature, wallet));
+    checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet)));
+    const today = now.toISOString().slice(0, 10);
+    checks.push(
+      dailyCapCheck(this.d.store.approvalsOn(today), config.selfServe.maxNewAgentsPerDay),
+    );
+
+    // Tier 2 and 3: the owner's or business's proof, bound to this agent, wallet and challenge.
+    const ownerAccount = agent?.ownerAccount ?? app.ownerAccount;
+    const binding = proofBinding(agentId, wallet, app.challenge.deskNonce);
+    let proof: ProofVerification | undefined;
+    if (app.tier >= 2) {
+      if (!app.proofRequest || input.ownerProof === undefined) {
+        checks.push({ id: 'owner.proof', passed: false, detail: 'No owner proof was sent.' });
+      } else {
+        proof = await this.d.proofs.verify(app.proofRequest, input.ownerProof, {
+          kind: proofKind(app.tier),
+          ownerAccount,
+          binding,
+          policy: identityPolicy(config),
+          now,
+        });
+        checks.push(...proof.checks);
+      }
+    }
+
+    // Tier 2: the owner's signed mandate.
+    let mandate: MandateVerification | undefined;
+    if (app.tier === 2) {
+      const t2 = config.tiers.tier2;
+      mandate = await this.d.verifyMandate(input.mandate, {
+        agentId,
+        agentWallet: wallet,
+        ownerAccount,
+        limits: {
+          balanceCap: t2.balanceCap,
+          dailyLoad: t2.dailyLoad,
+          maxValidityMs: t2.maxValidityMs,
+        },
+        decimals: config.token.decimals,
+        now,
+        nonceUsed: (nonce) => this.d.store.mandateNonceUsed(nonce),
+      });
+      checks.push(...mandate.checks);
+    }
+
+    const decision = decideTier(app.tier, checks);
+    const txs: TxRef[] = app.proofRequestTx ? [app.proofRequestTx] : [];
+    const decimals = config.token.decimals;
+    let limits: DecisionRecord['limits'];
+    let auditRecordHash: Sha256Hex | undefined;
+    let load: { amount: bigint; tx: TxRef } | undefined;
+
+    if (decision.outcome === 'approved') {
+      const approved = approvedLimits(app.tier, config, now, mandate?.terms);
+      limits = {
+        balanceCap: toDecimalString(approved.balanceCap, decimals),
+        ...(approved.dailyLoad !== undefined
+          ? { dailyLoad: toDecimalString(approved.dailyLoad, decimals) }
+          : {}),
+        expiresAt: approved.expiresAt.toISOString(),
+      };
+      if (app.tier >= 2 && app.proofRequest) {
+        const audit = await this.d.proofs.audit(
+          `${agentId}-${app.id}`,
+          app.proofRequest,
+          input.ownerProof,
+        );
+        txs.push(audit.tx);
+        auditRecordHash = audit.recordHash;
+      }
+      if (!(await this.d.rail.isAllowed(wallet))) txs.push(await this.d.rail.allow(wallet));
+      if (approved.firstLoad > 0n) {
+        const listed = this.d.store.agent(agentId);
+        const loadedToday = (listed?.loads ?? [])
+          .filter((l) => l.at.startsWith(today))
+          .reduce((sum, l) => sum + parseAmount(l.amount, decimals), 0n);
+        const headroom = approved.balanceCap - (await this.d.rail.balanceOf(wallet));
+        const dailyRoom =
+          approved.dailyLoad === undefined ? headroom : approved.dailyLoad - loadedToday;
+        let amount = approved.firstLoad;
+        if (headroom < amount) amount = headroom;
+        if (dailyRoom < amount) amount = dailyRoom;
+        if (amount > 0n) {
+          const tx = await this.d.rail.transfer({
+            to: wallet,
+            amount,
+            memo: `kya ${app.id} first load`,
+          });
+          txs.push(tx);
+          if (tx.outcome === 'success') load = { amount, tx };
+        }
+      }
+      if (mandate?.mandate) this.d.store.useMandateNonce(mandate.mandate.nonce);
+      this.d.store.recordApproval(now.toISOString());
+    }
+
+    const record: DecisionRecord = {
+      agentId,
+      agentWallet: wallet,
+      ownerAccount,
+      tier: app.tier,
+      outcome: decision.outcome,
+      checks: decision.checks,
+      ...(limits ? { limits } : {}),
+      ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
+      ...(app.tier >= 2 ? { proofBinding: binding } : {}),
+      txs,
+      decidedAt: now.toISOString(),
+    };
+    const entry = this.d.evidence.append(
+      'decision',
+      {
+        applicationId: app.id,
+        record,
+        ...(auditRecordHash ? { auditRecordHash } : {}),
+        ...(proof?.revealed.legalName ? { business: { legalName: proof.revealed.legalName } } : {}),
+      },
+      { agentId, at: now },
+    );
+    if (load) {
+      this.d.evidence.append(
+        'load',
+        {
+          applicationId: app.id,
+          wallet,
+          amount: toDecimalString(load.amount, decimals),
+          reason: 'first load after approval',
+          tx: load.tx,
+          decision: entry.hash,
+        },
+        { agentId, at: now },
+      );
+    }
+
+    if (decision.outcome === 'approved' && limits) {
+      const previous = this.d.store.agent(agentId);
+      const listed: ListedAgent = {
+        agentId,
+        agentWallet: wallet,
+        ownerAccount,
+        tier: app.tier,
+        status: 'active',
+        approvedAt: now.toISOString(),
+        limits,
+        ...(mandate?.hash ? { mandateHash: mandate.hash } : {}),
+        loads: [
+          ...(previous?.loads ?? []),
+          ...(load
+            ? [
+                {
+                  at: now.toISOString(),
+                  amount: toDecimalString(load.amount, decimals),
+                  tx: load.tx.hash,
+                },
+              ]
+            : []),
+        ],
+        lastDecision: { seq: entry.seq, hash: entry.hash },
+      };
+      this.d.store.putAgent(listed);
+    }
+
+    return {
+      ok: true,
+      outcome: decision.outcome,
+      failed: decision.failed,
+      record,
+      evidence: { seq: entry.seq, hash: entry.hash },
+    };
+  }
+}
