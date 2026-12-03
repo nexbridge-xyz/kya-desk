@@ -48,6 +48,8 @@ interface DeskState {
   applications: Record<string, Application>;
   agents: Record<AgentId, ListedAgent>;
   mandateNonces: string[];
+  /** Signed mandates by hash: the public decision record holds only the hash. */
+  mandates: Record<Sha256Hex, unknown>;
   approvals: IsoTime[];
 }
 
@@ -56,6 +58,7 @@ const empty = (): DeskState => ({
   applications: {},
   agents: {},
   mandateNonces: [],
+  mandates: {},
   approvals: [],
 });
 
@@ -102,6 +105,15 @@ export class DeskStore {
   useMandateNonce(nonce: string): void {
     this.state.mandateNonces.push(nonce);
     this.save();
+  }
+
+  putMandate(hash: Sha256Hex, signed: unknown): void {
+    this.state.mandates[hash] = signed;
+    this.save();
+  }
+
+  mandate(hash: Sha256Hex): unknown {
+    return this.state.mandates[hash];
   }
 
   approvalsOn(day: string): number {

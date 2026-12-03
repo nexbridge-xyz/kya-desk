@@ -401,7 +401,10 @@ export class Desk {
           if (tx.outcome === 'success') load = { amount, tx };
         }
       }
-      if (mandate?.mandate) this.d.store.useMandateNonce(mandate.mandate.nonce);
+      if (mandate?.mandate && mandate.hash) {
+        this.d.store.useMandateNonce(mandate.mandate.nonce);
+        this.d.store.putMandate(mandate.hash, input.mandate);
+      }
       this.d.store.recordApproval(now.toISOString());
     }
 

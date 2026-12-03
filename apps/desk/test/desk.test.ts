@@ -244,7 +244,7 @@ describe('Tier 1 onboarding', () => {
 
 describe('Tier 2 and Tier 3 onboarding', () => {
   it('approves a verified owner within the mandate and loads up to the daily load', async () => {
-    const { desk, rail, evidence } = await setup();
+    const { desk, rail, evidence, store } = await setup();
     const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 2);
     expect(applied.ok && applied.proofRequest).toBeDefined();
     expect(applied.ok && applied.mandate?.bounds).toEqual({
@@ -278,6 +278,7 @@ describe('Tier 2 and Tier 3 onboarding', () => {
     expect(evidence.entries()[0]?.payload).toMatchObject({
       auditRecordHash: expect.any(String) as unknown,
     });
+    expect(store.mandate('ab'.repeat(32))).toEqual({});
   });
 
   it('refuses an owner proof bound to another agent, and a mandate outside the limits', async () => {

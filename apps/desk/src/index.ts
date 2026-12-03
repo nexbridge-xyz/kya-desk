@@ -1,5 +1,6 @@
 /**
- * KYA Desk issuer API. Start: `pnpm desk` (listens on 127.0.0.1:8787, or KYA_DESK_PORT).
+ * KYA Desk issuer API. Start: `pnpm desk` (listens on 127.0.0.1:8410, or KYA_DESK_PORT; 0 picks a
+ * free port and prints it).
  *
  * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt (governance and treasury).
  * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token.
@@ -63,7 +64,8 @@ async function main(): Promise<void> {
     limiter,
   });
   const dataDir = deskDataDir();
-  const store = new DeskStore(path.join(dataDir, `desk-state.${rail.kind}.json`));
+  // FakeRail keeps its ledger in memory, so the Desk state that refers to it does too.
+  const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
   const evidence = new EvidenceLog(evidenceLogPath(rail.kind));
 
   const desk = new Desk({
@@ -87,10 +89,10 @@ async function main(): Promise<void> {
     network: config.network,
     logger: process.env.KYA_DESK_LOG === '1',
   });
-  const port = Number(process.env.KYA_DESK_PORT ?? 8787);
-  await server.listen({ host: '127.0.0.1', port });
+  const port = Number(process.env.KYA_DESK_PORT ?? 8410);
+  const address = await server.listen({ host: '127.0.0.1', port });
   console.log(
-    `KYA Desk on http://127.0.0.1:${port} (${config.network}, ${rail.kind} rail, desk-ops ${deskOps.address.address})`,
+    `KYA Desk on ${address} (${config.network}, ${rail.kind} rail, desk-ops ${deskOps.address.address})`,
   );
 }
 
