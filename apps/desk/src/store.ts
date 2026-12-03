@@ -11,6 +11,7 @@ import type {
   AgentId,
   AmountString,
   DeskChallenge,
+  FreezeTrigger,
   IsoTime,
   Sha256Hex,
   Tier,
@@ -36,6 +37,11 @@ export interface ListedAgent {
   ownerAccount: Address;
   tier: Tier;
   status: 'active' | 'frozen' | 'offboarded';
+  /**
+   * Why and when the Desk froze or offboarded it. A listing stopped for any trigger but
+   * mandate.expired stays out until the issuer restores it.
+   */
+  stopped?: { trigger: FreezeTrigger['kind']; at: IsoTime };
   approvedAt: IsoTime;
   limits: { balanceCap: AmountString; dailyLoad?: AmountString; expiresAt: IsoTime };
   mandateHash?: Sha256Hex;

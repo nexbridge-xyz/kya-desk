@@ -1,9 +1,10 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   EvidenceLog,
+  REPO_ROOT,
   FakeRail,
   TESTNET_ACCOUNTS,
   TESTNET_DEFAULTS,
@@ -158,6 +159,22 @@ async function setup(s: Setup = {}) {
   return { desk, rail, evidence, store, registry };
 }
 
+/** A Tier 1 approval as the Desk records it, for logs written by hand in tests. */
+const tier1Record = (agentId: string, agentWallet: string, at: Date) => ({
+  agentId,
+  agentWallet,
+  ownerAccount: agentWallet,
+  tier: 1,
+  outcome: 'approved',
+  checks: [],
+  limits: {
+    balanceCap: '1000.00',
+    expiresAt: new Date(at.getTime() + 7 * 86_400_000).toISOString(),
+  },
+  txs: [],
+  decidedAt: at.toISOString(),
+});
+
 async function applyAndSign(desk: Desk, agentId: string, tier: 1 | 2 | 3, signer?: string) {
   const applied = await desk.apply({ agentId, tier });
   if (!applied.ok) throw new Error(applied.error);
@@ -247,7 +264,11 @@ describe('Tier 1 onboarding', () => {
     const capped = await setup();
     for (let i = 0; i < TESTNET_DEFAULTS.selfServe.maxNewAgentsPerDay; i++) {
       const agentId = (0x1000 + i).toString(16).padStart(16, '0');
-      capped.evidence.append('decision', { record: { outcome: 'approved' } }, { agentId, at: NOW });
+      capped.evidence.append(
+        'decision',
+        { record: tier1Record(agentId, `wallet-${i}`, NOW) },
+        { agentId, at: NOW },
+      );
     }
     const c = await applyAndSign(capped.desk, AGENT_A, 1);
     const d3 = await capped.desk.complete({
@@ -257,26 +278,30 @@ describe('Tier 1 onboarding', () => {
     expect(d3.ok && d3.failed.map((x) => x.id)).toEqual(['selfServe.dailyCap']);
   });
 
-  it('counts the self-serve cap as distinct agents approved today, from the evidence log', async () => {
+  it('counts new Tier 1 agents approved today, from the evidence log', async () => {
     const { desk, evidence } = await setup();
     const yesterday = new Date(NOW.getTime() - 86_400_000);
-    evidence.append(
-      'decision',
-      { record: { outcome: 'approved' } },
-      { agentId: SELLER_AGENT, at: yesterday },
-    );
+    const approved = (agentId: string, wallet: string, at: Date, tier: 1 | 2 = 1) =>
+      evidence.append(
+        'decision',
+        { record: { ...tier1Record(agentId, wallet, at), tier } },
+        { agentId, at },
+      );
+    approved(SELLER_AGENT, SELLER, yesterday); // yesterday
     evidence.append(
       'decision',
       { record: { outcome: 'rejected' } },
       { agentId: SELLER_AGENT, at: NOW },
-    );
-    for (let round = 0; round < 2; round++) {
-      const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
-      const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
-      if (!done.ok) throw new Error(done.error);
-      const cap = done.record.checks.find((c) => c.id === 'selfServe.dailyCap');
-      expect(cap?.detail).toMatch(round === 0 ? /^0 of 20/ : /^1 of 20/);
-    }
+    ); // rejected
+    approved('0100000000000000', OTHER, NOW, 2); // Tier 2: not self-serve
+    approved(SELLER_AGENT, SELLER, NOW); // listed since yesterday: not new
+    expect(desk.selfServeToday().approved).toBe(0);
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
+    const cap = done.record.checks.find((c) => c.id === 'selfServe.dailyCap');
+    expect(cap?.detail).toMatch(/^0 of 20/);
+    expect(desk.selfServeToday().approved).toBe(1);
   });
 
   it('dates the decision after its checks, and each entry after the transactions it records', async () => {
@@ -710,15 +735,37 @@ describe('red team: self-serve never changes a listing', () => {
     return done;
   }
 
-  it('Tier 1 self-serve on a Tier 2 agent leaves tier, cap, balance and expiry unchanged', async () => {
+  it('answers already_listed at apply for #1679 at Tier 2, issues no challenge and writes nothing', async () => {
     const { desk, rail, evidence, store } = await setup();
+    await approveTier2(desk);
+    const listing = structuredClone(store.agent(AGENT_A));
+    const balance = await rail.balanceOf(WALLET);
+    const before = evidence.entries().length;
+
+    const refused = await desk.apply({ agentId: AGENT_A, tier: 1 });
+    expect(refused).toMatchObject({
+      ok: false,
+      status: 409,
+      outcome: 'already_listed',
+      listing: { agentId: AGENT_A, tier: 2, expiresAt: listing?.limits.expiresAt },
+    });
+    expect(refused).not.toHaveProperty('challenge');
+    expect(evidence.entries()).toHaveLength(before);
+    expect(store.agent(AGENT_A)).toEqual(listing);
+    expect(await rail.balanceOf(WALLET)).toBe(balance);
+  });
+
+  it('records already_listed at complete when the listing appeared after apply: tier, cap, balance and expiry unchanged', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
     await approveTier2(desk);
     const listing = structuredClone(store.agent(AGENT_A));
     const balance = await rail.balanceOf(WALLET);
     expect(listing).toMatchObject({ tier: 2, limits: { balanceCap: '30000.00' } });
     const before = evidence.entries().length;
 
-    const done = await selfServe(desk);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok) throw new Error(done.error);
     expect(done.outcome).toBe('already_listed');
     expect(done.record).toMatchObject({
       tier: 1,
@@ -728,57 +775,90 @@ describe('red team: self-serve never changes a listing', () => {
     expect(done.record.limits).toBeUndefined();
     expect(store.agent(AGENT_A)).toEqual(listing);
     expect(await rail.balanceOf(WALLET)).toBe(balance);
-    // One decision entry, no load.
     expect(
       evidence
         .entries()
         .slice(before)
         .map((e) => e.kind),
     ).toEqual(['decision']);
+    expect(desk.selfServeToday().approved).toBe(0);
 
-    // Still unchanged after a restart that rebuilds the listing from the log.
+    // A restart rebuilds the same listing from the log.
     const restarted = await setup({ restartFrom: evidence });
     expect(restarted.store.agent(AGENT_A)).toEqual(listing);
     expect(await restarted.rail.balanceOf(WALLET)).toBe(balance);
   });
 
-  it('does not count already_listed toward the new agents a day', async () => {
-    const { desk } = await setup();
-    await approveTier2(desk);
-    await selfServe(desk);
-    const again = await selfServe(desk);
-    expect(again.outcome).toBe('already_listed');
-    expect(again.record.checks.find((c) => c.id === 'selfServe.dailyCap')?.detail).toBe(
-      '1 of 20 new agents approved today (Asia/Tokyo).',
+  it('lists an agent once when two applications complete at the same time', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    const first = await applyAndSign(desk, AGENT_A, 1);
+    const second = await applyAndSign(desk, AGENT_A, 1);
+    const results = await Promise.all(
+      [first, second].map((a) =>
+        desk.complete({
+          applicationId: a.applied.applicationId,
+          walletSignature: a.walletSignature,
+        }),
+      ),
     );
+    expect(results.map((r) => (r.ok ? r.outcome : r.error)).sort()).toEqual([
+      'already_listed',
+      'approved',
+    ]);
+    expect(evidence.entries().filter((e) => e.kind === 'load')).toHaveLength(1);
+    expect(store.agent(AGENT_A)?.loads).toHaveLength(1);
+    expect(await rail.balanceOf(WALLET)).toBe(yen(500));
+    expect(desk.selfServeToday()).toEqual({
+      day: '2026-12-03',
+      timeZone: 'Asia/Tokyo',
+      approved: 1,
+      max: 20,
+    });
   });
 
   for (const status of ['frozen', 'offboarded'] as const) {
-    it(`refuses a ${status} wallet at apply, and points to the issuer`, async () => {
-      const { desk, rail, evidence, store } = await setup();
-      await approveTier2(desk);
-      const listing = store.agent(AGENT_A)!;
-      store.putAgent({ ...listing, status });
-      const before = evidence.entries().length;
-      const balance = await rail.balanceOf(WALLET);
+    for (const trigger of [
+      'registry.revoked',
+      'badge.invalid',
+      'issuer.incident',
+      undefined,
+    ] as const) {
+      it(`refuses a wallet ${status} for ${trigger ?? 'no recorded trigger'} and points to the issuer`, async () => {
+        const { desk, rail, evidence, store } = await setup();
+        await approveTier2(desk);
+        const listing = store.agent(AGENT_A)!;
+        store.putAgent({
+          ...listing,
+          status,
+          ...(trigger ? { stopped: { trigger, at: NOW.toISOString() } } : {}),
+        });
+        const before = evidence.entries().length;
+        const balance = await rail.balanceOf(WALLET);
 
-      for (const tier of [1, 2] as const) {
-        const refused = await desk.apply({ agentId: AGENT_A, tier });
-        expect(refused).toMatchObject({ ok: false, status: 409 });
-        expect(!refused.ok && refused.error).toMatch(
-          new RegExp(`#1679 and its wallet ${WALLET} were ${status} by the Desk; only the issuer`),
-        );
-      }
-      expect(store.agent(AGENT_A)?.status).toBe(status);
-      expect(evidence.entries()).toHaveLength(before);
-      expect(await rail.balanceOf(WALLET)).toBe(balance);
-    });
+        for (const tier of [1, 2] as const) {
+          const refused = await desk.apply({ agentId: AGENT_A, tier });
+          expect(refused).toMatchObject({ ok: false, status: 409 });
+          expect(!refused.ok && refused.error).toMatch(
+            new RegExp(
+              `#1679 and its wallet ${WALLET} were ${status} by the Desk.*Contact the issuer`,
+            ),
+          );
+        }
+        expect(store.agent(AGENT_A)?.status).toBe(status);
+        expect(evidence.entries()).toHaveLength(before);
+        expect(await rail.balanceOf(WALLET)).toBe(balance);
+      });
+    }
 
     it(`refuses a wallet ${status} between apply and complete`, async () => {
       const { desk, rail, evidence, store } = await setup();
-      await approveTier2(desk);
       const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
-      store.putAgent({ ...store.agent(AGENT_A)!, status });
+      await approveTier2(desk);
+      store.putAgent({
+        ...store.agent(AGENT_A)!,
+        status,
+        stopped: { trigger: 'registry.revoked', at: NOW.toISOString() },
+      });
       const before = evidence.entries().length;
       const balance = await rail.balanceOf(WALLET);
       const refused = await desk.complete({
@@ -787,11 +867,63 @@ describe('red team: self-serve never changes a listing', () => {
       });
       expect(refused).toMatchObject({ ok: false, status: 409 });
       expect(!refused.ok && refused.error).toContain('Contact the issuer');
-      expect(store.agent(AGENT_A)?.status).toBe(status);
       expect(evidence.entries()).toHaveLength(before);
       expect(await rail.balanceOf(WALLET)).toBe(balance);
     });
   }
+
+  it('lets a Tier 1 listing that simply expired apply again', async () => {
+    let clock = NOW;
+    const { desk, store } = await setup({ now: () => clock });
+    expect((await selfServe(desk)).outcome).toBe('approved');
+    clock = new Date(NOW.getTime() + 8 * 24 * 3600 * 1000); // past the 7-day Tier 1 expiry
+    const again = await selfServe(desk);
+    expect(again.outcome).toBe('approved');
+    expect(store.agent(AGENT_A)?.limits.expiresAt).toBe('2026-12-18T09:00:00.000Z');
+
+    // Also when the watcher froze it for the expiry alone.
+    store.putAgent({
+      ...store.agent(AGENT_A)!,
+      status: 'frozen',
+      stopped: { trigger: 'mandate.expired', at: clock.toISOString() },
+    });
+    expect((await desk.apply({ agentId: AGENT_A, tier: 1 })).ok).toBe(true);
+  });
+
+  it('counts only new Tier 1 agents toward the self-serve cap', async () => {
+    const { desk } = await setup();
+    await approveTier2(desk);
+    expect(desk.selfServeToday().approved).toBe(0);
+    const seller = await applyAndSign(desk, SELLER_AGENT, 1);
+    await desk.complete({
+      applicationId: seller.applied.applicationId,
+      walletSignature: seller.walletSignature,
+    });
+    expect(desk.selfServeToday().approved).toBe(1);
+  });
+});
+
+describe('the committed FakeRail log, rebuilt', () => {
+  it('rebuilds #1697 as #13 and #16 left it, and counts one self-serve agent on 2026-12-03', async () => {
+    const lines = readFileSync(path.join(REPO_ROOT, 'evidence/desk-log.fake.jsonl'), 'utf8')
+      .split('\n')
+      .filter((l) => l && (JSON.parse(l) as { seq: number }).seq <= 16);
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'log.jsonl');
+    writeFileSync(file, lines.join('\n') + '\n');
+    const { desk, store, rail } = await setup({ restartFrom: new EvidenceLog(file) });
+    const c = store.agent('a106000000000000');
+    expect(c).toMatchObject({
+      tier: 1,
+      status: 'active',
+      approvedAt: '2026-12-03T13:47:42.206Z',
+      limits: { balanceCap: '1000.00', expiresAt: '2026-12-10T13:47:42.206Z' },
+      lastDecision: { seq: 16 },
+    });
+    expect(c?.loads.map((l) => l.amount)).toEqual(['500.00']);
+    expect(await rail.balanceOf(TESTNET_ACCOUNTS['agent-c'])).toBe(yen(500));
+    // #1679 (Tier 2) and #1680 (Tier 3) are not self-serve; #13 and #16 re-applied a listed agent.
+    expect(desk.selfServeToday()).toMatchObject({ day: '2026-12-03', approved: 1 });
+  });
 });
 
 describe('evidence log path', () => {
