@@ -100,6 +100,20 @@ export class DeskStore {
     return this.state.applications[id];
   }
 
+  /**
+   * Drops every application opened at or before `at` (a rail.switch): a challenge issued on one
+   * rail never completes on another. Returns how many were dropped.
+   */
+  dropApplicationsBefore(at: IsoTime): number {
+    const cut = Date.parse(at);
+    const old = Object.values(this.state.applications).filter(
+      (a) => Date.parse(a.createdAt) <= cut,
+    );
+    for (const a of old) delete this.state.applications[a.id];
+    if (old.length > 0) this.save();
+    return old.length;
+  }
+
   /** Marks the challenge used. Returns the state it had, so a second use is detected. */
   consumeApplication(id: string): Application['state'] | undefined {
     const app = this.state.applications[id];
@@ -108,6 +122,17 @@ export class DeskStore {
     app.state = 'used';
     this.save();
     return before;
+  }
+
+  /** Hashes of mandates the Desk accepted: rebuilt from the whole log, never saved. */
+  private readonly mandateHashes = new Set<Sha256Hex>();
+
+  mandateHashUsed(hash: Sha256Hex): boolean {
+    return this.mandateHashes.has(hash);
+  }
+
+  useMandateHash(hash: Sha256Hex): void {
+    this.mandateHashes.add(hash);
   }
 
   mandateNonceUsed(nonce: string): boolean {

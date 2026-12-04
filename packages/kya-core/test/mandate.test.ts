@@ -186,6 +186,11 @@ describe('signed mandate verification', () => {
     expect(await failed(mandate(), expectation({ nonceUsed: () => true }))).toEqual([
       'mandate.matches',
     ]);
+    const accepted = mandateHash(mandate());
+    expect(await failed(mandate(), expectation({ hashUsed: (h) => h === accepted }))).toEqual([
+      'mandate.matches',
+    ]);
+    expect(await failed(mandate(), expectation({ hashUsed: () => false }))).toEqual([]);
     expect(await failed(mandate({ balanceCap: '50000.01' }))).toEqual(['mandate.limits']);
     expect(await failed(mandate({ dailyLoad: '20000.01', balanceCap: '50000.00' }))).toEqual([
       'mandate.limits',
