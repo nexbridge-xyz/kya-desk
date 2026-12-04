@@ -7,7 +7,8 @@
  *   already_listed decision per run, no load, no change;
  * - #1697 signed with a throwaway key is rejected at wallet.challenge: one rejected decision per
  *   run, no listing change.
- * Both writing tests first check GET /kya/status against KYA_DESK_COMMIT (clean).
+ * Both writing tests first check GET /kya/status: clean, contained in main, and containing
+ * the already_listed fix 07ef066 (src/desk-commit.ts).
  * Never #1679 on the live Desk: the Desk's own unit tests cover a Tier 2 listing.
  */
 import { randomBytes } from 'node:crypto';
@@ -26,28 +27,16 @@ import { AccountAddress, buildBasicAccountSigner } from '@concordium/web-sdk';
 import { describe, expect, it } from 'vitest';
 import { BuyerAgent } from '../src/agent.js';
 import { loadAgentSettings } from '../src/config.js';
+import { assertDeskWritable } from '../src/desk-commit.js';
 import { HttpDeskReader } from '../src/desk.js';
 import { loadAgentKey } from '../src/keys.js';
 import { AGENT_WALLET, FakeScheme } from './fakes.js';
 
 const run = process.env.KYA_INTEGRATION === '1' ? describe : describe.skip;
 
-/**
- * The tests that write to the Desk's log run only against this Desk commit, clean, as
- * GET /kya/status reports it. Update it when Session A restarts the Desk on a new commit;
- * KYA_DESK_COMMIT overrides it for one run.
- */
-const DESK_COMMIT = '71ae302';
-
+/** The tests that write to the Desk's log first check the running Desk (desk-commit.ts). */
 async function expectDeskCommit(): Promise<void> {
-  const want = process.env.KYA_DESK_COMMIT ?? DESK_COMMIT;
-  const url = `${loadAgentSettings(TESTNET_DEFAULTS, process.env).deskUrl}/kya/status`;
-  const st = (await (await fetch(url)).json()) as { commit?: string; dirty?: boolean };
-  if (!st.commit?.startsWith(want) || st.dirty !== false) {
-    throw new Error(
-      `the Desk runs ${st.commit} (dirty ${st.dirty}), not ${want} clean; not writing`,
-    );
-  }
+  await assertDeskWritable(loadAgentSettings(TESTNET_DEFAULTS, process.env).deskUrl);
 }
 
 function agentFor(
