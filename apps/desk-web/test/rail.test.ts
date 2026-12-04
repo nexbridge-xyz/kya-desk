@@ -10,20 +10,25 @@ describe('rail view', () => {
     expect(v.href).toBeUndefined();
   });
 
-  it('names KYAJPY on chain and links its CCDExplorer token page', () => {
+  it('names KYAJPY on Concordium testnet and links its CCDExplorer token page', () => {
     const v = railView('plt');
-    expect(v).toMatchObject({ tone: 'neutral', name: 'KYAJPY on chain' });
+    expect(v).toMatchObject({
+      tone: 'neutral',
+      name: 'KYAJPY on Concordium testnet',
+      label: 'KYAJPY on Concordium testnet',
+    });
     expect(v.href).toBe('https://ccdexplorer.io/testnet/tokens/KYAJPY');
   });
 
   it('names the fallback contract token and links its contract when known', () => {
     expect(railView('cis2')).toMatchObject({
       tone: 'neutral',
-      name: 'the contract token on chain',
+      name: 'the contract token on Concordium testnet',
     });
     expect(railView('cis2').href).toBeUndefined();
     const v = railView('cis2', { contract: { index: '13001', subindex: '0' } });
-    expect(v.name).toBe('the contract token <13001,0> on chain');
+    expect(v.name).toBe('the contract token <13001,0> on Concordium testnet');
+    expect(v.label).toBe('Contract token <13001,0> on Concordium testnet');
     expect(v.href).toBe('https://ccdexplorer.io/testnet/instance/13001/0');
   });
 

@@ -1,7 +1,8 @@
 import { agentTitle, api } from '../api.js';
-import type { Check } from '../api.js';
+import type { AgentView, Check, EvidenceLog } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
+import type { Load } from '../ui/kit.js';
 import { watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
@@ -26,8 +27,24 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  const { agent, balance, decision, watch } = view.data;
-  const title = agentTitle(view.data);
+  return <AgentBody agentId={agentId} data={view.data} log={log} />;
+}
+
+/**
+ * The agent page once the Desk has answered: pure rendering of the Desk's agent view and log, so
+ * a test can render it for each tier (test/agent-page.test.ts).
+ */
+export function AgentBody({
+  agentId,
+  data,
+  log,
+}: {
+  agentId: string;
+  data: AgentView;
+  log: Load<EvidenceLog>;
+}) {
+  const { agent, balance, decision, watch } = data;
+  const title = agentTitle(data);
   const record = (
     decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
   )?.record;

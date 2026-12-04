@@ -20,9 +20,9 @@ export interface RailToken {
 
 export interface RailView {
   kind: string;
-  /** For sentences: "KYAJPY on chain", "FakeRail, a test double". */
+  /** For sentences: "KYAJPY on Concordium testnet", "FakeRail, a test double". */
   name: string;
-  /** For the header chip. */
+  /** For the header chip, as judges read it: "KYAJPY on Concordium testnet". */
   label: string;
   tone: 'warn' | 'neutral';
   /** The token on CCDExplorer, when the rail is on chain and the token is known. */
@@ -32,6 +32,8 @@ export interface RailView {
 // URL formats checked on 2026-12-04: /testnet/tokens/<PLT id> (EUDemo) and
 // /testnet/instance/<index>/<subindex> (the registry contract) return the token and contract pages.
 const EXPLORER = TESTNET_DEFAULTS.explorer.ccdExplorer.replace(/\/+$/, '');
+
+const net = (token?: RailToken): string => token?.network ?? 'testnet';
 
 const onTestnet = (token?: RailToken): boolean =>
   token?.network === undefined || token.network === 'testnet';
@@ -49,8 +51,8 @@ export function railView(kind: string, token?: RailToken): RailView {
     const id = token?.tokenId ?? TESTNET_DEFAULTS.token.id;
     return {
       kind,
-      name: `${id} on chain`,
-      label: `rail: plt · ${id} on chain`,
+      name: `${id} on Concordium ${net(token)}`,
+      label: `${id} on Concordium ${net(token)}`,
       tone: 'neutral',
       ...(onTestnet(token) ? { href: `${EXPLORER}/tokens/${encodeURIComponent(id)}` } : {}),
     };
@@ -60,8 +62,8 @@ export function railView(kind: string, token?: RailToken): RailView {
     const at = c ? ` <${c.index},${c.subindex}>` : '';
     return {
       kind,
-      name: `the contract token${at} on chain`,
-      label: `rail: cis2 · contract token${at} on chain`,
+      name: `the contract token${at} on Concordium ${net(token)}`,
+      label: `Contract token${at} on Concordium ${net(token)}`,
       tone: 'neutral',
       ...(c && onTestnet(token) ? { href: `${EXPLORER}/instance/${c.index}/${c.subindex}` } : {}),
     };
