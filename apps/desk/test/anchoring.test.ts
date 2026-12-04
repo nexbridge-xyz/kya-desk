@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EvidenceLog, decodeHeadAnchor, encodeHeadAnchor } from '@kya-desk/kya-core';
-import { anchorDue } from '../src/anchoring.js';
+import { AnchorScheduler, anchorBackoffMs, anchorDue } from '../src/anchoring.js';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -75,5 +75,56 @@ describe('the log stays verifiable with anchor entries', () => {
       { at: NOW },
     );
     expect(log.verify()).toMatchObject({ ok: true, count: 2 });
+  });
+});
+
+describe('AnchorScheduler: a failed anchor never stops the Desk', () => {
+  const t0 = Date.parse('2026-12-05T03:00:00Z');
+  const ok = (seq: number) => ({ payload: { head: { seq }, tx: { hash: 'ab'.repeat(32) } } });
+
+  it('keeps the failure, backs off, retries, and clears it once an anchor goes through', async () => {
+    let now = t0;
+    const lines: string[] = [];
+    let fail = true;
+    let calls = 0;
+    const s = new AnchorScheduler({
+      state: () => ({ head: { seq: 7 }, lastAnchor: undefined, drill: null }),
+      anchor: () => {
+        calls++;
+        return fail
+          ? Promise.reject(new Error('the head anchor was rejected'))
+          : Promise.resolve(ok(7));
+      },
+      now: () => new Date(now),
+      log: (l) => lines.push(l),
+      warn: (l) => lines.push(l),
+    });
+    await s.tick();
+    expect(calls).toBe(1);
+    expect(s.lastFailure()).toMatchObject({ failures: 1, reason: 'daily' });
+    expect(s.lastFailure()?.error).toContain('rejected');
+
+    now += 30_000; // inside the 1-minute backoff: no new attempt
+    await s.tick();
+    expect(calls).toBe(1);
+
+    now += 60_000; // second failure: 2 minutes
+    await s.tick();
+    expect(calls).toBe(2);
+    expect(s.lastFailure()?.failures).toBe(2);
+    expect(Date.parse(s.lastFailure()!.retryAfter) - now).toBe(2 * 60_000);
+
+    fail = false;
+    now += 2 * 60_000;
+    await s.tick();
+    expect(calls).toBe(3);
+    expect(s.lastFailure()).toBeNull();
+    expect(lines.at(-1)).toContain('anchored (daily)');
+  });
+
+  it('caps the backoff at 30 minutes', () => {
+    expect([1, 2, 3, 5, 6, 20].map(anchorBackoffMs)).toEqual(
+      [1, 2, 4, 16, 30, 30].map((m) => m * 60_000),
+    );
   });
 });

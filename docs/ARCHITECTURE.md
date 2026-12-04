@@ -16,7 +16,7 @@ phases.
 | Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
-| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. Built and tested on FakeRail; the first run on chain is the drill, once KYAJPY is issued. | `apps/desk` |
+| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. A failed badge does not freeze: it blocks new applications and shows in the watch view, because a badge can fail for reasons outside the agent's control (its card host is down), while a freeze is a deny-list entry only the issuer lifts; freezes stay tied to revocation in the registry. Built and tested on FakeRail; the first run on chain is the drill, once KYAJPY is issued. | `apps/desk` |
 
 ## How the pieces connect
 
@@ -172,7 +172,9 @@ mainnet the issuer's compliance team owns them.
    and once a day: desk-ops sends 45 bytes of RegisterData (`KYAH`, a version, the head's seq and
    hash) and the Desk records an `anchor` entry naming that head. `GET /kya/anchor` tells the UI
    whether the current head is anchored; until the first anchor it shows "head not anchored yet".
-   Built and tested without a chain; no head is anchored yet.
+   A failed anchor never stops the Desk: it is printed, shown at `GET /kya/anchor`
+   (`lastFailure`) and tried again after 1, 2, 4 … minutes, at most 30. Built and tested
+   without a chain; no head is anchored yet.
 
    **Known gap: a decision is written after its chain actions.** The Desk appends the decision
    record only once the allow-list entry and the first load have finished, so a crash between

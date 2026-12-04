@@ -29,7 +29,7 @@ import {
 } from '@kya-desk/kya-core';
 import type { RailToken, TokenRail } from '@kya-desk/kya-core';
 import { Cis2Rail } from '@kya-desk/cis2-rail';
-import { anchorDue } from './anchoring.js';
+import { AnchorScheduler } from './anchoring.js';
 import { Desk } from './desk.js';
 import { latestDrill } from './evidence-files.js';
 import { loadDeskKey } from './keys.js';
@@ -239,33 +239,18 @@ async function main(): Promise<void> {
   // The log's head goes on chain after each drill and once a day (desk-ops pays 45 bytes of
   // RegisterData). On by default on a chain rail; KYA_ANCHOR_HEAD=on|off overrides.
   const anchoring = (process.env.KYA_ANCHOR_HEAD ?? (rail.kind === 'fake' ? 'off' : 'on')) === 'on';
-  if (anchoring) {
-    let busy = false;
-    const anchorTimer = setInterval(() => {
-      if (busy) return;
-      const last = desk.lastHeadAnchor();
-      const reason = anchorDue({
-        now: new Date(),
-        head: evidence.entries().at(-1),
-        lastAnchor: last,
-        drill: latestDrill(path.join(REPO_ROOT, 'evidence')),
-      });
-      if (!reason) return;
-      busy = true;
-      desk
-        .anchorHead(reason)
-        .then((a) =>
-          console.log(
-            `[anchor] head seq ${a.payload.head.seq} anchored (${reason}): ${a.payload.tx.hash}`,
-          ),
-        )
-        .catch((e: unknown) =>
-          console.warn(`[anchor] ${e instanceof Error ? e.message : String(e)}`),
-        )
-        .finally(() => {
-          busy = false;
-        });
-    }, 60_000);
+  const anchorScheduler = anchoring
+    ? new AnchorScheduler({
+        state: () => ({
+          head: evidence.entries().at(-1),
+          lastAnchor: desk.lastHeadAnchor(),
+          drill: latestDrill(path.join(REPO_ROOT, 'evidence')),
+        }),
+        anchor: (reason) => desk.anchorHead(reason),
+      })
+    : undefined;
+  if (anchorScheduler) {
+    const anchorTimer = setInterval(() => void anchorScheduler.tick(), 60_000);
     anchorTimer.unref();
   }
 
@@ -280,6 +265,7 @@ async function main(): Promise<void> {
     build: buildInfo(),
     evidenceLog: path.relative(REPO_ROOT, evidenceLogPath()),
     token,
+    ...(anchorScheduler ? { anchorFailure: () => anchorScheduler.lastFailure() } : {}),
     logger: process.env.KYA_DESK_LOG === '1',
   });
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);
