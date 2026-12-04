@@ -19,14 +19,15 @@ import type {
   ProofExpectation,
   ProofVerification,
   RailSwitchPayload,
+  RailToken,
   RegistryAgent,
   TokenRail,
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
 import { evidenceLogPath } from '../src/paths.js';
-import { buildServer } from '../src/server.js';
-import { railOfLog, restoreFromEvidence } from '../src/restore.js';
+import { buildServer, entriesForAgent } from '../src/server.js';
+import { logMismatch, railOfLog, restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
@@ -1132,6 +1133,29 @@ describe('rail switch', () => {
     expect(await chain.balanceOf(WALLET)).toBe(0n);
   });
 
+  it('refuses a Desk whose rail or token is not the one the last switch names', async () => {
+    const { evidence } = await setup();
+    const plt: RailToken = { rail: 'plt', network: 'testnet', tokenId: 'KYAJPY' };
+    expect(logMismatch(evidence.entries(), { rail: 'fake' })).toBeUndefined();
+    expect(logMismatch(evidence.entries(), plt)).toMatch(/run on fake, and this Desk runs plt/);
+    evidence.append(
+      'rail.switch',
+      {
+        from: 'fake',
+        to: 'plt',
+        token: plt,
+        endedListings: [],
+        note: 'Every token step before this entry ran on FakeRail.',
+      } satisfies RailSwitchPayload,
+      { at: NOW },
+    );
+    expect(logMismatch(evidence.entries(), plt)).toBeUndefined();
+    expect(logMismatch(evidence.entries(), { ...plt, tokenId: 'OTHER' })).toMatch(
+      /names the token/,
+    );
+    expect(logMismatch(evidence.entries(), { rail: 'fake' })).toMatch(/run on plt/);
+  });
+
   it('reads fake from a log without a switch', async () => {
     const { evidence } = await setup();
     expect(railOfLog(evidence.entries())).toBe('fake');
@@ -1166,5 +1190,35 @@ describe('evidence log path', () => {
       /evidence\/local/,
     );
     expect(evidenceLogPath({})).toMatch(/evidence\/desk-log\.jsonl$/);
+  });
+});
+
+describe('GET /kya/evidence?agentId=', () => {
+  it("gives the agent's entries, every rail.switch and the annotations about them", () => {
+    const log = new EvidenceLog(
+      path.join(mkdtempSync(path.join(tmpdir(), 'kya-ev-')), 'log.jsonl'),
+    );
+    const at = { at: NOW };
+    log.append('decision', { n: 0 }, { ...at, agentId: AGENT_A }); // 0
+    log.append('decision', { n: 1 }, { ...at, agentId: 'other' }); // 1
+    log.append('annotation', { about: [0], text: 'about A' }, at); // 2: kept
+    log.append('annotation', { about: [2], text: 'corrects 2' }, at); // 3: kept, via 2
+    log.append('annotation', { about: [1], text: 'about other' }, at); // 4: not kept
+    log.append(
+      'rail.switch',
+      { from: 'fake', to: 'plt', endedListings: [], note: 'switch' } satisfies RailSwitchPayload,
+      at,
+    ); // 5: kept
+    log.append('annotation', { about: [5], text: 'about the switch' }, at); // 6: kept
+    log.append('load', { n: 7 }, { ...at, agentId: AGENT_A }); // 7
+    expect(entriesForAgent(log.entries(), AGENT_A).map((e) => e.seq)).toEqual([0, 2, 3, 5, 6, 7]);
+    expect(entriesForAgent(log.entries(), 'other').map((e) => e.seq)).toEqual([1, 4, 5, 6]);
+  });
+
+  it('gives #1697 its decisions and annotations 17 and 18 from the committed log', () => {
+    const committed = new EvidenceLog(path.join(REPO_ROOT, 'evidence', 'desk-log.jsonl'));
+    const seqs = entriesForAgent(committed.entries(), 'a106000000000000').map((e) => e.seq);
+    expect(seqs).toEqual(expect.arrayContaining([11, 13, 16, 17, 18, 19]));
+    expect(seqs).not.toContain(0);
   });
 });
