@@ -480,6 +480,7 @@ export class Desk {
         decimals: config.token.decimals,
         now,
         nonceUsed: (nonce) => this.d.store.mandateNonceUsed(nonce),
+        hashUsed: (hash) => this.d.store.mandateHashUsed(hash),
       });
       checks.push(...mandate.checks);
     }
@@ -548,6 +549,7 @@ export class Desk {
       }
       if (mandate?.mandate && mandate.hash) {
         this.d.store.useMandateNonce(mandate.mandate.nonce);
+        this.d.store.useMandateHash(mandate.hash);
         this.d.store.putMandate(mandate.hash, input.mandate);
       }
     }

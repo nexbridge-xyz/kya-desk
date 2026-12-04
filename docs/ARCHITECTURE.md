@@ -158,9 +158,14 @@ mainnet the issuer's compliance team owns them.
    same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
    and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
    hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
-   move to another rail, ends every listing before it and carries no balance over. A Desk refuses
-   to start on a rail other than the one the log's last switch names. Listings and loads are
-   rebuilt only from the log; the Desk's state file keeps open applications and signed mandates.
+   move to another rail, names the token exactly (the PLT's token id, or the CIS-2 contract and
+   token id, and the network), ends every listing before it, carries no balance over and drops
+   applications opened before it. A Desk refuses to start on a rail or token other than the one
+   the log's last switch names, and the switch tool refuses to write while a Desk on the port
+   writes that log, or when it cannot tell. Listings and loads are rebuilt only from the log;
+   used mandate nonces and accepted mandate hashes count from the whole log. The Desk's state file
+   keeps open applications and signed mandates. `GET /kya/evidence?agentId=` gives the agent's
+   entries, every `rail.switch` and every annotation about an entry it returns.
 9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
    (JCS, SHA-256), so a changed, removed or reordered line is detected
    (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for Phase 3: after

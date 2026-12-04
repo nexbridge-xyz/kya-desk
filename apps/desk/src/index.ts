@@ -26,14 +26,14 @@ import {
   parseAmount,
   yen,
 } from '@kya-desk/kya-core';
-import type { TokenRail } from '@kya-desk/kya-core';
+import type { RailToken, TokenRail } from '@kya-desk/kya-core';
 import { Cis2Rail } from '@kya-desk/cis2-rail';
 import { Desk } from './desk.js';
 import { loadDeskKey } from './keys.js';
 import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
-import { railOfLog, restoreFromEvidence } from './restore.js';
+import { logMismatch, restoreFromEvidence } from './restore.js';
 import { Watcher } from './watcher.js';
 import { DeskStore } from './store.js';
 
@@ -70,6 +70,12 @@ function cis2Contract(value: string | undefined): ContractAddress.Type {
   const m = /^(\d+),(\d+)$/.exec(value ?? '');
   if (!m) throw new Error('KYA_RAIL=cis2 needs KYA_CIS2_CONTRACT="<index>,<subindex>"');
   return ContractAddress.create(BigInt(m[1]!), BigInt(m[2]!));
+}
+
+/** The same contract as rail.switch and /kya/status name it: decimal strings. */
+function cis2ContractJson(value: string | undefined): { index: string; subindex: string } {
+  const c = cis2Contract(value);
+  return { index: c.index.toString(), subindex: c.subindex.toString() };
 }
 
 async function main(): Promise<void> {
@@ -119,14 +125,21 @@ async function main(): Promise<void> {
     onChain ? path.join(dataDir, `desk-state.${railKind}.json`) : undefined,
   );
   const evidence = new EvidenceLog(evidenceLogPath());
-  // One log for every rail: refuse to write this rail's steps after another rail's.
-  const logRail = railOfLog(evidence.entries());
-  if (logRail !== rail.kind) {
-    throw new Error(
-      `The evidence log's token steps run on ${logRail}, and this Desk runs ${rail.kind}. ` +
-        `Stop the Desk and record the switch first: pnpm evidence:switch-rail --to ${rail.kind}`,
-    );
-  }
+  // One log for every rail: refuse to write this rail's steps after another rail's or token's.
+  const token: RailToken =
+    railKind === 'plt'
+      ? { rail: 'plt', network: config.network, tokenId: config.token.id }
+      : railKind === 'cis2'
+        ? {
+            rail: 'cis2',
+            network: config.network,
+            contract: cis2ContractJson(process.env.KYA_CIS2_CONTRACT),
+            // The fallback contract has one token, with the empty token id.
+            tokenId: '',
+          }
+        : { rail: 'fake' };
+  const mismatch = logMismatch(evidence.entries(), token);
+  if (mismatch) throw new Error(mismatch);
   const restored = await restoreFromEvidence(
     evidence.entries(),
     store,
@@ -207,6 +220,7 @@ async function main(): Promise<void> {
     network: config.network,
     build: buildInfo(),
     evidenceLog: path.relative(REPO_ROOT, evidenceLogPath()),
+    token,
     logger: process.env.KYA_DESK_LOG === '1',
   });
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);

@@ -45,6 +45,7 @@ company, and the Desk itself holds no personal data.
 | owner-b | [488oswa5…](https://ccdexplorer.io/testnet/account/488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP) | owner-b | Second owner: owns agent-c (#1697), and agent-b for the drill (Phase 3). |
 | agent-b | [3q3U7m9L…](https://ccdexplorer.io/testnet/account/3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp) | owner-b | Second agent wallet, for the drill. |
 | agent-c | [3m92t4wJ…](https://ccdexplorer.io/testnet/account/3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw) | owner-b | Registered wallet of the self-serve agent #1697, for a real Tier 1 application from the apply page. Signs messages only; holds no CCD. |
+| kya-agent-d | [4QNASjoe…](https://ccdexplorer.io/testnet/account/4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw) | a test identity in a Browser Wallet | Owner and registered wallet of #1720, for the Browser Wallet path of the apply page. Its key stays in that wallet; no script holds it. |
 | seller | [41ydFbjs…](https://ccdexplorer.io/testnet/account/41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2) | seller | The seller agent's owner and wallet. Tier 3: receives payments, holds no float. |
 | desk-ops | [3p56hS1X…](https://ccdexplorer.io/testnet/account/3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o) | desk-ops | The issuer's operations account. Pays for anchors (`RegisterData`) and will sponsor fees, so the governance key stays out of routine use. |
 | issuer | [37Ta6Zvx…](https://ccdexplorer.io/testnet/account/37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj) | token requester's wallet | KYAJPY's governance account. Used for token governance (allow list, deny list, mint, burn) and treasury transfers, nothing else. It has sent no transaction yet. |
@@ -58,9 +59,19 @@ CIS-8004 registry `<12802,0>`, the one the hosted badge service checks against.
 | agent-a | #1679 (`8f06000000000000`) | owner-a | agent-a | [`JyP9WawYY6odg3HPwkBkW`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet) |
 | seller | #1680 (`9006000000000000`) | seller | seller | [`JyP9Wc32U8JZWAXCPbBpy`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet) |
 | agent-c | #1697 (`a106000000000000`) | owner-b | agent-c | [`JyP9WveDJZnLcHZTpoArz`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet) |
+| kya-agent-d | #1720 (`b806000000000000`) | kya-agent-d | kya-agent-d | [`JyP9XMpHjAFghA2TF7Cak`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XMpHjAFghA2TF7Cak?network=testnet) |
 
-All three returned `badge_valid: true` (`evidence/phase1/agents.json`). The agent cards are in
-`evidence/phase1/cards/`; their SHA-256 is pinned on chain with `setAgentURI`.
+#1679, #1680 and #1697 returned `badge_valid: true` (`evidence/phase1/agents.json`). Their agent
+cards are in `evidence/phase1/cards/`; their SHA-256 is pinned on chain with `setAgentURI`.
+
+#1720 was registered on 2026-12-04 through the registry dashboard by kya-agent-d, which is its
+owner and agent wallet:
+[d76a1c18a9a2080e4b15b35cd36ff6d1461f743e83c26decb128869d17a56adc](https://ccdexplorer.io/testnet/transaction/d76a1c18a9a2080e4b15b35cd36ff6d1461f743e83c26decb128869d17a56adc),
+fee 23.182423 CCD. The `metadata_hash` written at registration,
+`4483a07419be754903fecf1e86699918c74c5c952152d38f0b1613f40638c79f`, is not the SHA-256 of its card
+(`evidence/phase1/cards/demo-browser-wallet-agent-d.json`),
+`089c39749c8b56018cb91891ffbf648e5e225ad01c584637c774b482afc7ad32`, so its badge check fails
+(`badge_valid: false`). Fix pending.
 
 ## KYAJPY
 

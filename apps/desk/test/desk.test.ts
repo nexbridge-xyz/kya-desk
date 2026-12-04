@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,14 +19,15 @@ import type {
   ProofExpectation,
   ProofVerification,
   RailSwitchPayload,
+  RailToken,
   RegistryAgent,
   TokenRail,
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
 import { evidenceLogPath } from '../src/paths.js';
-import { buildServer } from '../src/server.js';
-import { railOfLog, restoreFromEvidence } from '../src/restore.js';
+import { buildServer, entriesForAgent } from '../src/server.js';
+import { logMismatch, railOfLog, restoreFromEvidence } from '../src/restore.js';
 import { DeskStore } from '../src/store.js';
 
 const ISSUER = TESTNET_DEFAULTS.token.governanceAccount;
@@ -43,6 +44,8 @@ const fakeSign = (wallet: string, message: string) => ({ fake: `${wallet}:${sha2
 
 interface Setup {
   registry?: Record<string, RegistryAgent>;
+  /** The badge service's answer (default valid). */
+  badgeValid?: boolean;
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
@@ -147,7 +150,7 @@ async function setup(s: Setup = {}) {
       check: (badge, agentId) =>
         Promise.resolve({
           agentId,
-          badgeValid: true,
+          badgeValid: s.badgeValid ?? true,
           checkedAt: NOW.toISOString(),
           details: {},
           source: badge,
@@ -255,6 +258,17 @@ describe('Tier 1 onboarding', () => {
     const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
     expect(done.ok && done.outcome).toBe('rejected');
     expect(done.ok && done.failed.map((c) => c.id)).toEqual(['wallet.challenge']);
+    expect(await rail.isAllowed(WALLET)).toBe(false);
+  });
+
+  it('with an invalid badge: a challenge at apply, the signature still verified, a refusal naming the badge', async () => {
+    const { desk, rail, evidence } = await setup({ badgeValid: false });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    expect(done.ok && done.outcome).toBe('rejected');
+    expect(done.ok && done.failed.map((c) => c.id)).toEqual(['badge.valid']);
+    const record = (evidence.entries().at(-1)!.payload as { record: DecisionRecord }).record;
+    expect(record.checks.find((c) => c.id === 'wallet.challenge')).toMatchObject({ passed: true });
     expect(await rail.isAllowed(WALLET)).toBe(false);
   });
 
@@ -600,7 +614,13 @@ describe('restart', () => {
     await rail2.allow(ISSUER);
     const summary = await restoreFromEvidence(evidence.entries(), store2, rail2, 2);
 
-    expect(summary).toEqual({ agents: 2, loads: 1, railReplayed: true, logRail: 'fake' });
+    expect(summary).toEqual({
+      agents: 2,
+      loads: 1,
+      railReplayed: true,
+      logRail: 'fake',
+      droppedApplications: 0,
+    });
     expect(store2.agents()).toEqual(store.agents());
     for (const wallet of [WALLET, SELLER, ISSUER]) {
       expect(await rail2.balanceOf(wallet)).toBe(await rail.balanceOf(wallet));
@@ -1012,6 +1032,143 @@ describe('rail switch', () => {
     expect(fakeEra.evidence.verify()).toMatchObject({ ok: true });
   });
 
+  const switchToPlt = (evidence: EvidenceLog, at: Date) =>
+    evidence.append(
+      'rail.switch',
+      {
+        from: 'fake',
+        to: 'plt',
+        endedListings: [],
+        note: 'Every token step before this entry ran on FakeRail.',
+      } satisfies RailSwitchPayload,
+      { at },
+    );
+
+  it('refuses after the switch a mandate nonce used before it, with the state file deleted', async () => {
+    const fakeEra = await setup();
+    const a = await applyAndSign(fakeEra.desk, AGENT_A, 2);
+    const first = await fakeEra.desk.complete({
+      applicationId: a.applied.applicationId,
+      walletSignature: a.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(first.ok && first.outcome).toBe('approved');
+    switchToPlt(fakeEra.evidence, NOW);
+
+    const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');
+    // The verifier refuses a nonce the Desk has seen, as kya-core's verifyMandate does.
+    const nonceRule = (expect: MandateExpectation): CheckResult[] => {
+      const used = expect.nonceUsed('cd'.repeat(32));
+      return (
+        ['mandate.signature', 'mandate.matches', 'mandate.limits', 'mandate.notExpired'] as const
+      ).map((id) => ({
+        id,
+        passed: id !== 'mandate.matches' || !used,
+        detail: id === 'mandate.matches' && used ? 'nonce used' : id,
+      }));
+    };
+    // No state file before the restart: the used nonce can only come from the log.
+    expect(existsSync(storeFile)).toBe(false);
+    const live = await setup({
+      chain: await treasury(),
+      storeFile,
+      restartFrom: fakeEra.evidence,
+      mandateChecks: nonceRule,
+    });
+    expect(live.store.mandateNonceUsed('cd'.repeat(32))).toBe(true);
+    const b = await applyAndSign(live.desk, AGENT_A, 2);
+    const again = await live.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(again.ok && again.outcome).toBe('rejected');
+    expect(again.ok && again.failed.map((c) => c.id)).toEqual(['mandate.matches']);
+  });
+
+  it('refuses after the switch a mandate accepted before nonces were logged, by its hash', async () => {
+    // As evidence #0 and #5: an approved Tier 2 decision with a mandate hash and no mandateNonce.
+    const fakeEra = await setup();
+    fakeEra.evidence.append(
+      'decision',
+      {
+        record: {
+          ...tier1Record(AGENT_A, WALLET, NOW),
+          ownerAccount: OWNER,
+          tier: 2,
+          mandateHash: 'ab'.repeat(32),
+        },
+      },
+      { agentId: AGENT_A, at: NOW },
+    );
+    switchToPlt(fakeEra.evidence, new Date(NOW.getTime() + 1000));
+    const hashRule = (expect: MandateExpectation): CheckResult[] =>
+      (
+        ['mandate.signature', 'mandate.matches', 'mandate.limits', 'mandate.notExpired'] as const
+      ).map((id) => ({
+        id,
+        passed: id !== 'mandate.matches' || !(expect.hashUsed?.('ab'.repeat(32)) ?? false),
+        detail: id,
+      }));
+    const live = await setup({
+      chain: await treasury(),
+      restartFrom: fakeEra.evidence,
+      mandateChecks: hashRule,
+    });
+    expect(live.store.mandateHashUsed('ab'.repeat(32))).toBe(true);
+    const b = await applyAndSign(live.desk, AGENT_A, 2);
+    const again = await live.desk.complete({
+      applicationId: b.applied.applicationId,
+      walletSignature: b.walletSignature,
+      ownerProof: {},
+      mandate: {},
+    });
+    expect(again.ok && again.failed.map((c) => c.id)).toEqual(['mandate.matches']);
+  });
+
+  it('drops applications opened before the switch, so a FakeRail challenge never completes on chain', async () => {
+    const chain = await treasury();
+    const storeFile = path.join(mkdtempSync(path.join(tmpdir(), 'kya-desk-')), 'state.json');
+    const before = await setup({ chain, storeFile });
+    const { applied, walletSignature } = await applyAndSign(before.desk, AGENT_A, 1);
+    switchToPlt(before.evidence, new Date(NOW.getTime() + 1000));
+
+    const after = await setup({ chain, storeFile, restartFrom: before.evidence });
+    expect(after.store.application(applied.applicationId)).toBeUndefined();
+    const done = await after.desk.complete({
+      applicationId: applied.applicationId,
+      walletSignature,
+    });
+    expect(done).toMatchObject({ ok: false, status: 404, error: 'unknown application' });
+    expect(after.store.agents()).toEqual([]);
+    expect(await chain.balanceOf(WALLET)).toBe(0n);
+  });
+
+  it('refuses a Desk whose rail or token is not the one the last switch names', async () => {
+    const { evidence } = await setup();
+    const plt: RailToken = { rail: 'plt', network: 'testnet', tokenId: 'KYAJPY' };
+    expect(logMismatch(evidence.entries(), { rail: 'fake' })).toBeUndefined();
+    expect(logMismatch(evidence.entries(), plt)).toMatch(/run on fake, and this Desk runs plt/);
+    evidence.append(
+      'rail.switch',
+      {
+        from: 'fake',
+        to: 'plt',
+        token: plt,
+        endedListings: [],
+        note: 'Every token step before this entry ran on FakeRail.',
+      } satisfies RailSwitchPayload,
+      { at: NOW },
+    );
+    expect(logMismatch(evidence.entries(), plt)).toBeUndefined();
+    expect(logMismatch(evidence.entries(), { ...plt, tokenId: 'OTHER' })).toMatch(
+      /names the token/,
+    );
+    expect(logMismatch(evidence.entries(), { rail: 'fake' })).toMatch(/run on plt/);
+  });
+
   it('reads fake from a log without a switch', async () => {
     const { evidence } = await setup();
     expect(railOfLog(evidence.entries())).toBe('fake');
@@ -1027,6 +1184,7 @@ describe('rail switch', () => {
       network: 'testnet',
       build: { commit: 'abc123', dirty: false, startedAt: NOW.toISOString() },
       evidenceLog: 'evidence/desk-log.jsonl',
+      token: { rail: 'fake' },
     });
     expect((await app.inject({ url: '/kya/status' })).json()).toEqual({
       ok: true,
@@ -1036,6 +1194,7 @@ describe('rail switch', () => {
       rail: 'fake',
       network: 'testnet',
       evidenceLog: 'evidence/desk-log.jsonl',
+      token: { rail: 'fake' },
     });
   });
 });
@@ -1046,5 +1205,35 @@ describe('evidence log path', () => {
       /evidence\/local/,
     );
     expect(evidenceLogPath({})).toMatch(/evidence\/desk-log\.jsonl$/);
+  });
+});
+
+describe('GET /kya/evidence?agentId=', () => {
+  it("gives the agent's entries, every rail.switch and the annotations about them", () => {
+    const log = new EvidenceLog(
+      path.join(mkdtempSync(path.join(tmpdir(), 'kya-ev-')), 'log.jsonl'),
+    );
+    const at = { at: NOW };
+    log.append('decision', { n: 0 }, { ...at, agentId: AGENT_A }); // 0
+    log.append('decision', { n: 1 }, { ...at, agentId: 'other' }); // 1
+    log.append('annotation', { about: [0], text: 'about A' }, at); // 2: kept
+    log.append('annotation', { about: [2], text: 'corrects 2' }, at); // 3: kept, via 2
+    log.append('annotation', { about: [1], text: 'about other' }, at); // 4: not kept
+    log.append(
+      'rail.switch',
+      { from: 'fake', to: 'plt', endedListings: [], note: 'switch' } satisfies RailSwitchPayload,
+      at,
+    ); // 5: kept
+    log.append('annotation', { about: [5], text: 'about the switch' }, at); // 6: kept
+    log.append('load', { n: 7 }, { ...at, agentId: AGENT_A }); // 7
+    expect(entriesForAgent(log.entries(), AGENT_A).map((e) => e.seq)).toEqual([0, 2, 3, 5, 6, 7]);
+    expect(entriesForAgent(log.entries(), 'other').map((e) => e.seq)).toEqual([1, 4, 5, 6]);
+  });
+
+  it('gives #1697 its decisions and annotations 17 and 18 from the committed log', () => {
+    const committed = new EvidenceLog(path.join(REPO_ROOT, 'evidence', 'desk-log.jsonl'));
+    const seqs = entriesForAgent(committed.entries(), 'a106000000000000').map((e) => e.seq);
+    expect(seqs).toEqual(expect.arrayContaining([11, 13, 16, 17, 18, 19]));
+    expect(seqs).not.toContain(0);
   });
 });

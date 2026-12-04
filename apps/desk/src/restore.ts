@@ -8,10 +8,17 @@
  *
  * Listings and loads come only from the log, never from the Desk's state file. A rail.switch entry
  * ends every listing before it: only the entries after the last switch build listings and loads
- * (and are replayed on FakeRail). Used mandate nonces count from the whole log.
+ * (and are replayed on FakeRail), and applications opened before it are dropped. Used mandate
+ * nonces count from the whole log, before and after any switch, whatever the state file holds.
  */
 import { parseAmount } from '@kya-desk/kya-core';
-import type { EvidenceEntry, FakeRail, RailSwitchPayload, TokenRail } from '@kya-desk/kya-core';
+import type {
+  EvidenceEntry,
+  FakeRail,
+  RailSwitchPayload,
+  RailToken,
+  TokenRail,
+} from '@kya-desk/kya-core';
 import type { ListedAgent } from './store.js';
 import type { DeskStore } from './store.js';
 
@@ -43,6 +50,8 @@ export interface RestoreSummary {
   railReplayed: boolean;
   /** The rail the log's latest token steps ran on: the last rail.switch's `to`, else fake. */
   logRail: TokenRail['kind'];
+  /** Applications opened before the last rail.switch, dropped from the state file. */
+  droppedApplications: number;
 }
 
 /** Index of the last rail.switch entry, or -1. */
@@ -57,6 +66,34 @@ export function railOfLog(entries: readonly EvidenceEntry[]): TokenRail['kind'] 
   return i < 0 ? 'fake' : (entries[i]!.payload as RailSwitchPayload).to;
 }
 
+/** The token the last rail.switch names; undefined before any switch or in an entry without one. */
+export function tokenOfLog(entries: readonly EvidenceEntry[]): RailToken | undefined {
+  const i = lastRailSwitch(entries);
+  return i < 0 ? undefined : (entries[i]!.payload as RailSwitchPayload).token;
+}
+
+/**
+ * Why this Desk must not write after the log's last switch, or undefined when it may: the log's
+ * steps run on another rail, or the switch names another token or network than the Desk's.
+ */
+export function logMismatch(
+  entries: readonly EvidenceEntry[],
+  token: RailToken,
+): string | undefined {
+  const logRail = railOfLog(entries);
+  if (logRail !== token.rail) {
+    return (
+      `The evidence log's token steps run on ${logRail}, and this Desk runs ${token.rail}. ` +
+      `Stop the Desk and record the switch first: pnpm evidence:switch-rail --to ${token.rail}`
+    );
+  }
+  const logged = tokenOfLog(entries);
+  if (logged && JSON.stringify(logged) !== JSON.stringify(token)) {
+    return `The evidence log's last switch names the token ${JSON.stringify(logged)}, and this Desk uses ${JSON.stringify(token)}.`;
+  }
+  return undefined;
+}
+
 export async function restoreFromEvidence(
   entries: readonly EvidenceEntry[],
   store: DeskStore,
@@ -67,6 +104,8 @@ export async function restoreFromEvidence(
   let loads = 0;
   const from = lastRailSwitch(entries) + 1;
   store.clearAgents();
+  // Applications opened before the switch were for the old rail: they never complete.
+  const droppedApplications = from > 0 ? store.dropApplicationsBefore(entries[from - 1]!.at) : 0;
   for (const [i, e] of entries.entries()) {
     if (e.kind === 'decision') {
       const p = e.payload as DecisionPayload;
@@ -74,6 +113,8 @@ export async function restoreFromEvidence(
       if (p.mandateNonce && !store.mandateNonceUsed(p.mandateNonce)) {
         store.useMandateNonce(p.mandateNonce);
       }
+      // Entries written before the log kept nonces still name the accepted mandate's hash.
+      if (r?.outcome === 'approved' && r.mandateHash) store.useMandateHash(r.mandateHash);
       if (i < from) continue;
       if (!r || r.outcome !== 'approved' || !r.limits) continue;
       const previous = store.agent(r.agentId);
@@ -107,5 +148,6 @@ export async function restoreFromEvidence(
     loads,
     railReplayed: fake !== undefined,
     logRail: railOfLog(entries),
+    droppedApplications,
   };
 }

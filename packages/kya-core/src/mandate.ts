@@ -113,6 +113,11 @@ export interface MandateExpectation {
   now: Date;
   /** True when the Desk has already accepted a mandate with this nonce. */
   nonceUsed: (nonce: string) => boolean;
+  /**
+   * True when the Desk has already accepted a mandate with this hash (which covers the nonce).
+   * Covers decisions recorded before the log kept nonces.
+   */
+  hashUsed?: (hash: Sha256Hex) => boolean;
 }
 
 export interface MandateTerms {
@@ -138,7 +143,8 @@ export function mandateTermChecks(
     mismatches.push('a wallet that is not the registered agent wallet');
   if (mandate.ownerAccount !== expect.ownerAccount)
     mismatches.push('an owner that is not the registered owner');
-  const reused = expect.nonceUsed(mandate.nonce);
+  const reused =
+    expect.nonceUsed(mandate.nonce) || (expect.hashUsed?.(mandateHash(mandate)) ?? false);
   const matches: CheckResult = {
     id: 'mandate.matches',
     passed: mismatches.length === 0 && !reused,

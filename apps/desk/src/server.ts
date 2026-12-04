@@ -13,7 +13,14 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { REPO_ROOT, RegistryReader, toDecimalString } from '@kya-desk/kya-core';
-import type { Address, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
+import type {
+  Address,
+  EvidenceEntry,
+  EvidenceLog,
+  RailToken,
+  TokenInfo,
+  TokenRail,
+} from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
 import { latestCensus, latestDrill } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
@@ -37,6 +44,8 @@ export interface ServerDeps {
   build?: { commit: string; dirty: boolean; startedAt: string };
   /** The evidence log's path relative to the repository, for /kya/status. */
   evidenceLog?: string;
+  /** The token the rail's steps use, as the log's rail.switch names it. */
+  token?: RailToken;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -146,13 +155,14 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   });
 
   // The Desk's own evidence log, entries in order (by seq). Nothing else is served: the
-  // log's path is never under evidence/local/ (see paths.ts).
+  // log's path is never under evidence/local/ (see paths.ts). With ?agentId=, the agent's entries,
+  // every rail.switch, and every annotation about an entry already in the result.
   const evidence = (request: { query: { agentId?: string } }) => {
     const entries = [...deps.evidence.entries()].sort((a, b) => a.seq - b.seq);
     const agentId = request.query.agentId ? normalizeAgentId(request.query.agentId) : undefined;
     return {
       chain: deps.evidence.verify(),
-      entries: agentId ? entries.filter((e) => e.agentId === agentId) : entries,
+      entries: agentId ? entriesForAgent(entries, agentId) : entries,
     };
   };
   app.get<{ Querystring: { agentId?: string } }>('/kya/evidence', evidence);
@@ -171,9 +181,36 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     rail: deps.rail.kind,
     network: deps.network,
     evidenceLog: deps.evidenceLog,
+    token: deps.token,
   }));
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 
   return app;
+}
+
+/**
+ * The entries an agent's page shows, in seq order: its own, every rail.switch (each ends or
+ * frames its listings), and every annotation whose `about` names an entry already kept, so a
+ * correction of a correction comes along. An annotation only refers to earlier entries, so one
+ * pass in seq order is enough.
+ */
+export function entriesForAgent(
+  entries: readonly EvidenceEntry[],
+  agentId: string,
+): EvidenceEntry[] {
+  const kept = new Set<number>();
+  const out: EvidenceEntry[] = [];
+  for (const e of entries) {
+    const about = (e.payload as { about?: unknown } | undefined)?.about;
+    const refersToKept =
+      e.kind === 'annotation' &&
+      Array.isArray(about) &&
+      about.some((n) => typeof n === 'number' && kept.has(n));
+    if (e.agentId === agentId || e.kind === 'rail.switch' || refersToKept) {
+      kept.add(e.seq);
+      out.push(e);
+    }
+  }
+  return out;
 }
