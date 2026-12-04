@@ -125,10 +125,92 @@ export function mcpExample(): string {
   ].join('\n');
 }
 
-/** The Concordium Browser Wallet's injected API: only the two calls this page makes. */
+/**
+ * The Concordium Browser Wallet's injected API (window.concordium): only the calls this page
+ * makes. Names and types from the wallet's api-helpers (wallet-api-types.ts), read 2026-12-04.
+ */
 export interface BrowserWallet {
   requestAccounts(): Promise<string[]>;
+  /** A connected account, preferring the most recently selected; undefined if locked or none. */
+  getMostRecentlySelectedAccount?(): Promise<string | undefined>;
+  /** A plain string is signed as UTF-8 with the account-message prefix. */
   signMessage(account: string, message: string): Promise<unknown>;
+}
+
+const SIG_HEX = /^[0-9a-fA-F]{128}$/;
+
+/**
+ * The wallet's signature as the Desk reads it: {credential: {key: 128 hex}}, hex in lower case
+ * (the same bytes). Undefined when the shape is anything else, so the page never forwards a
+ * signature the Desk would refuse for its shape alone.
+ */
+export function signatureForDesk(
+  value: unknown,
+): Record<string, Record<string, string>> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const out: Record<string, Record<string, string>> = {};
+  const creds = Object.entries(value as Record<string, unknown>);
+  if (creds.length === 0) return undefined;
+  for (const [cred, keys] of creds) {
+    if (!/^\d{1,3}$/.test(cred) || typeof keys !== 'object' || keys === null || Array.isArray(keys))
+      return undefined;
+    const inner: Record<string, string> = {};
+    const entries = Object.entries(keys as Record<string, unknown>);
+    if (entries.length === 0) return undefined;
+    for (const [key, sig] of entries) {
+      if (!/^\d{1,3}$/.test(key) || typeof sig !== 'string' || !SIG_HEX.test(sig)) return undefined;
+      inner[key] = sig.toLowerCase();
+    }
+    out[cred] = inner;
+  }
+  return out;
+}
+
+export type WalletSign =
+  { ok: true; signature: Record<string, Record<string, string>> } | { ok: false; error: string };
+
+/**
+ * Signs the Desk's challenge in the Browser Wallet. Before asking for a signature it compares the
+ * wallet's selected account with the wallet in the challenge; if they differ (or the selection
+ * cannot be read) it says which account to select and signs nothing, so a wrong account never
+ * reaches /kya/complete and never becomes a refusal in the evidence log. The challenge string is
+ * handed to the wallet exactly as the Desk issued it.
+ */
+export async function signChallengeInWallet(
+  wallet: BrowserWallet,
+  app: { agentWallet: string; challenge: { message: string } },
+): Promise<WalletSign> {
+  const want = app.agentWallet;
+  const select = `Select the agent wallet ${want} in the Browser Wallet, then press Sign again. Nothing was signed or sent.`;
+  const connected = await wallet.requestAccounts();
+  if (!connected.includes(want)) {
+    return {
+      ok: false,
+      error: `The Browser Wallet has not connected ${want} to this page. Only the agent wallet the registry names can sign. Connect it, then press Sign again. Nothing was signed or sent.`,
+    };
+  }
+  const selected = wallet.getMostRecentlySelectedAccount
+    ? await wallet.getMostRecentlySelectedAccount()
+    : undefined;
+  if (selected === undefined) {
+    return {
+      ok: false,
+      error: `The page could not read which account the wallet has selected. ${select}`,
+    };
+  }
+  if (selected !== want) {
+    return { ok: false, error: `The Browser Wallet has ${selected} selected. ${select}` };
+  }
+  const raw = await wallet.signMessage(want, app.challenge.message);
+  const signature = signatureForDesk(raw);
+  if (!signature) {
+    return {
+      ok: false,
+      error:
+        'The Browser Wallet answered with a signature in an unexpected shape, so the page did not send it to the Desk.',
+    };
+  }
+  return { ok: true, signature };
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   mcpExample,
   decisionFor,
   findBrowserWallet,
+  signChallengeInWallet,
   loadFor,
   txRows,
   BROWSER_WALLET,
@@ -104,13 +105,9 @@ export function Apply() {
     if (!wallet) return fail('No Concordium Browser Wallet found in this browser.');
     let signature: unknown;
     try {
-      const accounts = await wallet.requestAccounts();
-      if (!accounts.includes(app.agentWallet)) {
-        return fail(
-          `The Browser Wallet has no account ${short(app.agentWallet, 8, 6)}. Only the agent wallet the registry names can sign.`,
-        );
-      }
-      signature = await wallet.signMessage(app.agentWallet, app.challenge.message);
+      const signed = await signChallengeInWallet(wallet, app);
+      if (!signed.ok) return fail(signed.error);
+      signature = signed.signature;
     } catch (err) {
       return fail(
         `The Browser Wallet did not sign: ${err instanceof Error ? err.message : String(err)}`,
