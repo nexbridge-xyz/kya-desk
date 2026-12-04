@@ -7,7 +7,6 @@ import {
   loadRows,
   overviewCounts,
   railSwitchOf,
-  withRailSwitches,
 } from '../src/evidence.js';
 import { ccd2, yenShort } from '../src/format.js';
 
@@ -178,14 +177,5 @@ describe('rail.switch', () => {
     expect(entrySummary(sw(20))).toBe('rail switch fake → plt · 2 listings ended');
     expect(railSwitchOf(sw(20))?.to).toBe('plt');
     expect(railSwitchOf(e('load', { amount: '1.00' }))).toBeUndefined();
-  });
-
-  it("merges the log's switches into an agent's entries, in log order", () => {
-    const mine = [
-      { ...e('decision', {}), seq: 5 },
-      { ...e('load', {}), seq: 25 },
-    ];
-    const all = [...mine, { ...e('decision', {}), seq: 7, agentId: 'other' }, sw(20)];
-    expect(withRailSwitches(mine, all).map((x) => x.seq)).toEqual([5, 20, 25]);
   });
 });

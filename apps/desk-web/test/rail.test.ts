@@ -27,6 +27,11 @@ describe('rail view', () => {
     expect(v.href).toBe('https://ccdexplorer.io/testnet/instance/13001/0');
   });
 
+  it('links only a testnet token', () => {
+    expect(railView('plt', { network: 'testnet', tokenId: 'KYAJPY' }).href).toBeDefined();
+    expect(railView('plt', { network: 'mainnet', tokenId: 'KYAJPY' }).href).toBeUndefined();
+  });
+
   it('reads a token only when it has the expected shape', () => {
     expect(railTokenOf({ tokenId: 'KYAJPY' })).toEqual({ tokenId: 'KYAJPY' });
     expect(railTokenOf({ contract: { index: 1, subindex: 0 } })).toEqual({
@@ -34,5 +39,17 @@ describe('rail view', () => {
     });
     expect(railTokenOf({ contract: { index: {} } })).toBeUndefined();
     expect(railTokenOf('KYAJPY')).toBeUndefined();
+    // kya-core RailToken, as a rail.switch entry carries it.
+    const cis2 = {
+      rail: 'cis2',
+      network: 'testnet',
+      contract: { index: '13001', subindex: '0' },
+      tokenId: '',
+    };
+    expect(railTokenOf(cis2)).toEqual({
+      network: 'testnet',
+      contract: { index: '13001', subindex: '0' },
+    });
+    expect(railTokenOf({ rail: 'fake' })).toBeUndefined();
   });
 });

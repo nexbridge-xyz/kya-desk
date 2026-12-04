@@ -166,16 +166,3 @@ export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
     ...(railTokenOf(p.token) ? { token: railTokenOf(p.token) } : {}),
   };
 }
-
-/**
- * An agent's entries with every rail.switch from the whole log merged in by seq (the Desk's
- * agent filter leaves them out: they carry no agentId), in log order.
- */
-export function withRailSwitches(
-  agentEntries: readonly EvidenceEntry[],
-  all: readonly EvidenceEntry[],
-): EvidenceEntry[] {
-  const seen = new Set(agentEntries.map((e) => e.seq));
-  const switches = all.filter((e) => e.kind === 'rail.switch' && !seen.has(e.seq));
-  return [...agentEntries, ...switches].sort((a, b) => a.seq - b.seq);
-}

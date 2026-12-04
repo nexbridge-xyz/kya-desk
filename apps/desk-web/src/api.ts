@@ -80,7 +80,8 @@ export interface ListedAgent {
   tier: 1 | 2 | 3;
   status: string;
   approvedAt: string;
-  limits: { balanceCap: string; dailyLoad: string; expiresAt: string };
+  /** Tier 1 has no daily load: only the first load at approval. */
+  limits: { balanceCap: string; dailyLoad?: string; expiresAt: string };
   mandateHash?: string;
   loads: Array<{ at: string; amount: string; tx: string }>;
   lastDecision: { seq: number; hash: string };
