@@ -1171,6 +1171,7 @@ describe('rail switch', () => {
       network: 'testnet',
       build: { commit: 'abc123', dirty: false, startedAt: NOW.toISOString() },
       evidenceLog: 'evidence/desk-log.jsonl',
+      token: { rail: 'fake' },
     });
     expect((await app.inject({ url: '/kya/status' })).json()).toEqual({
       ok: true,
@@ -1180,6 +1181,7 @@ describe('rail switch', () => {
       rail: 'fake',
       network: 'testnet',
       evidenceLog: 'evidence/desk-log.jsonl',
+      token: { rail: 'fake' },
     });
   });
 });

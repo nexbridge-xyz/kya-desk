@@ -13,7 +13,14 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { REPO_ROOT, RegistryReader, toDecimalString } from '@kya-desk/kya-core';
-import type { Address, EvidenceEntry, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
+import type {
+  Address,
+  EvidenceEntry,
+  EvidenceLog,
+  RailToken,
+  TokenInfo,
+  TokenRail,
+} from '@kya-desk/kya-core';
 import type { Desk } from './desk.js';
 import { latestCensus, latestDrill } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
@@ -37,6 +44,8 @@ export interface ServerDeps {
   build?: { commit: string; dirty: boolean; startedAt: string };
   /** The evidence log's path relative to the repository, for /kya/status. */
   evidenceLog?: string;
+  /** The token the rail's steps use, as the log's rail.switch names it. */
+  token?: RailToken;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -172,6 +181,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     rail: deps.rail.kind,
     network: deps.network,
     evidenceLog: deps.evidenceLog,
+    token: deps.token,
   }));
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);

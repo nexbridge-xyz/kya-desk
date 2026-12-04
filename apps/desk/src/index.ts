@@ -180,6 +180,7 @@ async function main(): Promise<void> {
     network: config.network,
     build: buildInfo(),
     evidenceLog: path.relative(REPO_ROOT, evidenceLogPath()),
+    token,
     logger: process.env.KYA_DESK_LOG === '1',
   });
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);
