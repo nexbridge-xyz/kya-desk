@@ -113,12 +113,17 @@ describe('buyer agent', () => {
     expect(scheme.signed).toHaveLength(0);
   });
 
-  it('stops at the daily cap: ten payments of 0.05 CCD, then no more that UTC day', async () => {
-    const { agent, scheme, setNow } = makeAgent();
+  it('stops at the daily cap: ten payments of 0.05 CCD, then no more that JST day', async () => {
+    // 23:00 JST on 12/3. The cap counts the issuer's day (Asia/Tokyo), not the UTC day.
+    const { agent, scheme, setNow } = makeAgent({ now: new Date('2026-12-03T14:00:00.000Z') });
     for (let i = 0; i < 10; i++) expect((await agent.quote()).ok).toBe(true);
     expect(await agent.quote()).toMatchObject({ ok: false, reason: /daily cap/ });
     expect(scheme.signed).toHaveLength(10);
-    setNow(new Date('2026-12-04T00:00:01.000Z'));
+    // 23:59 JST: still 12/3 in Tokyo.
+    setNow(new Date('2026-12-03T14:59:00.000Z'));
+    expect(await agent.quote()).toMatchObject({ ok: false, reason: /daily cap/ });
+    // 00:00:01 JST on 12/4, still 12/3 in UTC: a new day for the cap.
+    setNow(new Date('2026-12-03T15:00:01.000Z'));
     expect((await agent.quote()).ok).toBe(true);
   });
 
@@ -165,12 +170,13 @@ describe('KYAJPY mode: a config change', () => {
   const kyaSettings = loadAgentSettings(TESTNET_DEFAULTS, KYA);
   const kyaOffer = () => offer({ asset: 'KYAJPY', amount: '500' });
 
-  it('pays ¥5 a call and ¥50 a UTC day, in KYAJPY only, logged to agent-log.plt.jsonl', () => {
+  it('pays ¥5 a call and ¥50 a JST day, in KYAJPY only, logged to agent-log.plt.jsonl', () => {
     expect(kyaSettings).toMatchObject({
       asset: 'KYAJPY',
       decimals: 2,
       maxPerPayment: 500n,
       maxPerDay: 5000n,
+      dayTimeZone: 'Asia/Tokyo',
     });
     expect(kyaSettings.logFile).toMatch(/evidence\/agent-log\.plt\.jsonl$/);
     expect(checkOffer(kyaOffer(), kyaSettings, AGENT_WALLET, 0n)).toEqual({ ok: true });

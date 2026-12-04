@@ -216,7 +216,7 @@ export class BuyerAgent {
     const s = this.d.settings;
     const AGENT_ID = this.agentId;
     const [desk, balance] = await Promise.all([this.d.desk.status(AGENT_ID), this.d.balance()]);
-    const spent = spentOn(this.d.log, s.asset, this.now());
+    const spent = spentOn(this.d.log, s.asset, this.now(), s.dayTimeZone);
     const listing = checkListing(desk.listing, this.d.self, this.now());
     return {
       agent: { number: this.d.agent?.number ?? AGENT_NUMBER, id: AGENT_ID, wallet: this.d.self },
@@ -286,7 +286,7 @@ export class BuyerAgent {
       return { ok: false, paid: false, reason: 'the 402 answer has no PAYMENT-REQUIRED header' };
     const required = decodePaymentRequiredHeader(header);
     const offer = required.accepts.find((a) => a.scheme === 'exact' && a.network === s.network);
-    const spent = spentOn(this.d.log, s.asset, this.now());
+    const spent = spentOn(this.d.log, s.asset, this.now(), s.dayTimeZone);
     const verdict = checkOffer(offer, s, this.d.self, spent);
     if (!verdict.ok || !offer)
       return { ok: false, paid: false, reason: verdict.ok ? 'no offer' : verdict.reason };

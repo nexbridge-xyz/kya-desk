@@ -32,7 +32,7 @@ It needs the Desk (127.0.0.1:8410), the seller (8411) and the facilitator (8412)
    wallet, and the approval has not expired. If the Desk is not reachable, it does not pay.
 2. **The offer passes its own rules** (`src/guard.ts`): scheme `exact` on testnet, the configured
    asset, the known seller as recipient, a separate fee payer, a nonce for the memo, and an amount
-   within the caps: 0.05 CCD a payment and 0.5 CCD a UTC day for the CCD placeholder (¥5 and ¥50
+   within the caps: 0.05 CCD a payment and 0.5 CCD a day (JST, the issuer's day) for the CCD placeholder (¥5 and ¥50
    for KYAJPY).
 3. Payments run one at a time, so two calls never race for the account's next nonce.
 
