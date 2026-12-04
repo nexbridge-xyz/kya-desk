@@ -66,7 +66,7 @@ async function main(): Promise<void> {
   );
   const number = await nextNumber(reader, BigInt(arg('from') ?? '1719'));
   const tokenId = idOf(number);
-  const badge = badgeOf(config.registry.contract, tokenId);
+  const badge = badgeOf(reader.contract, tokenId);
   const card = buildAgentCard({
     name: 'Demo Browser Wallet Agent D',
     description:
