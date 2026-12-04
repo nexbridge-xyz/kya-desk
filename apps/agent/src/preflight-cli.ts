@@ -1,6 +1,6 @@
 /**
- * Live entry for the read-only KYAJPY preflight (see preflight.ts). No key is loaded.
- * Run with KYA_X402_ASSET=KYAJPY, as the seller, facilitator and agent will be.
+ * Live entry for the read-only preflight (see preflight.ts). No key is loaded. Run it with the
+ * same KYA_X402_ASSET as the seller, facilitator and agent: KYAJPY, or CCD on the fallback route.
  */
 import { AccountAddress } from '@concordium/web-sdk';
 import {
@@ -11,7 +11,6 @@ import {
   explorerLinks,
   loadConfig,
   loadDotEnv,
-  yen,
 } from '@kya-desk/kya-core';
 import type { TokenReads } from './preflight.js';
 import { runPreflight } from './preflight.js';
@@ -42,17 +41,13 @@ async function main(): Promise<void> {
   loadDotEnv();
   const kya = loadConfig();
   const settings = loadAgentSettings(kya);
-  if (settings.asset !== kya.token.id) {
-    throw new Error(
-      `run with KYA_X402_ASSET=${kya.token.id}: the preflight checks the KYAJPY loop`,
-    );
-  }
   const client = createGrpcClient(kya.grpc);
   const rail = new PltRail({
     client,
     links: explorerLinks(kya.explorer.ccdExplorer),
     tokenId: kya.token.id,
   });
+  // Read only in KYAJPY mode; CCD has no token lists.
   const token: TokenReads = spaced({
     info: () => rail.info(),
     balanceOf: (a: string) => rail.balanceOf(a),
@@ -60,20 +55,22 @@ async function main(): Promise<void> {
     isDenied: (a: string) => rail.isDenied(a),
   });
   const chain = spaced({
-    sponsorCcd: async () =>
-      (await client.getAccountInfo(AccountAddress.fromBase58(TESTNET_ACCOUNTS['desk-ops'])))
-        .accountAvailableBalance.microCcdAmount,
+    ccdOf: async (account: string) =>
+      (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAvailableBalance
+        .microCcdAmount,
   });
   const local = (name: string, fallback: string) =>
     (process.env[name] ?? fallback).replace(/\/+$/, '');
   const result = await runPreflight({
     asset: settings.asset,
     decimals: settings.decimals,
-    price: yen(5, kya.token.decimals),
+    // One payment: the seller's price equals the agent's per-payment cap in both modes
+    // (¥5 KYAJPY, or 0.05 CCD on the fallback route).
+    price: settings.maxPerPayment,
     buyer: TESTNET_AGENTS.buyer,
     seller: TESTNET_AGENTS.seller,
     sponsor: TESTNET_ACCOUNTS['desk-ops'],
-    sponsorCcd: () => chain.sponsorCcd(),
+    ccdOf: (account) => chain.ccdOf(account),
     minSponsorCcd: 1_000_000n,
     token,
     getJson: async (url) => {

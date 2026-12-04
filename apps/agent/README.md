@@ -85,6 +85,11 @@ the seller and the facilitator all read it. Before the first paid call:
    facilitator run with KYAJPY. Exit code 0 means every check passed.
 4. Run the loop once: `cli quote`. Records go to `evidence/*-log.plt.jsonl`.
 
+On the CIS-2 fallback route, payments stay in CCD over x402 (there is no CIS-2 x402 path). The
+same preflight runs in CCD mode with `KYA_X402_ASSET=CCD`: the Desk must run an on-chain rail
+(cis2 or plt) and list both agents, `agent-a` must hold one payment in CCD, the sponsor must have
+CCD, and the seller and facilitator must run with CCD. Records go to `evidence/*-log.ccd.jsonl`.
+
 `test/kyajpy-loop.test.ts` runs this payment through the real code of all three apps, with FakeRail
 as the chain: the nonce as `CborMemo`, the facilitator's list pre-check, and the seller's chain
 check. It also covers a denied payer, a payer taken off the allow list, and a token paused after

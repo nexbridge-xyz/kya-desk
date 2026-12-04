@@ -40,7 +40,7 @@ async function setup() {
     buyer: BUYER,
     seller: SELLER,
     sponsor: SPONSOR,
-    sponsorCcd: () => Promise.resolve(19_000_000_000n),
+    ccdOf: (a) => Promise.resolve(a === SPONSOR ? 19_000_000_000n : 2_000_000n),
     minSponsorCcd: 1_000_000n,
     token: rail,
     getJson: (url) => Promise.resolve(answers[url]),
@@ -121,5 +121,61 @@ describe('KYAJPY preflight', () => {
     });
     expect(failed(r)).toContain('seller.asset');
     expect(failed(r)).toContain('facilitator.asset');
+  });
+
+  describe('CCD mode (fallback route)', () => {
+    const ccdDeps = async () => {
+      const { deps, answers } = await setup();
+      answers['http://desk/kya/status'] = {
+        ok: true,
+        rail: 'cis2',
+        commit: 'c15c2aa',
+        dirty: false,
+      };
+      answers['http://seller/health'] = { ok: true, asset: 'CCD', payTo: SELLER.wallet };
+      answers['http://fac/health'] = { ok: true, asset: 'CCD', sponsor: SPONSOR };
+      const noToken = () => Promise.reject(new Error('CCD mode must not read a token'));
+      return {
+        deps: {
+          ...deps,
+          asset: 'CCD',
+          decimals: 6,
+          price: 50_000n,
+          token: { info: noToken, balanceOf: noToken, isAllowed: noToken, isDenied: noToken },
+        },
+        answers,
+      };
+    };
+
+    it('passes on a cis2 Desk with CCD services, without any token check', async () => {
+      const { deps } = await ccdDeps();
+      const r = await runPreflight(deps);
+      expect(failed(r)).toEqual([]);
+      expect(r.checks.map((c) => c.id)).toEqual([
+        'desk.rail',
+        'desk.listsBuyer',
+        'desk.listsSeller',
+        'buyer.balance',
+        'sponsor.ccd',
+        'seller.asset',
+        'facilitator.asset',
+      ]);
+    });
+
+    it('fails on the fake rail, a buyer without CCD and KYAJPY services', async () => {
+      const { deps, answers } = await ccdDeps();
+      answers['http://desk/kya/status'] = {
+        ok: true,
+        rail: 'fake',
+        commit: 'aef4c97',
+        dirty: false,
+      };
+      answers['http://seller/health'] = { ok: true, asset: 'KYAJPY', payTo: SELLER.wallet };
+      const r = await runPreflight({
+        ...deps,
+        ccdOf: (a) => Promise.resolve(a === SPONSOR ? 19_000_000_000n : 10_000n),
+      });
+      expect(failed(r)).toEqual(['desk.rail', 'buyer.balance', 'seller.asset']);
+    });
   });
 });
