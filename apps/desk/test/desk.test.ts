@@ -44,6 +44,8 @@ const fakeSign = (wallet: string, message: string) => ({ fake: `${wallet}:${sha2
 
 interface Setup {
   registry?: Record<string, RegistryAgent>;
+  /** The badge service's answer (default valid). */
+  badgeValid?: boolean;
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
@@ -148,7 +150,7 @@ async function setup(s: Setup = {}) {
       check: (badge, agentId) =>
         Promise.resolve({
           agentId,
-          badgeValid: true,
+          badgeValid: s.badgeValid ?? true,
           checkedAt: NOW.toISOString(),
           details: {},
           source: badge,
@@ -256,6 +258,17 @@ describe('Tier 1 onboarding', () => {
     const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
     expect(done.ok && done.outcome).toBe('rejected');
     expect(done.ok && done.failed.map((c) => c.id)).toEqual(['wallet.challenge']);
+    expect(await rail.isAllowed(WALLET)).toBe(false);
+  });
+
+  it('with an invalid badge: a challenge at apply, the signature still verified, a refusal naming the badge', async () => {
+    const { desk, rail, evidence } = await setup({ badgeValid: false });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    expect(done.ok && done.outcome).toBe('rejected');
+    expect(done.ok && done.failed.map((c) => c.id)).toEqual(['badge.valid']);
+    const record = (evidence.entries().at(-1)!.payload as { record: DecisionRecord }).record;
+    expect(record.checks.find((c) => c.id === 'wallet.challenge')).toMatchObject({ passed: true });
     expect(await rail.isAllowed(WALLET)).toBe(false);
   });
 
