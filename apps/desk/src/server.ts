@@ -21,6 +21,7 @@ import type {
   TokenInfo,
   TokenRail,
 } from '@kya-desk/kya-core';
+import type { AnchorFailure } from './anchoring.js';
 import type { Desk } from './desk.js';
 import { latestCensus, latestDrill } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
@@ -46,6 +47,8 @@ export interface ServerDeps {
   evidenceLog?: string;
   /** The token the rail's steps use, as the log's rail.switch names it. */
   token?: RailToken;
+  /** The last failed head anchor since the last one that went through, if anchoring runs. */
+  anchorFailure?: () => AnchorFailure | null;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -193,6 +196,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       lastAnchor: last ?? null,
       // Anchored when nothing but the anchor entry itself came after the anchored head.
       headAnchored: !!head && !!last && last.seq === head.seq,
+      anchoring: !!deps.anchorFailure,
+      lastFailure: deps.anchorFailure?.() ?? null,
     };
   });
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
