@@ -33,12 +33,14 @@ import { AGENT_WALLET, FakeScheme } from './fakes.js';
 const run = process.env.KYA_INTEGRATION === '1' ? describe : describe.skip;
 
 /**
- * The tests that write to the Desk's log run only against the commit named in KYA_DESK_COMMIT,
- * clean, as GET /kya/status reports it.
+ * The tests that write to the Desk's log run only against this Desk commit, clean, as
+ * GET /kya/status reports it. Update it when Session A restarts the Desk on a new commit;
+ * KYA_DESK_COMMIT overrides it for one run.
  */
+const DESK_COMMIT = '71ae302';
+
 async function expectDeskCommit(): Promise<void> {
-  const want = process.env.KYA_DESK_COMMIT;
-  if (!want) throw new Error('set KYA_DESK_COMMIT to the Desk commit this test may write to');
+  const want = process.env.KYA_DESK_COMMIT ?? DESK_COMMIT;
   const url = `${loadAgentSettings(TESTNET_DEFAULTS, process.env).deskUrl}/kya/status`;
   const st = (await (await fetch(url)).json()) as { commit?: string; dirty?: boolean };
   if (!st.commit?.startsWith(want) || st.dirty !== false) {

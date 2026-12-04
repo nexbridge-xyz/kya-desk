@@ -899,3 +899,10 @@ tr.divider .mono {
   padding-top: 3px;
   padding-bottom: 3px;
 }
+a.chip {
+  text-decoration: none;
+}
+a.chip:hover {
+  border-color: var(--line-3);
+  color: var(--text);
+}

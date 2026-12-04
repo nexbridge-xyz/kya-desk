@@ -1,0 +1,38 @@
+/** The rail line: amber for the test double only; an on-chain rail names its token and links it. */
+import { describe, expect, it } from 'vitest';
+import { railTokenOf, railView } from '../src/rail.js';
+
+describe('rail view', () => {
+  it('warns only for the test double', () => {
+    const v = railView('fake');
+    expect(v.tone).toBe('warn');
+    expect(v.label).toContain('test double, not on chain');
+    expect(v.href).toBeUndefined();
+  });
+
+  it('names KYAJPY on chain and links its CCDExplorer token page', () => {
+    const v = railView('plt');
+    expect(v).toMatchObject({ tone: 'neutral', name: 'KYAJPY on chain' });
+    expect(v.href).toBe('https://ccdexplorer.io/testnet/tokens/KYAJPY');
+  });
+
+  it('names the fallback contract token and links its contract when known', () => {
+    expect(railView('cis2')).toMatchObject({
+      tone: 'neutral',
+      name: 'the contract token on chain',
+    });
+    expect(railView('cis2').href).toBeUndefined();
+    const v = railView('cis2', { contract: { index: '13001', subindex: '0' } });
+    expect(v.name).toBe('the contract token <13001,0> on chain');
+    expect(v.href).toBe('https://ccdexplorer.io/testnet/instance/13001/0');
+  });
+
+  it('reads a token only when it has the expected shape', () => {
+    expect(railTokenOf({ tokenId: 'KYAJPY' })).toEqual({ tokenId: 'KYAJPY' });
+    expect(railTokenOf({ contract: { index: 1, subindex: 0 } })).toEqual({
+      contract: { index: 1, subindex: 0 },
+    });
+    expect(railTokenOf({ contract: { index: {} } })).toBeUndefined();
+    expect(railTokenOf('KYAJPY')).toBeUndefined();
+  });
+});

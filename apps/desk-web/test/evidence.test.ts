@@ -168,6 +168,12 @@ describe('rail.switch', () => {
     hash: `s${seq}`,
   });
 
+  it("reads the new rail's token from the entry when it names one", () => {
+    const named = { ...sw(21), payload: { ...sw(21).payload, token: { tokenId: 'KYAJPY' } } };
+    expect(railSwitchOf(named)?.token).toEqual({ tokenId: 'KYAJPY' });
+    expect(railSwitchOf(sw(20))?.token).toBeUndefined();
+  });
+
   it('says which rail the Desk moved to and how many listings ended', () => {
     expect(entrySummary(sw(20))).toBe('rail switch fake → plt · 2 listings ended');
     expect(railSwitchOf(sw(20))?.to).toBe('plt');

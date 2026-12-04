@@ -2,6 +2,8 @@
  * What the evidence log says, in words: one summary per entry, the loads with any annotation that
  * explains them, and the counts on the overview. Pure functions over the Desk's evidence entries.
  */
+import { railTokenOf } from './rail.js';
+import type { RailToken } from './rail.js';
 import type { AgentRow, Check, EvidenceEntry } from './api.js';
 import { yenShort } from './format.js';
 
@@ -148,6 +150,8 @@ export interface RailSwitch {
   to: string;
   endedListings: Array<{ agentId: string; agentWallet: string; tier: number }>;
   note: string;
+  /** The new rail's token, when the entry names it. */
+  token?: RailToken;
 }
 
 export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
@@ -159,15 +163,9 @@ export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
     to: p.to,
     endedListings: Array.isArray(p.endedListings) ? p.endedListings : [],
     note: typeof p.note === 'string' ? p.note : '',
+    ...(railTokenOf(p.token) ? { token: railTokenOf(p.token) } : {}),
   };
 }
-
-/** How the page names a rail. */
-export const RAIL_NAME: Record<string, string> = {
-  fake: 'FakeRail, a test double',
-  plt: 'KYAJPY on chain',
-  cis2: 'the CIS-2 fallback token on chain',
-};
 
 /**
  * An agent's entries with every rail.switch from the whole log merged in by seq (the Desk's

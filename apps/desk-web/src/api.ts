@@ -160,6 +160,8 @@ export interface DeskStatus {
   rail: 'plt' | 'cis2' | 'fake';
   network: string;
   evidenceLog: string;
+  /** The rail's token (PLT id, or the CIS-2 contract), when the Desk reports it. */
+  token?: unknown;
 }
 
 /** Today's self-serve count, as the Desk counts it (GET /kya/self-serve). */

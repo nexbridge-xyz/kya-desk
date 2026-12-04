@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { EvidenceEntry } from '../api.js';
-import { RAIL_NAME, entrySummary, railSwitchOf } from '../evidence.js';
+import { entrySummary, railSwitchOf } from '../evidence.js';
+import { railView } from '../rail.js';
 import { jst, short, tokenNumber } from '../format.js';
 import { State, kindTone } from './kit.js';
 
@@ -53,8 +54,8 @@ export function EvidenceTable({
                         #{e.seq} · rail switch · {jst(e.at)}
                       </span>
                       <span className="divider-text">
-                        From here the token steps run on {RAIL_NAME[sw.to] ?? sw.to}. Entries below
-                        ran on {RAIL_NAME[sw.from] ?? sw.from}, and their listings (
+                        From here the token steps run on {railView(sw.to, sw.token).name}. Entries
+                        below ran on {railView(sw.from).name}, and their listings (
                         {sw.endedListings.length}) ended here.
                       </span>
                     </td>
