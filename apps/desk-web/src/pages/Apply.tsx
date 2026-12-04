@@ -12,6 +12,7 @@ import {
   findBrowserWallet,
   loadFor,
   txRows,
+  BROWSER_WALLET,
 } from '../apply.js';
 import { isFakeTx } from '../evidence.js';
 import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
@@ -322,9 +323,11 @@ function ChallengeView(props: {
       </dl>
       <pre className="code challenge">{app.challenge.message}</pre>
       <div className="sign-row">
-        <button className="primary" type="button" onClick={props.onSign} disabled={props.signing}>
-          {props.signing ? 'Waiting for the wallet…' : 'Sign in Browser Wallet'}
-        </button>
+        {BROWSER_WALLET ? (
+          <button className="primary" type="button" onClick={props.onSign} disabled={props.signing}>
+            {props.signing ? 'Waiting for the wallet…' : 'Sign in Browser Wallet'}
+          </button>
+        ) : null}
         {!props.signing ? <State tone="none">waiting for a signature</State> : null}
       </div>
       {props.walletError ? (
@@ -333,9 +336,9 @@ function ChallengeView(props: {
         </p>
       ) : null}
       <p className="help">
-        Or the agent signs it and sends the signature to /kya/complete with application{' '}
-        <span className="mono">{app.applicationId}</span>. The decision shows here when the Desk
-        logs it.
+        {BROWSER_WALLET ? 'Or the agent signs it' : 'The agent signs it'} and sends the signature to
+        /kya/complete with application <span className="mono">{app.applicationId}</span>. The
+        decision shows here when the Desk logs it.
       </p>
     </section>
   );

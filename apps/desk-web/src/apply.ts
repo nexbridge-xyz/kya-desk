@@ -31,6 +31,13 @@ export const DESK_URL: string =
 export const AGENT_MCP_URL: string =
   typeof __KYA_AGENT_MCP_URL__ === 'string' ? __KYA_AGENT_MCP_URL__ : 'http://127.0.0.1:8413/mcp';
 
+/**
+ * Whether the page offers "Sign in Browser Wallet". KYA_BROWSER_WALLET=off at build or dev start
+ * hides it, leaving the HTTP and MCP paths: the plan if the wallet path is not tested by 12/7.
+ */
+export const BROWSER_WALLET: boolean =
+  typeof __KYA_BROWSER_WALLET__ === 'boolean' ? __KYA_BROWSER_WALLET__ : true;
+
 /** "1679", "#1679" or the 16-hex registry token id, as the Desk accepts them. */
 export function agentInputOk(value: string): boolean {
   const v = value.trim();
