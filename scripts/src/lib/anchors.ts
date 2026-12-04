@@ -1,6 +1,7 @@
 /**
  * Reads a RegisterData anchor back from the chain and decodes it.
  *
+ * Head anchors of the Desk's evidence log are 45 bytes: "KYAH", version 1, seq, hash.
  * Verify and Access anchors are CBOR maps: {type: "CCDVRA" (request) or "CCDVAA" (audit),
  * version, hash, public?}. KYA Desk never sets `public`, so the chain holds a type tag, a version
  * and a 32-byte hash, and nothing about the person or company that was checked.
@@ -15,6 +16,7 @@ import {
   isKnown,
 } from '@concordium/web-sdk';
 import type { ConcordiumGRPCClient } from '@concordium/web-sdk';
+import { decodeHeadAnchor } from '@kya-desk/kya-core';
 import type { ExplorerLinks } from '@kya-desk/kya-core';
 
 export interface AnchorOnChain {
@@ -26,6 +28,9 @@ export interface AnchorOnChain {
 }
 
 export function decodeAnchor(bytes: Uint8Array): Record<string, unknown> {
+  // The Desk's evidence-log head: "KYAH", version, seq, hash.
+  const head = decodeHeadAnchor(bytes);
+  if (head) return { type: 'KYAH', ...head };
   for (const decoder of [
     VerificationRequestV1.decodeAnchor,
     VerificationAuditRecordV1.decodeAnchor,

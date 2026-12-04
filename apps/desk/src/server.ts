@@ -183,6 +183,18 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     evidenceLog: deps.evidenceLog,
     token: deps.token,
   }));
+  // The log's head and the last head anchor: "head not anchored yet" until they match.
+  app.get('/kya/anchor', () => {
+    const head = deps.evidence.entries().at(-1);
+    const last = deps.desk.lastHeadAnchor();
+    return {
+      ok: true,
+      head: head ? { seq: head.seq, hash: head.hash } : null,
+      lastAnchor: last ?? null,
+      // Anchored when nothing but the anchor entry itself came after the anchored head.
+      headAnchored: !!head && !!last && last.seq === head.seq,
+    };
+  });
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 

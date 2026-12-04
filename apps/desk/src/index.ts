@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
+  registerData,
   BadgeService,
   EvidenceLog,
   FakeRail,
@@ -28,7 +29,9 @@ import {
 } from '@kya-desk/kya-core';
 import type { RailToken, TokenRail } from '@kya-desk/kya-core';
 import { Cis2Rail } from '@kya-desk/cis2-rail';
+import { anchorDue } from './anchoring.js';
 import { Desk } from './desk.js';
+import { latestDrill } from './evidence-files.js';
 import { loadDeskKey } from './keys.js';
 import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
@@ -162,11 +165,19 @@ async function main(): Promise<void> {
     proofs: chainProofService(client, links, config, deskOps, path.join(dataDir, 'audit-records')),
     evidence,
     store,
+    anchorData: async (data) => (await registerData(client, links, deskOps, data)).ref,
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
-  // Phase 3 passes onRegistryInactive: the freeze.
+  // A listed agent revoked or gone from the registry: the Desk freezes its wallet.
   const watcher = new Watcher({
+    onRegistryInactive: async (agentId, _status, agent) => {
+      const r = await desk.registryInactive(agentId, agent);
+      if (r)
+        console.log(
+          `[watcher] froze ${r.agentWallet} (${r.trigger.kind}): ${r.tx?.hash ?? 'already denied'}`,
+        );
+    },
     account: deskOps.address.address,
     balanceOf: async (account) =>
       (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAmount
@@ -209,6 +220,54 @@ async function main(): Promise<void> {
   });
   // Registry status and the two lists every 5 s; badge, card, balances and desk-ops every minute.
   watcher.start();
+  // Every minute: an approval past its expiry is offboarded (off the allow list, may apply again).
+  const expiry = setInterval(() => {
+    desk
+      .expireDue()
+      .then((done) => {
+        for (const r of done)
+          console.log(
+            `[expiry] offboarded ${r.agentWallet}: ${r.tx?.hash ?? 'not on the allow list'}`,
+          );
+      })
+      .catch((e: unknown) =>
+        console.warn(`[expiry] ${e instanceof Error ? e.message : String(e)}`),
+      );
+  }, 60_000);
+  expiry.unref();
+
+  // The log's head goes on chain after each drill and once a day (desk-ops pays 45 bytes of
+  // RegisterData). On by default on a chain rail; KYA_ANCHOR_HEAD=on|off overrides.
+  const anchoring = (process.env.KYA_ANCHOR_HEAD ?? (rail.kind === 'fake' ? 'off' : 'on')) === 'on';
+  if (anchoring) {
+    let busy = false;
+    const anchorTimer = setInterval(() => {
+      if (busy) return;
+      const last = desk.lastHeadAnchor();
+      const reason = anchorDue({
+        now: new Date(),
+        head: evidence.entries().at(-1),
+        lastAnchor: last,
+        drill: latestDrill(path.join(REPO_ROOT, 'evidence')),
+      });
+      if (!reason) return;
+      busy = true;
+      desk
+        .anchorHead(reason)
+        .then((a) =>
+          console.log(
+            `[anchor] head seq ${a.payload.head.seq} anchored (${reason}): ${a.payload.tx.hash}`,
+          ),
+        )
+        .catch((e: unknown) =>
+          console.warn(`[anchor] ${e instanceof Error ? e.message : String(e)}`),
+        )
+        .finally(() => {
+          busy = false;
+        });
+    }, 60_000);
+    anchorTimer.unref();
+  }
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),

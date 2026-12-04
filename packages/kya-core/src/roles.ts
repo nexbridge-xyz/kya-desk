@@ -21,4 +21,6 @@ export const TESTNET_AGENTS = {
   seller: { number: 1680, agentId: '9006000000000000', wallet: TESTNET_ACCOUNTS.seller },
   /** owner-b's self-serve agent, for a real Tier 1 application from the apply page. */
   selfServe: { number: 1697, agentId: 'a106000000000000', wallet: TESTNET_ACCOUNTS['agent-c'] },
+  /** owner-b's drill agent: onboarded at Tier 2, its key treated as leaked, revoked, frozen. */
+  drill: { number: 1751, agentId: 'd706000000000000', wallet: TESTNET_ACCOUNTS['agent-b'] },
 } as const;

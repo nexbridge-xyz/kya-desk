@@ -8,6 +8,7 @@ import {
   FakeRail,
   TESTNET_ACCOUNTS,
   TESTNET_DEFAULTS,
+  decodeHeadAnchor,
   sha256Hex,
   yen,
 } from '@kya-desk/kya-core';
@@ -22,6 +23,7 @@ import type {
   RailToken,
   RegistryAgent,
   TokenRail,
+  TxRef,
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
@@ -46,6 +48,8 @@ interface Setup {
   registry?: Record<string, RegistryAgent>;
   /** The badge service's answer (default valid). */
   badgeValid?: boolean;
+  /** The anchor sender (default none). */
+  anchorData?: (data: Uint8Array) => Promise<TxRef>;
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
@@ -192,6 +196,7 @@ async function setup(s: Setup = {}) {
     evidence,
     store,
     now: s.now ?? (() => NOW),
+    ...(s.anchorData ? { anchorData: s.anchorData } : {}),
   });
   return { desk, rail, evidence, store, registry };
 }
@@ -1235,5 +1240,143 @@ describe('GET /kya/evidence?agentId=', () => {
     const seqs = entriesForAgent(committed.entries(), 'a106000000000000').map((e) => e.seq);
     expect(seqs).toEqual(expect.arrayContaining([11, 13, 16, 17, 18, 19]));
     expect(seqs).not.toContain(0);
+  });
+});
+
+describe('watcher triggers: freeze and offboard', () => {
+  async function listTier1(desk: Desk) {
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+  const revoked = (): RegistryAgent => ({
+    agentId: AGENT_A,
+    ownerAccount: OWNER,
+    agentWallet: WALLET,
+    registeredAt: NOW.toISOString(),
+    status: 'revoked',
+    revokedAt: '2026-12-03T08:59:58.000Z',
+    revocationReason: 'key leaked',
+  });
+
+  it('freezes a revoked agent: deny list, a freeze entry, refused at every tier, kept across a restart', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    await listTier1(desk);
+    const r = await desk.registryInactive(AGENT_A, revoked());
+    expect(r).toMatchObject({
+      action: 'freeze',
+      agentWallet: WALLET,
+      trigger: { kind: 'registry.revoked', reason: 'key leaked' },
+      triggeredAt: '2026-12-03T08:59:58.000Z',
+      tx: { outcome: 'success' },
+    });
+    expect(r!.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(await rail.isDenied(WALLET)).toBe(true);
+    expect(evidence.entries().at(-1)).toMatchObject({ kind: 'freeze', agentId: AGENT_A });
+    expect(store.agent(AGENT_A)).toMatchObject({
+      status: 'frozen',
+      stopped: { trigger: 'registry.revoked' },
+    });
+    // Once: a second call finds it stopped and writes nothing.
+    const entries = evidence.entries().length;
+    expect(await desk.registryInactive(AGENT_A, revoked())).toBeUndefined();
+    expect(evidence.entries()).toHaveLength(entries);
+    for (const tier of [1, 2] as const) {
+      expect(await desk.apply({ agentId: AGENT_A, tier })).toMatchObject({
+        ok: false,
+        status: 409,
+      });
+    }
+
+    const after = await setup({ restartFrom: evidence });
+    expect(after.store.agent(AGENT_A)).toMatchObject({
+      status: 'frozen',
+      stopped: { trigger: 'registry.revoked' },
+    });
+    expect(await after.rail.isDenied(WALLET)).toBe(true);
+  });
+
+  it('freezes an agent gone from the registry, and records no tx when the wallet is already denied', async () => {
+    const { desk, rail } = await setup();
+    await listTier1(desk);
+    await rail.deny(WALLET);
+    const r = await desk.registryInactive(AGENT_A, undefined);
+    expect(r).toMatchObject({
+      trigger: { kind: 'registry.revoked', reason: 'agent not found in the registry' },
+    });
+    expect(r?.tx).toBeUndefined();
+  });
+
+  it('offboards an expired approval: off the allow list, not denied, and it may apply again', async () => {
+    let clock = NOW;
+    const { desk, rail, evidence, store } = await setup({ now: () => clock });
+    await listTier1(desk);
+    expect(await desk.expireDue()).toEqual([]);
+    clock = new Date(NOW.getTime() + 8 * 24 * 3600 * 1000);
+    const [r] = await desk.expireDue();
+    expect(r).toMatchObject({
+      action: 'offboard',
+      trigger: { kind: 'mandate.expired', expiresAt: '2026-12-10T09:00:00.000Z' },
+      triggeredAt: '2026-12-10T09:00:00.000Z',
+      tx: { outcome: 'success' },
+    });
+    expect(await rail.isAllowed(WALLET)).toBe(false);
+    expect(await rail.isDenied(WALLET)).toBe(false);
+    expect(evidence.entries().at(-1)?.kind).toBe('offboard');
+    expect(store.agent(AGENT_A)).toMatchObject({
+      status: 'offboarded',
+      stopped: { trigger: 'mandate.expired' },
+    });
+
+    const restarted = await setup({ restartFrom: evidence, now: () => clock });
+    expect(restarted.store.agent(AGENT_A)?.status).toBe('offboarded');
+    expect(await restarted.rail.isAllowed(WALLET)).toBe(false);
+    await listTier1(restarted.desk);
+    expect(restarted.store.agent(AGENT_A)).toMatchObject({ status: 'active' });
+    expect(restarted.store.agent(AGENT_A)?.stopped).toBeUndefined();
+    expect(await restarted.rail.isAllowed(WALLET)).toBe(true);
+  });
+});
+
+describe('head anchoring', () => {
+  it('anchors the head it read, records an anchor entry, and /kya/anchor reports it', async () => {
+    const sent: Uint8Array[] = [];
+    const { desk, store, evidence, rail } = await setup({
+      anchorData: (data) => {
+        sent.push(data);
+        return Promise.resolve({ hash: 'aa'.repeat(32), outcome: 'success', explorerUrl: 'x' });
+      },
+    });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    const head = evidence.entries().at(-1)!;
+    const app = buildServer({ desk, store, evidence, rail, network: 'testnet' });
+    expect((await app.inject({ url: '/kya/anchor' })).json()).toMatchObject({
+      headAnchored: false,
+      lastAnchor: null,
+    });
+
+    const a = await desk.anchorHead('daily');
+    expect(decodeHeadAnchor(sent[0]!)).toEqual({ version: 1, seq: head.seq, hash: head.hash });
+    expect(a.payload).toMatchObject({ head: { seq: head.seq, hash: head.hash }, format: 'KYAH/1' });
+    expect(evidence.entries().at(-1)).toMatchObject({ kind: 'anchor', seq: head.seq + 1 });
+    expect(evidence.verify()).toMatchObject({ ok: true });
+    expect((await app.inject({ url: '/kya/anchor' })).json()).toMatchObject({
+      headAnchored: true,
+      lastAnchor: { seq: head.seq + 1 },
+    });
+  });
+
+  it('refuses without an anchor account, and on a rejected anchor writes nothing', async () => {
+    await expect((await setup()).desk.anchorHead('daily')).rejects.toThrow(/no anchor account/);
+    const { desk, evidence } = await setup({
+      anchorData: () =>
+        Promise.resolve({ hash: 'bb'.repeat(32), outcome: 'rejected', explorerUrl: 'x' }),
+    });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    const before = evidence.entries().length;
+    await expect(desk.anchorHead('daily')).rejects.toThrow(/rejected/);
+    expect(evidence.entries()).toHaveLength(before);
   });
 });

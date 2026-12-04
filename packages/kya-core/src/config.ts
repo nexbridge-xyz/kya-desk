@@ -20,7 +20,7 @@ export interface TierLimits {
   balanceCap: bigint;
   /** Highest total the Desk loads in one day (see `dayTimeZone`). `undefined`: no daily cap beyond the balance cap. */
   dailyLoad?: bigint;
-  /** How long an approval lasts before the watcher freezes the wallet. */
+  /** How long an approval lasts. Then the watcher offboards the wallet (off the allow list); it may apply again. */
   maxValidityMs: number;
 }
 
