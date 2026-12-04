@@ -77,8 +77,13 @@ the seller and the facilitator all read it. Before the first paid call:
 
 1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (Session A).
 2. `agent-a` holds at least ¥5 KYAJPY, loaded through the Desk.
-3. Run the loop once: facilitator, seller, then `cli quote`. Records go to
-   `evidence/*-log.plt.jsonl`.
+3. Start the facilitator and the seller with `KYA_X402_ASSET=KYAJPY`, then run the preflight:
+   `KYA_X402_ASSET=KYAJPY pnpm --filter @kya-desk/agent preflight`. It loads no key and writes
+   nothing; it checks that the Desk runs the plt rail and lists both agents, that KYAJPY exists
+   and is not paused, that both wallets are on its allow list and off its deny list, that
+   `agent-a` holds one payment, that the sponsor has CCD, and that the seller and the
+   facilitator run with KYAJPY. Exit code 0 means every check passed.
+4. Run the loop once: `cli quote`. Records go to `evidence/*-log.plt.jsonl`.
 
 `test/kyajpy-loop.test.ts` runs this payment through the real code of all three apps, with FakeRail
 as the chain: the nonce as `CborMemo`, the facilitator's list pre-check, and the seller's chain

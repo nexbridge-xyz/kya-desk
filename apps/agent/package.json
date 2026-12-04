@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "mcp": "tsx src/mcp/stdio.ts",
     "mcp:http": "tsx src/mcp/http.ts",
-    "cli": "tsx src/cli.ts"
+    "cli": "tsx src/cli.ts",
+    "preflight": "tsx src/preflight-cli.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",
