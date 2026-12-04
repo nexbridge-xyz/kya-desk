@@ -55,6 +55,8 @@ The issuer is the account that sends `init`, fixed for the contract's life. It i
 account that can mint, burn, change the lists and pause, as with the PLT. If we switch to this
 fallback, Session A deploys it with Jack's approval: desk-ops pays to deploy the module, and the
 issuer key signs `init` and every governance call. Nothing is deployed before the 12/5 decision.
+`pnpm cis2:deploy --metadata-url <url>` prints the plan (module reference, init, mint, allow
+list); `--execute` sends it.
 
 ## Rail
 

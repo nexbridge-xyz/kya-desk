@@ -9,7 +9,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "deploy": "tsx src/deploy-cli.ts"
   },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",
