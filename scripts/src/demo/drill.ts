@@ -9,27 +9,26 @@
  * 3. owner-b revokes #1751 in the CIS-8004 registry;
  * 4. the Desk's watcher sees the revocation and puts agent-b on the deny list (this script only
  *    waits for the Desk's freeze entry; it never freezes anything itself);
- * 5. the attacker repeats the same transfer: rejected by the chain;
+ * 5. the attacker repeats the same transfer: rejected by the chain (the PLT, or on route 2 the
+ *    CIS-2 contract's own list check);
  * 6. agent-a, listed and not frozen, pays desk-ops, which is on no allow list: rejected.
  * Freeze time = block time of the freeze minus block time of the revocation, both on chain.
  * The record goes to evidence/drill-<startedAt>.json after every step (the page follows it); the
  * Desk anchors its log's head after the drill ends.
  */
-import { Token, TokenId } from '@concordium/web-sdk';
 import {
   DrillRecorder,
-  PltRail,
   TESTNET_ACCOUNTS,
   TESTNET_AGENTS,
   loadAccountKey,
   toDecimalString,
-  transferPlt,
   yen,
 } from '@kya-desk/kya-core';
-import type { TxRef } from '@kya-desk/kya-core';
+import type { RailToken, TxRef } from '@kya-desk/kya-core';
 import { scriptContext } from '../lib/context.js';
 import { runDrill } from '../lib/drill-run.js';
 import { keyExportPath } from '../lib/keystore.js';
+import { isChainToken, payer, readRail, tokenLabel } from '../lib/token-rail.js';
 
 const DESK = `http://127.0.0.1:${process.env.KYA_DESK_PORT ?? 8410}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -49,12 +48,11 @@ async function main(): Promise<void> {
   const decimals = config.token.decimals;
 
   // Preflight: the Desk, its rail and token, the listings and the balances.
-  const status = await get<{ rail: string; token?: { rail: string; tokenId?: string } }>(
-    '/kya/status',
-  );
+  const status = await get<{ rail: string; token?: RailToken }>('/kya/status');
+  const token = status.token;
   const problems: string[] = [];
-  if (status.rail !== 'plt' || status.token?.rail !== 'plt') {
-    problems.push(`the Desk runs ${status.rail}; the drill runs on the plt rail`);
+  if (!isChainToken(token) || token.rail !== status.rail) {
+    problems.push(`the Desk runs ${status.rail}; the drill runs on a chain rail (plt or cis2)`);
   }
   const listed = async (agentId: string) =>
     (
@@ -65,15 +63,13 @@ async function main(): Promise<void> {
   if ((await listed(TESTNET_AGENTS.buyer.agentId))?.status !== 'active') {
     problems.push(`#${TESTNET_AGENTS.buyer.number} (the listed payer of step 6) is not active`);
   }
-  if (problems.length) {
+  if (problems.length || !isChainToken(token)) {
     for (const p of problems) console.log(`STOP: ${p}`);
     process.exitCode = 1;
     return;
   }
-  const token = await publicLimiter.schedule(() =>
-    Token.fromId(client, TokenId.fromString(status.token!.tokenId!)),
-  );
-  const read = new PltRail({ client, links, tokenId: status.token!.tokenId! });
+  const read = readRail(token, client, links);
+  const pay = await publicLimiter.schedule(() => payer(token, client, links));
   const balance = await publicLimiter.schedule(() => read.balanceOf(drill.wallet));
   const buyerBalance = await publicLimiter.schedule(() => read.balanceOf(buyer));
   const checks = {
@@ -84,7 +80,7 @@ async function main(): Promise<void> {
     drillNotDenied: !(await publicLimiter.schedule(() => read.isDenied(drill.wallet))),
   };
   console.log(
-    `preflight: #${drill.number} balance ${toDecimalString(balance, decimals)}, ${JSON.stringify(checks)}`,
+    `preflight (${tokenLabel(token)}): #${drill.number} balance ${toDecimalString(balance, decimals)}, ${JSON.stringify(checks)}`,
   );
   if (Object.values(checks).some((ok) => !ok)) {
     console.log('STOP: preflight failed');
@@ -106,7 +102,7 @@ async function main(): Promise<void> {
 
   const rec = new DrillRecorder({
     network: config.network,
-    rail: 'plt',
+    rail: token.rail,
     agentId: drill.agentId,
     agentWallet: drill.wallet,
   });
@@ -114,8 +110,7 @@ async function main(): Promise<void> {
   const record = await runDrill(
     rec,
     {
-      attackerPays: () =>
-        transferPlt(client, links, token, leaked, { to: seller, amount: yen(100), memo: 'drill' }),
+      attackerPays: () => pay(leaked, { to: seller, amount: yen(100), memo: 'drill' }),
       ownerRevokes: () => writer.revoke(ownerB, drill.agentId, 'drill: the agent key leaked'),
       waitForFreeze: async () => {
         for (let i = 0; i < 120; i++) {
@@ -131,8 +126,7 @@ async function main(): Promise<void> {
         }
         throw new Error('no freeze entry from the Desk within 120 s');
       },
-      listedPaysUnlisted: () =>
-        transferPlt(client, links, token, agentA, { to: unlisted, amount: yen(1), memo: 'drill' }),
+      listedPaysUnlisted: () => pay(agentA, { to: unlisted, amount: yen(1), memo: 'drill' }),
     },
     `The attacker script read agent-b's key file and signs with it directly through the SDK.`,
   );
