@@ -41,6 +41,8 @@ import type {
   CheckResult,
   DecisionRecord,
   EvidenceLog,
+  FreezeRecord,
+  FreezeTrigger,
   ExplorerLinks,
   IsoTime,
   KyaConfig,
@@ -208,6 +210,87 @@ export class Desk {
       approved: this.selfServeApprovedOn(day),
       max: this.d.config.selfServe.maxNewAgentsPerDay,
     };
+  }
+
+  /**
+   * Stops a listing because of a trigger, and records it. An expired mandate offboards the
+   * wallet (off the allow list: it may apply again); every other trigger freezes it (onto the
+   * deny list: only the issuer can restore it). Returns undefined when the agent is not listed
+   * or already stopped. A rejected transaction is recorded and thrown, and the listing stays
+   * active, so the next round tries again.
+   */
+  async stop(
+    agentId: AgentId,
+    trigger: FreezeTrigger,
+    triggeredAt: Date,
+  ): Promise<FreezeRecord | undefined> {
+    const listed = this.d.store.agent(agentId);
+    if (!listed) return undefined;
+    return this.exclusive([agentId, listed.agentWallet], async () => {
+      const a = this.d.store.agent(agentId);
+      if (!a || a.status !== 'active') return undefined;
+      const wallet = a.agentWallet;
+      const action = trigger.kind === 'mandate.expired' ? 'offboard' : 'freeze';
+      const tx =
+        action === 'freeze'
+          ? (await this.d.rail.isDenied(wallet))
+            ? undefined
+            : await this.d.rail.deny(wallet)
+          : (await this.d.rail.isAllowed(wallet))
+            ? await this.d.rail.disallow(wallet)
+            : undefined;
+      const done = tx?.finalizedAt ? new Date(tx.finalizedAt) : this.now();
+      const record: FreezeRecord = {
+        agentId,
+        agentWallet: wallet,
+        action,
+        trigger,
+        triggeredAt: triggeredAt.toISOString(),
+        ...(tx ? { tx } : {}),
+        latencyMs: Math.max(0, done.getTime() - triggeredAt.getTime()),
+      };
+      this.d.evidence.append(action, record, { agentId, at: this.now() });
+      if (tx && tx.outcome !== 'success') {
+        throw new Error(`${action} of ${wallet} was rejected: ${tx.rejectReason ?? 'rejected'}`);
+      }
+      this.d.store.putAgent({
+        ...a,
+        status: action === 'freeze' ? 'frozen' : 'offboarded',
+        stopped: { trigger: trigger.kind, at: record.triggeredAt },
+      });
+      return record;
+    });
+  }
+
+  /** The watcher found a listed agent revoked or gone from the registry: freeze its wallet. */
+  async registryInactive(
+    agentId: AgentId,
+    agent: RegistryAgent | undefined,
+  ): Promise<FreezeRecord | undefined> {
+    const revokedAt = agent?.revokedAt ? new Date(agent.revokedAt) : undefined;
+    const trigger: FreezeTrigger = {
+      kind: 'registry.revoked',
+      ...(agent?.revokedAt ? { revokedAt: agent.revokedAt } : {}),
+      reason: agent ? (agent.revocationReason ?? 'revoked') : 'agent not found in the registry',
+    };
+    const at = revokedAt && !Number.isNaN(revokedAt.getTime()) ? revokedAt : this.now();
+    return this.stop(agentId, trigger, at);
+  }
+
+  /** Offboards every active listing whose approval has expired. */
+  async expireDue(): Promise<FreezeRecord[]> {
+    const now = this.now();
+    const done: FreezeRecord[] = [];
+    for (const a of this.d.store.agents()) {
+      if (a.status !== 'active' || Date.parse(a.limits.expiresAt) > now.getTime()) continue;
+      const r = await this.stop(
+        a.agentId,
+        { kind: 'mandate.expired', expiresAt: a.limits.expiresAt },
+        new Date(a.limits.expiresAt),
+      );
+      if (r) done.push(r);
+    }
+    return done;
   }
 
   /**

@@ -3,7 +3,8 @@
  *
  * - Every 5 seconds (FAST_INTERVAL_MS), what a freeze depends on: each listed agent's registry
  *   status and whether its wallet is on the allow list and the deny list. A registry status other
- *   than active calls onRegistryInactive (Phase 3: the freeze), then refreshes that agent's view.
+ *   than active calls onRegistryInactive (the Desk freezes the wallet), then refreshes that
+ *   agent's view.
  * - Every minute (SLOW_INTERVAL_MS): the badge, the agent card, each balance against its cap, and
  *   the desk-ops balance, which pays every anchor and sponsored x402 fee (about 6.1 to 6.2 CCD a
  *   payment on testnet, docs/VERIFIED.md section 6).
@@ -36,10 +37,15 @@ export interface WatcherDeps {
    */
   agents?: AgentReaders;
   /**
-   * Called when the 5-second round finds a listed agent revoked or gone from the registry. Phase 3
-   * freezes the wallet here. The agent's view is refreshed right after it returns.
+   * Called when the 5-second round finds a listed agent revoked or gone from the registry, with
+   * the registry's record when there is one: the Desk freezes the wallet here. The agent's view
+   * is refreshed right after it returns.
    */
-  onRegistryInactive?: (agentId: string, status: AgentStatus | 'not found') => Promise<void>;
+  onRegistryInactive?: (
+    agentId: string,
+    status: AgentStatus | 'not found',
+    agent?: RegistryAgent,
+  ) => Promise<void>;
 }
 
 export const FAST_INTERVAL_MS = 5_000;
@@ -261,7 +267,7 @@ export class Watcher {
       this.d.onRegistryInactive
     ) {
       try {
-        await this.d.onRegistryInactive(a.agentId, registryStatus);
+        await this.d.onRegistryInactive(a.agentId, registryStatus, reg ?? undefined);
       } catch (e) {
         this.d.warn(
           `${a.label}: acting on registry status ${registryStatus} failed: ${e instanceof Error ? e.message : String(e)}`,

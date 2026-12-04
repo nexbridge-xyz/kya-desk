@@ -211,8 +211,12 @@ export interface FreezeRecord {
   trigger: FreezeTrigger;
   /** When the trigger was first observed (e.g. the revoke transaction's block time). */
   triggeredAt: IsoTime;
-  tx: TxRef;
-  /** Milliseconds from trigger to the finalized freeze transaction. */
+  /**
+   * The deny-list (freeze) or allow-list (offboard) update. Absent when the wallet was already
+   * on the deny list, or already off the allow list, so no transaction was needed.
+   */
+  tx?: TxRef;
+  /** Milliseconds from trigger to the finalized transaction (or to the record, without one). */
   latencyMs: number;
 }
 

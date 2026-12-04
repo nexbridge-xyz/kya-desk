@@ -125,8 +125,15 @@ async function main(): Promise<void> {
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
-  // Phase 3 passes onRegistryInactive: the freeze.
+  // A listed agent revoked or gone from the registry: the Desk freezes its wallet.
   const watcher = new Watcher({
+    onRegistryInactive: async (agentId, _status, agent) => {
+      const r = await desk.registryInactive(agentId, agent);
+      if (r)
+        console.log(
+          `[watcher] froze ${r.agentWallet} (${r.trigger.kind}): ${r.tx?.hash ?? 'already denied'}`,
+        );
+    },
     account: deskOps.address.address,
     balanceOf: async (account) =>
       (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAmount
@@ -169,6 +176,21 @@ async function main(): Promise<void> {
   });
   // Registry status and the two lists every 5 s; badge, card, balances and desk-ops every minute.
   watcher.start();
+  // Every minute: an approval past its expiry is offboarded (off the allow list, may apply again).
+  const expiry = setInterval(() => {
+    desk
+      .expireDue()
+      .then((done) => {
+        for (const r of done)
+          console.log(
+            `[expiry] offboarded ${r.agentWallet}: ${r.tx?.hash ?? 'not on the allow list'}`,
+          );
+      })
+      .catch((e: unknown) =>
+        console.warn(`[expiry] ${e instanceof Error ? e.message : String(e)}`),
+      );
+  }, 60_000);
+  expiry.unref();
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),

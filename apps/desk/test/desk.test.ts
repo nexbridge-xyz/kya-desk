@@ -1237,3 +1237,98 @@ describe('GET /kya/evidence?agentId=', () => {
     expect(seqs).not.toContain(0);
   });
 });
+
+describe('watcher triggers: freeze and offboard', () => {
+  async function listTier1(desk: Desk) {
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    const done = await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    if (!done.ok || done.outcome !== 'approved') throw new Error('not approved');
+  }
+  const revoked = (): RegistryAgent => ({
+    agentId: AGENT_A,
+    ownerAccount: OWNER,
+    agentWallet: WALLET,
+    registeredAt: NOW.toISOString(),
+    status: 'revoked',
+    revokedAt: '2026-12-03T08:59:58.000Z',
+    revocationReason: 'key leaked',
+  });
+
+  it('freezes a revoked agent: deny list, a freeze entry, refused at every tier, kept across a restart', async () => {
+    const { desk, rail, evidence, store } = await setup();
+    await listTier1(desk);
+    const r = await desk.registryInactive(AGENT_A, revoked());
+    expect(r).toMatchObject({
+      action: 'freeze',
+      agentWallet: WALLET,
+      trigger: { kind: 'registry.revoked', reason: 'key leaked' },
+      triggeredAt: '2026-12-03T08:59:58.000Z',
+      tx: { outcome: 'success' },
+    });
+    expect(r!.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(await rail.isDenied(WALLET)).toBe(true);
+    expect(evidence.entries().at(-1)).toMatchObject({ kind: 'freeze', agentId: AGENT_A });
+    expect(store.agent(AGENT_A)).toMatchObject({
+      status: 'frozen',
+      stopped: { trigger: 'registry.revoked' },
+    });
+    // Once: a second call finds it stopped and writes nothing.
+    const entries = evidence.entries().length;
+    expect(await desk.registryInactive(AGENT_A, revoked())).toBeUndefined();
+    expect(evidence.entries()).toHaveLength(entries);
+    for (const tier of [1, 2] as const) {
+      expect(await desk.apply({ agentId: AGENT_A, tier })).toMatchObject({
+        ok: false,
+        status: 409,
+      });
+    }
+
+    const after = await setup({ restartFrom: evidence });
+    expect(after.store.agent(AGENT_A)).toMatchObject({
+      status: 'frozen',
+      stopped: { trigger: 'registry.revoked' },
+    });
+    expect(await after.rail.isDenied(WALLET)).toBe(true);
+  });
+
+  it('freezes an agent gone from the registry, and records no tx when the wallet is already denied', async () => {
+    const { desk, rail } = await setup();
+    await listTier1(desk);
+    await rail.deny(WALLET);
+    const r = await desk.registryInactive(AGENT_A, undefined);
+    expect(r).toMatchObject({
+      trigger: { kind: 'registry.revoked', reason: 'agent not found in the registry' },
+    });
+    expect(r?.tx).toBeUndefined();
+  });
+
+  it('offboards an expired approval: off the allow list, not denied, and it may apply again', async () => {
+    let clock = NOW;
+    const { desk, rail, evidence, store } = await setup({ now: () => clock });
+    await listTier1(desk);
+    expect(await desk.expireDue()).toEqual([]);
+    clock = new Date(NOW.getTime() + 8 * 24 * 3600 * 1000);
+    const [r] = await desk.expireDue();
+    expect(r).toMatchObject({
+      action: 'offboard',
+      trigger: { kind: 'mandate.expired', expiresAt: '2026-12-10T09:00:00.000Z' },
+      triggeredAt: '2026-12-10T09:00:00.000Z',
+      tx: { outcome: 'success' },
+    });
+    expect(await rail.isAllowed(WALLET)).toBe(false);
+    expect(await rail.isDenied(WALLET)).toBe(false);
+    expect(evidence.entries().at(-1)?.kind).toBe('offboard');
+    expect(store.agent(AGENT_A)).toMatchObject({
+      status: 'offboarded',
+      stopped: { trigger: 'mandate.expired' },
+    });
+
+    const restarted = await setup({ restartFrom: evidence, now: () => clock });
+    expect(restarted.store.agent(AGENT_A)?.status).toBe('offboarded');
+    expect(await restarted.rail.isAllowed(WALLET)).toBe(false);
+    await listTier1(restarted.desk);
+    expect(restarted.store.agent(AGENT_A)).toMatchObject({ status: 'active' });
+    expect(restarted.store.agent(AGENT_A)?.stopped).toBeUndefined();
+    expect(await restarted.rail.isAllowed(WALLET)).toBe(true);
+  });
+});
