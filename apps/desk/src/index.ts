@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
+  registerData,
   BadgeService,
   EvidenceLog,
   FakeRail,
@@ -26,7 +27,9 @@ import {
   yen,
 } from '@kya-desk/kya-core';
 import type { RailToken, TokenRail } from '@kya-desk/kya-core';
+import { anchorDue } from './anchoring.js';
 import { Desk } from './desk.js';
+import { latestDrill } from './evidence-files.js';
 import { loadDeskKey } from './keys.js';
 import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
@@ -122,6 +125,7 @@ async function main(): Promise<void> {
     proofs: chainProofService(client, links, config, deskOps, path.join(dataDir, 'audit-records')),
     evidence,
     store,
+    anchorData: async (data) => (await registerData(client, links, deskOps, data)).ref,
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
@@ -191,6 +195,39 @@ async function main(): Promise<void> {
       );
   }, 60_000);
   expiry.unref();
+
+  // The log's head goes on chain after each drill and once a day (desk-ops pays 45 bytes of
+  // RegisterData). On by default on a chain rail; KYA_ANCHOR_HEAD=on|off overrides.
+  const anchoring = (process.env.KYA_ANCHOR_HEAD ?? (rail.kind === 'fake' ? 'off' : 'on')) === 'on';
+  if (anchoring) {
+    let busy = false;
+    const anchorTimer = setInterval(() => {
+      if (busy) return;
+      const last = desk.lastHeadAnchor();
+      const reason = anchorDue({
+        now: new Date(),
+        head: evidence.entries().at(-1),
+        lastAnchor: last,
+        drill: latestDrill(path.join(REPO_ROOT, 'evidence')),
+      });
+      if (!reason) return;
+      busy = true;
+      desk
+        .anchorHead(reason)
+        .then((a) =>
+          console.log(
+            `[anchor] head seq ${a.payload.head.seq} anchored (${reason}): ${a.payload.tx.hash}`,
+          ),
+        )
+        .catch((e: unknown) =>
+          console.warn(`[anchor] ${e instanceof Error ? e.message : String(e)}`),
+        )
+        .finally(() => {
+          busy = false;
+        });
+    }, 60_000);
+    anchorTimer.unref();
+  }
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),

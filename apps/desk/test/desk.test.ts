@@ -8,6 +8,7 @@ import {
   FakeRail,
   TESTNET_ACCOUNTS,
   TESTNET_DEFAULTS,
+  decodeHeadAnchor,
   sha256Hex,
   yen,
 } from '@kya-desk/kya-core';
@@ -22,6 +23,7 @@ import type {
   RailToken,
   RegistryAgent,
   TokenRail,
+  TxRef,
 } from '@kya-desk/kya-core';
 import { Desk } from '../src/desk.js';
 import type { ProofService } from '../src/desk.js';
@@ -46,6 +48,8 @@ interface Setup {
   registry?: Record<string, RegistryAgent>;
   /** The badge service's answer (default valid). */
   badgeValid?: boolean;
+  /** The anchor sender (default none). */
+  anchorData?: (data: Uint8Array) => Promise<TxRef>;
   proofOk?: (expect: ProofExpectation, presentation: unknown) => boolean;
   mandateChecks?: (expect: MandateExpectation, signed: unknown) => CheckResult[];
   now?: () => Date;
@@ -192,6 +196,7 @@ async function setup(s: Setup = {}) {
     evidence,
     store,
     now: s.now ?? (() => NOW),
+    ...(s.anchorData ? { anchorData: s.anchorData } : {}),
   });
   return { desk, rail, evidence, store, registry };
 }
@@ -1330,5 +1335,48 @@ describe('watcher triggers: freeze and offboard', () => {
     expect(restarted.store.agent(AGENT_A)).toMatchObject({ status: 'active' });
     expect(restarted.store.agent(AGENT_A)?.stopped).toBeUndefined();
     expect(await restarted.rail.isAllowed(WALLET)).toBe(true);
+  });
+});
+
+describe('head anchoring', () => {
+  it('anchors the head it read, records an anchor entry, and /kya/anchor reports it', async () => {
+    const sent: Uint8Array[] = [];
+    const { desk, store, evidence, rail } = await setup({
+      anchorData: (data) => {
+        sent.push(data);
+        return Promise.resolve({ hash: 'aa'.repeat(32), outcome: 'success', explorerUrl: 'x' });
+      },
+    });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    const head = evidence.entries().at(-1)!;
+    const app = buildServer({ desk, store, evidence, rail, network: 'testnet' });
+    expect((await app.inject({ url: '/kya/anchor' })).json()).toMatchObject({
+      headAnchored: false,
+      lastAnchor: null,
+    });
+
+    const a = await desk.anchorHead('daily');
+    expect(decodeHeadAnchor(sent[0]!)).toEqual({ version: 1, seq: head.seq, hash: head.hash });
+    expect(a.payload).toMatchObject({ head: { seq: head.seq, hash: head.hash }, format: 'KYAH/1' });
+    expect(evidence.entries().at(-1)).toMatchObject({ kind: 'anchor', seq: head.seq + 1 });
+    expect(evidence.verify()).toMatchObject({ ok: true });
+    expect((await app.inject({ url: '/kya/anchor' })).json()).toMatchObject({
+      headAnchored: true,
+      lastAnchor: { seq: head.seq + 1 },
+    });
+  });
+
+  it('refuses without an anchor account, and on a rejected anchor writes nothing', async () => {
+    await expect((await setup()).desk.anchorHead('daily')).rejects.toThrow(/no anchor account/);
+    const { desk, evidence } = await setup({
+      anchorData: () =>
+        Promise.resolve({ hash: 'bb'.repeat(32), outcome: 'rejected', explorerUrl: 'x' }),
+    });
+    const { applied, walletSignature } = await applyAndSign(desk, AGENT_A, 1);
+    await desk.complete({ applicationId: applied.applicationId, walletSignature });
+    const before = evidence.entries().length;
+    await expect(desk.anchorHead('daily')).rejects.toThrow(/rejected/);
+    expect(evidence.entries()).toHaveLength(before);
   });
 });

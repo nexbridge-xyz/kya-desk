@@ -21,6 +21,7 @@ import {
   dayOf,
   decideTier,
   dedicatedWalletCheck,
+  encodeHeadAnchor,
   identityPolicy,
   notDeniedCheck,
   parseAmount,
@@ -102,6 +103,17 @@ export interface DeskDeps {
   sleep?: (ms: number) => Promise<void>;
   /** How long a challenge stays open. Default 30 minutes (the owner may need to open a wallet). */
   challengeTtlMs?: number;
+  /** Sends a RegisterData anchor paid by desk-ops; without it the Desk cannot anchor its head. */
+  anchorData?: (data: Uint8Array) => Promise<TxRef>;
+}
+
+/** The payload of an `anchor` entry: the head it anchors (the entry before it) and the tx. */
+export interface HeadAnchorPayload {
+  head: { seq: number; hash: string };
+  /** What the anchor holds: "KYAH", version 1, the seq (u64 BE) and the hash; 45 bytes. */
+  format: 'KYAH/1';
+  reason: string;
+  tx: TxRef;
 }
 
 export type Refusal = {
@@ -210,6 +222,43 @@ export class Desk {
       approved: this.selfServeApprovedOn(day),
       max: this.d.config.selfServe.maxNewAgentsPerDay,
     };
+  }
+
+  /**
+   * Anchors the log's head on chain (desk-ops pays a RegisterData of 45 bytes) and records an
+   * `anchor` entry naming the head it anchored by seq and hash. Entries written while the
+   * transaction is on its way land between that head and the anchor entry; the entry still names
+   * exactly what was anchored. One head anchor runs at a time.
+   */
+  async anchorHead(reason: string): Promise<{ seq: number; payload: HeadAnchorPayload }> {
+    if (!this.d.anchorData) throw new Error('this Desk has no anchor account');
+    return this.exclusive(['evidence-head'], async () => {
+      const check = this.d.evidence.verify();
+      if (!check.ok) throw new Error(`the evidence log does not verify: ${JSON.stringify(check)}`);
+      const head = this.d.evidence.entries().at(-1);
+      if (!head) throw new Error('the evidence log is empty');
+      const tx = await this.d.anchorData!(encodeHeadAnchor(head.seq, head.hash));
+      if (tx.outcome !== 'success') {
+        throw new Error(`the head anchor ${tx.hash} was rejected: ${tx.rejectReason ?? ''}`);
+      }
+      // Entries appended while the anchor was on its way come after it; it still names its head.
+      const payload: HeadAnchorPayload = {
+        head: { seq: head.seq, hash: head.hash },
+        format: 'KYAH/1',
+        reason,
+        tx,
+      };
+      const entry = this.d.evidence.append('anchor', payload, { at: this.now() });
+      return { seq: entry.seq, payload };
+    });
+  }
+
+  /** The last head anchor in the log, if any. */
+  lastHeadAnchor(): { seq: number; at: string; payload: HeadAnchorPayload } | undefined {
+    const e = [...this.d.evidence.entries()]
+      .reverse()
+      .find((x) => x.kind === 'anchor' && (x.payload as HeadAnchorPayload).format === 'KYAH/1');
+    return e ? { seq: e.seq, at: e.at, payload: e.payload as HeadAnchorPayload } : undefined;
   }
 
   /**
