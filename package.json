@@ -39,6 +39,7 @@
     "testnet:ledger": "pnpm --filter @kya-desk/scripts run testnet:ledger",
     "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify",
     "verify": "pnpm --filter @kya-desk/scripts run verify",
+    "kyajpy:setup": "pnpm --filter @kya-desk/scripts run kyajpy:setup",
     "test:report": "pnpm --filter @kya-desk/scripts run test:report",
     "evidence:annotate": "pnpm --filter @kya-desk/scripts run evidence:annotate",
     "evidence:switch-rail": "pnpm --filter @kya-desk/scripts run evidence:switch-rail",
