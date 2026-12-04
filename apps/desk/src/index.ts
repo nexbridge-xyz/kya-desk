@@ -25,13 +25,13 @@ import {
   parseAmount,
   yen,
 } from '@kya-desk/kya-core';
-import type { TokenRail } from '@kya-desk/kya-core';
+import type { RailToken, TokenRail } from '@kya-desk/kya-core';
 import { Desk } from './desk.js';
 import { loadDeskKey } from './keys.js';
 import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
 import { chainProofService, chainSignatureServices } from './services.js';
-import { railOfLog, restoreFromEvidence } from './restore.js';
+import { logMismatch, restoreFromEvidence } from './restore.js';
 import { Watcher } from './watcher.js';
 import { DeskStore } from './store.js';
 
@@ -94,14 +94,12 @@ async function main(): Promise<void> {
   // token effects (allow list, loads) are replayed too, since that rail lives in memory.
   const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
   const evidence = new EvidenceLog(evidenceLogPath());
-  // One log for every rail: refuse to write this rail's steps after another rail's.
-  const logRail = railOfLog(evidence.entries());
-  if (logRail !== rail.kind) {
-    throw new Error(
-      `The evidence log's token steps run on ${logRail}, and this Desk runs ${rail.kind}. ` +
-        `Stop the Desk and record the switch first: pnpm evidence:switch-rail --to ${rail.kind}`,
-    );
-  }
+  // One log for every rail: refuse to write this rail's steps after another rail's or token's.
+  const token: RailToken = usePlt
+    ? { rail: 'plt', network: config.network, tokenId: config.token.id }
+    : { rail: 'fake' };
+  const mismatch = logMismatch(evidence.entries(), token);
+  if (mismatch) throw new Error(mismatch);
   const restored = await restoreFromEvidence(
     evidence.entries(),
     store,
