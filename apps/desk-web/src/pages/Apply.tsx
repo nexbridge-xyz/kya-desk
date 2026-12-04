@@ -45,9 +45,52 @@ async function readDecision(app: Open): Promise<Decided | undefined> {
   return { ...d, ...(load ? { load } : {}) };
 }
 
-export function Apply() {
+/**
+ * Rebuilds the decided state of an application from the decision the Desk logged: for showing
+ * one result again (for example at another width) without applying a second time.
+ */
+export async function replayDecision(
+  applicationId: string,
+): Promise<{ agent: string; app: Open; decided: Decided } | undefined> {
+  const log = await api.evidence();
+  const d = decisionFor(log.entries, applicationId);
+  if (!d) return undefined;
+  const r = d.record;
+  const load = loadFor(log.entries, applicationId);
+  const app = {
+    ok: true,
+    applicationId,
+    agentId: r.agentId,
+    tier: r.tier,
+    agentWallet: r.agentWallet,
+    ownerAccount: r.ownerAccount,
+    challenge: { message: '', expiresAt: '' },
+  } as Open;
+  return {
+    agent: String(tokenNumber(r.agentId)),
+    app,
+    decided: { ...d, ...(load ? { load } : {}) },
+  };
+}
+
+export function Apply({ replay }: { replay?: string } = {}) {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
+  useEffect(() => {
+    if (!replay) return;
+    let live = true;
+    replayDecision(replay).then(
+      (r) => {
+        if (!live || !r) return;
+        setAgent(r.agent);
+        setPhase({ at: 'decided', app: r.app, decided: r.decided });
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [replay]);
   // The Desk's own self-serve count; read again as soon as a decision lands.
   const decidedSeq = phase.at === 'decided' ? phase.decided.seq : -1;
   const count = useLoad(`apply:self-serve:${decidedSeq}`, api.selfServe, 10_000);
