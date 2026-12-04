@@ -1,16 +1,19 @@
 /**
- * Demo: onboard agent-a (Tier 2) and the seller (Tier 3) through the Desk's HTTP API, on testnet.
- * The token side runs on FakeRail until KYAJPY is issued (KYA_RAIL=plt switches to the live token).
+ * Demo: onboard agents through the Desk's HTTP API, on testnet: agent-a (#1679, Tier 2), the
+ * seller (#1680, Tier 3) and, with --agents, the drill agent agent-b (#1751, Tier 2).
  *
- *   pnpm demo:onboard
+ *   pnpm demo:onboard [--desk http://127.0.0.1:8410] [--agents buyer,seller,drill] [--no-refusals]
+ *   pnpm demo:onboard --spawn      # starts its own Desk on a free port (never beside a running one)
  *
- * Two processes. The Desk (apps/desk) is started here as a child process; it loads only the
- * desk-ops key (and, on the PLT rail, the issuer key). This script plays everyone else:
- *   - agent-a's wallet and the seller's wallet sign the Desk's one-time challenges;
- *   - owner-a's stand-in wallet answers the owner proof request and signs the mandate;
+ * By default it talks to the running Desk (one Desk, one log); it never starts a second Desk
+ * that writes the same log. The Desk loads only the desk-ops key (and, on a chain rail, the
+ * issuer key). This script plays everyone else, with fresh nonces and fresh owner proofs on
+ * every run:
+ *   - each agent wallet signs the Desk's one-time challenge;
+ *   - the owner's stand-in wallet answers the owner proof request and signs the mandate;
  *   - the seller's stand-in wallet answers the business proof request.
- * Then three refusals: the same signed challenge sent again, a challenge signed by a wallet that is
- * not the registered agent wallet, and an expired mandate.
+ * Then, unless --no-refusals, three refusals: the same signed challenge sent again, a challenge
+ * signed by a wallet that is not the registered agent wallet, and an expired mandate.
  * Writes evidence/phase1/onboarding.<rail>.json; the Desk appends decision records to its log.
  */
 import { spawn } from 'node:child_process';
@@ -24,6 +27,7 @@ import {
 } from '@kya-desk/kya-core';
 import type { AccountKey, CheckResult, DecisionRecord, Mandate } from '@kya-desk/kya-core';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
+import { deskGuard } from '../lib/desk-guard.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
@@ -33,6 +37,11 @@ const json = (value: unknown): string =>
   JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
 
 let DESK = '';
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
 
 async function call<T>(
   method: 'GET' | 'POST',
@@ -138,12 +147,43 @@ async function signedMandate(owner: AccountKey, applied: Applied, expiresAt: Dat
 
 async function main(): Promise<void> {
   const { client, links } = scriptContext();
+  const agents = new Set((arg('agents') ?? 'buyer,seller').split(','));
+  for (const a of agents) {
+    if (!['buyer', 'seller', 'drill'].includes(a)) throw new Error(`unknown agent ${a}`);
+  }
+  const refusals = !process.argv.includes('--no-refusals');
   const keys = {
     agentA: loadAccountKey(keyExportPath('agent-a')),
     ownerA: loadAccountKey(keyExportPath('owner-a')),
     seller: loadAccountKey(keyExportPath('seller')),
+    ...(agents.has('drill')
+      ? {
+          agentB: loadAccountKey(keyExportPath('agent-b')),
+          ownerB: loadAccountKey(keyExportPath('owner-b')),
+        }
+      : {}),
   };
-  const desk = startDesk();
+  let desk: { stop: () => void; address: Promise<string> };
+  if (process.argv.includes('--spawn')) {
+    // A spawned Desk writes the live log too: refuse while another Desk writes it, or when unsure.
+    const port = Number(process.env.KYA_DESK_PORT ?? 8410);
+    const guard = await deskGuard(
+      path.resolve(REPO_ROOT, process.env.KYA_EVIDENCE_LOG ?? 'evidence/desk-log.jsonl'),
+      {
+        root: REPO_ROOT,
+        port,
+      },
+    );
+    if (guard.state === 'writes' || guard.state === 'unknown') {
+      throw new Error(
+        `--spawn refused: ${guard.state === 'writes' ? 'a running Desk writes the log' : guard.reason}`,
+      );
+    }
+    desk = startDesk();
+  } else {
+    const url = arg('desk') ?? `http://127.0.0.1:${process.env.KYA_DESK_PORT ?? 8410}`;
+    desk = { stop: () => undefined, address: Promise.resolve(url) };
+  }
   const steps: Record<string, unknown> = {};
   const started = Date.now();
   try {
@@ -154,90 +194,135 @@ async function main(): Promise<void> {
     }
     console.log(`Desk is up: ${health.body.network}, ${health.body.rail} rail\n`);
 
-    // --- agent-a, Tier 2: verified owner -------------------------------------------------------
-    console.log('[agent-a] Tier 2');
-    let t = Date.now();
-    const a = (await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 2 }))
-      .body;
-    if (!a.ok) throw new Error(`apply failed: ${json(a)}`);
-    console.log(`  challenge issued; proof request anchored: ${a.proofRequestTx?.explorerUrl}`);
-    const walletSignature = await signChallenge(keys.agentA, a.challenge.message);
-    const ownerProof = await answerProofRequest(
-      client,
-      { identity: 'owner-a', credNumber: 0 },
-      a.proofRequest as never,
-    );
-    const mandate = await signedMandate(
-      keys.ownerA,
-      a,
-      new Date(Date.now() + 30 * 86_400_000 - (Date.now() % 60_000)),
-    );
-    const completeA = { applicationId: a.applicationId, walletSignature, ownerProof, mandate };
-    const doneA = (await call<Completed>('POST', '/kya/complete', completeA)).body;
-    printDecision('decision', doneA);
-    // The owner's signed mandate: its hash is record.mandateHash, and the signature verifies
-    // against the owner account's on-chain keys. It holds no personal data.
-    steps.agentA = { apply: a, signedMandate: mandate, complete: doneA, ms: Date.now() - t };
+    const completed: Completed[] = [];
+    if (agents.has('buyer')) {
+      // --- agent-a, Tier 2: verified owner -------------------------------------------------------
+      console.log('[agent-a] Tier 2');
+      const t = Date.now();
+      const a = (
+        await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 2 })
+      ).body;
+      if (!a.ok) throw new Error(`apply failed: ${json(a)}`);
+      console.log(`  challenge issued; proof request anchored: ${a.proofRequestTx?.explorerUrl}`);
+      const walletSignature = await signChallenge(keys.agentA, a.challenge.message);
+      const ownerProof = await answerProofRequest(
+        client,
+        { identity: 'owner-a', credNumber: 0 },
+        a.proofRequest as never,
+      );
+      const mandate = await signedMandate(
+        keys.ownerA,
+        a,
+        new Date(Date.now() + 30 * 86_400_000 - (Date.now() % 60_000)),
+      );
+      const completeA = { applicationId: a.applicationId, walletSignature, ownerProof, mandate };
+      const doneA = (await call<Completed>('POST', '/kya/complete', completeA)).body;
+      printDecision('decision', doneA);
+      // The owner's signed mandate: its hash is record.mandateHash, and the signature verifies
+      // against the owner account's on-chain keys. It holds no personal data.
+      steps.agentA = { apply: a, signedMandate: mandate, complete: doneA, ms: Date.now() - t };
 
-    const replay = await call<Completed>('POST', '/kya/complete', completeA);
-    printDecision('replayed challenge', replay.body);
-    steps.replayedChallenge = { status: replay.status, body: replay.body };
+      const replay = await call<Completed>('POST', '/kya/complete', completeA);
+      printDecision('replayed challenge', replay.body);
+      steps.replayedChallenge = { status: replay.status, body: replay.body };
+      completed.push(doneA, replay.body);
+    }
 
-    // --- seller, Tier 3: business ---------------------------------------------------------------
-    console.log('\n[seller] Tier 3');
-    t = Date.now();
-    const s = (await call<Applied>('POST', '/kya/apply', { agentId: '9006000000000000', tier: 3 }))
-      .body;
-    if (!s.ok) throw new Error(`apply failed: ${json(s)}`);
-    console.log(`  challenge issued; proof request anchored: ${s.proofRequestTx?.explorerUrl}`);
-    const doneS = (
-      await call<Completed>('POST', '/kya/complete', {
-        applicationId: s.applicationId,
-        walletSignature: await signChallenge(keys.seller, s.challenge.message),
-        ownerProof: await answerProofRequest(
-          client,
-          { identity: 'seller', credNumber: 0 },
-          s.proofRequest as never,
-        ),
-      })
-    ).body;
-    printDecision('decision', doneS);
-    steps.seller = { apply: s, complete: doneS, ms: Date.now() - t };
+    if (agents.has('seller')) {
+      // --- seller, Tier 3: business ---------------------------------------------------------------
+      console.log('\n[seller] Tier 3');
+      const t = Date.now();
+      const s = (
+        await call<Applied>('POST', '/kya/apply', { agentId: '9006000000000000', tier: 3 })
+      ).body;
+      if (!s.ok) throw new Error(`apply failed: ${json(s)}`);
+      console.log(`  challenge issued; proof request anchored: ${s.proofRequestTx?.explorerUrl}`);
+      const doneS = (
+        await call<Completed>('POST', '/kya/complete', {
+          applicationId: s.applicationId,
+          walletSignature: await signChallenge(keys.seller, s.challenge.message),
+          ownerProof: await answerProofRequest(
+            client,
+            { identity: 'seller', credNumber: 0 },
+            s.proofRequest as never,
+          ),
+        })
+      ).body;
+      printDecision('decision', doneS);
+      steps.seller = { apply: s, complete: doneS, ms: Date.now() - t };
+      completed.push(doneS);
+    }
 
-    // --- refusals ---------------------------------------------------------------------------------
-    console.log('\n[refusals]');
-    const w = (await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 1 }))
-      .body;
-    const wrongWallet = (
-      await call<Completed>('POST', '/kya/complete', {
-        applicationId: w.applicationId,
-        walletSignature: await signChallenge(keys.ownerA, w.challenge.message), // not the agent wallet
-      })
-    ).body;
-    printDecision('challenge signed by another wallet', wrongWallet);
-    steps.wrongWallet = wrongWallet;
+    // --- agent-b, Tier 2: the drill agent, owner-b verified -----------------------------------
+    if (agents.has('drill') && keys.agentB && keys.ownerB) {
+      console.log('\n[agent-b] Tier 2 (drill agent)');
+      const t0 = Date.now();
+      const b = (
+        await call<Applied>('POST', '/kya/apply', { agentId: 'd706000000000000', tier: 2 })
+      ).body;
+      if (!b.ok) throw new Error(`apply failed: ${json(b)}`);
+      console.log(`  challenge issued; proof request anchored: ${b.proofRequestTx?.explorerUrl}`);
+      const mandateB = await signedMandate(
+        keys.ownerB,
+        b,
+        new Date(Date.now() + 30 * 86_400_000 - (Date.now() % 60_000)),
+      );
+      const doneB = (
+        await call<Completed>('POST', '/kya/complete', {
+          applicationId: b.applicationId,
+          walletSignature: await signChallenge(keys.agentB, b.challenge.message),
+          ownerProof: await answerProofRequest(
+            client,
+            { identity: 'owner-b', credNumber: 0 },
+            b.proofRequest as never,
+          ),
+          mandate: mandateB,
+        })
+      ).body;
+      printDecision('decision', doneB);
+      steps.agentB = { apply: b, signedMandate: mandateB, complete: doneB, ms: Date.now() - t0 };
+      completed.push(doneB);
+    }
 
-    const e = (await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 2 }))
-      .body;
-    const expired = await signedMandate(
-      keys.ownerA,
-      e,
-      new Date(Date.now() - 86_400_000 - (Date.now() % 60_000)),
-    );
-    const doneE = (
-      await call<Completed>('POST', '/kya/complete', {
-        applicationId: e.applicationId,
-        walletSignature: await signChallenge(keys.agentA, e.challenge.message),
-        ownerProof: await answerProofRequest(
-          client,
-          { identity: 'owner-a', credNumber: 0 },
-          e.proofRequest as never,
-        ),
-        mandate: expired,
-      })
-    ).body;
-    printDecision('expired mandate', doneE);
-    steps.expiredMandate = doneE;
+    if (refusals) {
+      // --- refusals ---------------------------------------------------------------------------------
+      console.log('\n[refusals]');
+      const w = (
+        await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 1 })
+      ).body;
+      const wrongWallet = (
+        await call<Completed>('POST', '/kya/complete', {
+          applicationId: w.applicationId,
+          walletSignature: await signChallenge(keys.ownerA, w.challenge.message), // not the agent wallet
+        })
+      ).body;
+      printDecision('challenge signed by another wallet', wrongWallet);
+      steps.wrongWallet = wrongWallet;
+
+      const e = (
+        await call<Applied>('POST', '/kya/apply', { agentId: '8f06000000000000', tier: 2 })
+      ).body;
+      const expired = await signedMandate(
+        keys.ownerA,
+        e,
+        new Date(Date.now() - 86_400_000 - (Date.now() % 60_000)),
+      );
+      const doneE = (
+        await call<Completed>('POST', '/kya/complete', {
+          applicationId: e.applicationId,
+          walletSignature: await signChallenge(keys.agentA, e.challenge.message),
+          ownerProof: await answerProofRequest(
+            client,
+            { identity: 'owner-a', credNumber: 0 },
+            e.proofRequest as never,
+          ),
+          mandate: expired,
+        })
+      ).body;
+      printDecision('expired mandate', doneE);
+      steps.expiredMandate = doneE;
+      completed.push(wrongWallet, doneE);
+    }
 
     const log = (
       await call<{ chain: unknown; entries: Array<{ seq: number; kind: string; hash: string }> }>(
@@ -247,7 +332,7 @@ async function main(): Promise<void> {
     ).body;
     console.log(`\nevidence log: ${json(log.chain)}`);
     // Read every anchor of this run back from the chain: what RegisterData actually stored.
-    const anchorTxs = [doneA, doneS, wrongWallet, doneE]
+    const anchorTxs = completed
       .flatMap((d) => d.record?.txs ?? [])
       .filter((t) => !t.explorerUrl.startsWith('fake://'))
       .map((t) => t.hash);
