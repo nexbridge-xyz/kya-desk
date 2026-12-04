@@ -1,8 +1,9 @@
 /**
  * May we write to the running Desk? Before any write (an application, a completion), GET
- * /kya/status must show `dirty: false` and a commit that main contains and that contains the
- * already_listed fix (07ef066). Both are checked with `git merge-base --is-ancestor`, so a Desk
- * restart on a newer main commit needs no change here.
+ * /kya/status must show `dirty: false` and a commit that main or fallback-cis2 contains (the Desk
+ * runs fallback-cis2 on the CIS-2 fallback route) and that contains the already_listed fix
+ * (07ef066). Both are checked with `git merge-base --is-ancestor`, so a Desk restart on a newer
+ * commit of either branch needs no change here.
  */
 import { execFileSync } from 'node:child_process';
 import { REPO_ROOT } from '@kya-desk/kya-core';
@@ -32,10 +33,13 @@ export const gitIsAncestor =
     }
   };
 
+/** The branches a Desk may run from: main, or fallback-cis2 on the fallback route. */
+export const DESK_BRANCHES = ['main', 'fallback-cis2'] as const;
+
 export function deskWritable(
   status: DeskStatusLike,
   isAncestor: IsAncestor,
-  mainRef = 'main',
+  branches: readonly string[] = DESK_BRANCHES,
 ): { ok: true; commit: string } | { ok: false; reason: string } {
   const commit = status.commit;
   if (typeof commit !== 'string' || !/^[0-9a-f]{7,40}$/.test(commit)) {
@@ -44,10 +48,10 @@ export function deskWritable(
   if (status.dirty !== false) {
     return { ok: false, reason: `the Desk at ${commit.slice(0, 7)} runs with local changes` };
   }
-  if (!isAncestor(commit, mainRef)) {
+  if (!branches.some((b) => isAncestor(commit, b))) {
     return {
       ok: false,
-      reason: `${mainRef} does not contain the Desk's commit ${commit.slice(0, 7)}`,
+      reason: `neither ${branches.join(' nor ')} contains the Desk's commit ${commit.slice(0, 7)}`,
     };
   }
   if (!isAncestor(ALREADY_LISTED_FIX, commit)) {
