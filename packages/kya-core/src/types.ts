@@ -8,6 +8,7 @@
  * - Addresses are base58 account addresses; agent ids are CIS-8004 token ids in lowercase hex,
  *   exactly as the registry contract uses them; hashes are lowercase hex.
  */
+import type { NetworkName } from './config.js';
 
 export type Address = string;
 export type AgentId = string;
@@ -232,10 +233,26 @@ export type EvidenceKind =
    */
   | 'rail.switch';
 
+/**
+ * The token a rail's steps use, named exactly: the PLT's token id, or the CIS-2 contract and
+ * the token id inside it (hex, "" for the contract's single token), on which network.
+ */
+export type RailToken =
+  | { rail: 'fake' }
+  | { rail: 'plt'; network: NetworkName; tokenId: string }
+  | {
+      rail: 'cis2';
+      network: NetworkName;
+      contract: { index: string; subindex: string };
+      tokenId: string;
+    };
+
 /** The payload of a rail.switch entry. */
 export interface RailSwitchPayload {
   from: TokenRail['kind'];
   to: TokenRail['kind'];
+  /** The token the steps from this entry on use. Entries written before 2026-12-04 lack it. */
+  token?: RailToken;
   /** The listings that end here, by agent, with the tier they had. */
   endedListings: Array<{ agentId: AgentId; agentWallet: Address; tier: Tier }>;
   note: string;

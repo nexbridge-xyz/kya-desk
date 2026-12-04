@@ -12,7 +12,13 @@
  * nonces count from the whole log, before and after any switch, whatever the state file holds.
  */
 import { parseAmount } from '@kya-desk/kya-core';
-import type { EvidenceEntry, FakeRail, RailSwitchPayload, TokenRail } from '@kya-desk/kya-core';
+import type {
+  EvidenceEntry,
+  FakeRail,
+  RailSwitchPayload,
+  RailToken,
+  TokenRail,
+} from '@kya-desk/kya-core';
 import type { ListedAgent } from './store.js';
 import type { DeskStore } from './store.js';
 
@@ -58,6 +64,34 @@ export function lastRailSwitch(entries: readonly EvidenceEntry[]): number {
 export function railOfLog(entries: readonly EvidenceEntry[]): TokenRail['kind'] {
   const i = lastRailSwitch(entries);
   return i < 0 ? 'fake' : (entries[i]!.payload as RailSwitchPayload).to;
+}
+
+/** The token the last rail.switch names; undefined before any switch or in an entry without one. */
+export function tokenOfLog(entries: readonly EvidenceEntry[]): RailToken | undefined {
+  const i = lastRailSwitch(entries);
+  return i < 0 ? undefined : (entries[i]!.payload as RailSwitchPayload).token;
+}
+
+/**
+ * Why this Desk must not write after the log's last switch, or undefined when it may: the log's
+ * steps run on another rail, or the switch names another token or network than the Desk's.
+ */
+export function logMismatch(
+  entries: readonly EvidenceEntry[],
+  token: RailToken,
+): string | undefined {
+  const logRail = railOfLog(entries);
+  if (logRail !== token.rail) {
+    return (
+      `The evidence log's token steps run on ${logRail}, and this Desk runs ${token.rail}. ` +
+      `Stop the Desk and record the switch first: pnpm evidence:switch-rail --to ${token.rail}`
+    );
+  }
+  const logged = tokenOfLog(entries);
+  if (logged && JSON.stringify(logged) !== JSON.stringify(token)) {
+    return `The evidence log's last switch names the token ${JSON.stringify(logged)}, and this Desk uses ${JSON.stringify(token)}.`;
+  }
+  return undefined;
 }
 
 export async function restoreFromEvidence(
