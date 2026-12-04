@@ -56,6 +56,12 @@ fn vectors() -> String {
             action: ListAction::Add,
             address: Address::Contract(ContractAddress::new(12802, 0)),
         }),
+        entry("initParams", &InitParams {
+            metadata_url: MetadataUrl {
+                url: "https://raw.githubusercontent.com/nexbridge-xyz/kya-desk/main/metadata/kyajpy.json".into(),
+                hash: None,
+            },
+        }),
         entry("amount100000", &TokenAmountU64(100_000)),
         entry("pausedTrue", &true),
         entry("balanceOfAgent", &BalanceOfQueryParams {

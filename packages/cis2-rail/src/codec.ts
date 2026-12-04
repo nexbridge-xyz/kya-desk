@@ -274,3 +274,12 @@ export function decodeEvent(bytes: Uint8Array): Cis2Event {
     }
   });
 }
+
+/** InitParams { metadata_url: MetadataUrl { url (u16 length), hash: Option<[u8; 32]> } }. */
+export function encodeInitParams(url: string): Uint8Array {
+  const bytes = Buffer.from(url, 'utf8');
+  if (bytes.length > 0xffff) throw new Error('metadata URL too long');
+  const len = Buffer.alloc(2);
+  len.writeUInt16LE(bytes.length);
+  return Uint8Array.from(Buffer.concat([len, bytes, Buffer.from([0])]));
+}

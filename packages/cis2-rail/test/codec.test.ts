@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TESTNET_ACCOUNTS, memoBytes } from '@kya-desk/kya-core';
 import {
+  encodeInitParams,
   decodeBalanceOf,
   decodeEvent,
   decodeInfoView,
@@ -114,5 +115,17 @@ describe('return values and events: decoded from the contract bytes', () => {
     expect(() => decodeListStatus(Uint8Array.from([...v('listStatusResponse'), 0]))).toThrow(
       /left over/,
     );
+  });
+});
+
+describe('init parameters', () => {
+  it('encodes the metadata URL as the contract does (test-vectors.json: initParams)', () => {
+    expect(
+      Buffer.from(
+        encodeInitParams(
+          'https://raw.githubusercontent.com/nexbridge-xyz/kya-desk/main/metadata/kyajpy.json',
+        ),
+      ).toString('hex'),
+    ).toBe(Buffer.from(v('initParams')).toString('hex'));
   });
 });
