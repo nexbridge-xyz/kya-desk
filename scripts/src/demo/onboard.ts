@@ -1,8 +1,9 @@
 /**
  * Demo: onboard agents through the Desk's HTTP API, on testnet: agent-a (#1679, Tier 2), the
- * seller (#1680, Tier 3) and, with --agents, the drill agent agent-b (#1751, Tier 2).
+ * seller (#1680, Tier 3) and, with --agents, owner-b's drill agents at Tier 2: drill = agent-b
+ * (#1751, drilled on 2026-12-05), agent-e = agent-e (#1766, for the 2026-12-07 recording).
  *
- *   pnpm demo:onboard [--desk http://127.0.0.1:8410] [--agents buyer,seller,drill] [--no-refusals]
+ *   pnpm demo:onboard [--desk http://127.0.0.1:8410] [--agents buyer,seller,drill,agent-e] [--no-refusals]
  *   pnpm demo:onboard --spawn      # starts its own Desk on a free port (never beside a running one)
  *
  * By default it talks to the running Desk (one Desk, one log); it never starts a second Desk
@@ -14,10 +15,12 @@
  *   - the seller's stand-in wallet answers the business proof request.
  * Then, unless --no-refusals, three refusals: the same signed challenge sent again, a challenge
  * signed by a wallet that is not the registered agent wallet, and an expired mandate.
- * Writes evidence/phase1/onboarding.<rail>.json; the Desk appends decision records to its log.
+ * Writes evidence/phase1/onboarding.<rail>.json, or onboarding.<rail>.<agents>.<time>.json when
+ * that file exists (an evidence file is never overwritten); the Desk appends decision records to
+ * its log.
  */
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   mandateMessage,
@@ -31,6 +34,7 @@ import { deskGuard } from '../lib/desk-guard.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
+import { DRILL_AGENTS, ONBOARD_AGENTS, onboardingFileName } from './onboard-agents.js';
 import { readAnchor } from '../lib/anchors.js';
 
 const json = (value: unknown): string =>
@@ -149,19 +153,13 @@ async function main(): Promise<void> {
   const { client, links } = scriptContext();
   const agents = new Set((arg('agents') ?? 'buyer,seller').split(','));
   for (const a of agents) {
-    if (!['buyer', 'seller', 'drill'].includes(a)) throw new Error(`unknown agent ${a}`);
+    if (!ONBOARD_AGENTS.includes(a)) throw new Error(`unknown agent ${a}`);
   }
   const refusals = !process.argv.includes('--no-refusals');
   const keys = {
     agentA: loadAccountKey(keyExportPath('agent-a')),
     ownerA: loadAccountKey(keyExportPath('owner-a')),
     seller: loadAccountKey(keyExportPath('seller')),
-    ...(agents.has('drill')
-      ? {
-          agentB: loadAccountKey(keyExportPath('agent-b')),
-          ownerB: loadAccountKey(keyExportPath('owner-b')),
-        }
-      : {}),
   };
   let desk: { stop: () => void; address: Promise<string> };
   if (process.argv.includes('--spawn')) {
@@ -253,34 +251,42 @@ async function main(): Promise<void> {
       completed.push(doneS);
     }
 
-    // --- agent-b, Tier 2: the drill agent, owner-b verified -----------------------------------
-    if (agents.has('drill') && keys.agentB && keys.ownerB) {
-      console.log('\n[agent-b] Tier 2 (drill agent)');
+    // --- owner-b's drill agents, Tier 2, owner-b verified ------------------------------------
+    for (const name of Object.keys(DRILL_AGENTS)) {
+      if (!agents.has(name)) continue;
+      const spec = DRILL_AGENTS[name]!;
+      const wallet = loadAccountKey(keyExportPath(spec.walletKey));
+      const owner = loadAccountKey(keyExportPath(spec.ownerKey));
+      console.log(`\n[${spec.walletKey}] Tier 2 (drill agent #${spec.number})`);
       const t0 = Date.now();
-      const b = (
-        await call<Applied>('POST', '/kya/apply', { agentId: 'd706000000000000', tier: 2 })
-      ).body;
+      const b = (await call<Applied>('POST', '/kya/apply', { agentId: spec.agentId, tier: 2 }))
+        .body;
       if (!b.ok) throw new Error(`apply failed: ${json(b)}`);
       console.log(`  challenge issued; proof request anchored: ${b.proofRequestTx?.explorerUrl}`);
       const mandateB = await signedMandate(
-        keys.ownerB,
+        owner,
         b,
         new Date(Date.now() + 30 * 86_400_000 - (Date.now() % 60_000)),
       );
       const doneB = (
         await call<Completed>('POST', '/kya/complete', {
           applicationId: b.applicationId,
-          walletSignature: await signChallenge(keys.agentB, b.challenge.message),
+          walletSignature: await signChallenge(wallet, b.challenge.message),
           ownerProof: await answerProofRequest(
             client,
-            { identity: 'owner-b', credNumber: 0 },
+            { identity: spec.ownerKey, credNumber: 0 },
             b.proofRequest as never,
           ),
           mandate: mandateB,
         })
       ).body;
       printDecision('decision', doneB);
-      steps.agentB = { apply: b, signedMandate: mandateB, complete: doneB, ms: Date.now() - t0 };
+      steps[spec.stepKey] = {
+        apply: b,
+        signedMandate: mandateB,
+        complete: doneB,
+        ms: Date.now() - t0,
+      };
       completed.push(doneB);
     }
 
@@ -342,7 +348,15 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 550));
     }
     console.log(`decoded ${anchors.length} anchors from the chain`);
-    const file = evidenceDir('phase1', `onboarding.${health.body.rail}.json`);
+    const file = evidenceDir(
+      'phase1',
+      onboardingFileName(
+        health.body.rail,
+        [...agents],
+        new Date(started),
+        existsSync(evidenceDir('phase1', `onboarding.${health.body.rail}.json`)),
+      ),
+    );
     writeFileSync(
       file,
       JSON.stringify(
