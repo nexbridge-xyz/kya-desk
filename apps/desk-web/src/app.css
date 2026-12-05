@@ -906,3 +906,41 @@ a.chip:hover {
   border-color: var(--line-3);
   color: var(--text);
 }
+
+/* Evidence rows: the first transaction on CCDExplorer, and the full list when a row is open. */
+.tx-link {
+  margin-left: 8px;
+  font: 500 var(--fs-mono)/1 var(--mono);
+  white-space: nowrap;
+}
+.entry-links {
+  margin: 0 0 10px;
+  font-size: var(--fs-mono);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* Snapshot mode: the line on every page that says what this is. */
+.snapshot-note {
+  margin: 0 0 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.snapshot-note strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.recorded {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}

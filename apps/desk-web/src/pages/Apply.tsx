@@ -19,6 +19,7 @@ import { isFakeTx } from '../evidence.js';
 import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
 import { Checks } from '../ui/Checks.js';
 import { Eyebrow, State, useLoad } from '../ui/kit.js';
+import { SNAPSHOT } from '../snapshot.js';
 
 type Open = Extract<Applied, { ok: true }>;
 type Decided = {
@@ -96,6 +97,10 @@ export function Apply({ replay }: { replay?: string } = {}) {
   const count = useLoad(`apply:self-serve:${decidedSeq}`, api.selfServe, 10_000);
   const selfServe = count.state === 'ready' && count.data.served ? count.data.data : null;
   const census = useLoad('apply:census', api.census);
+  const meta = useLoad('snapshot:meta', () =>
+    SNAPSHOT ? api.snapshotMeta() : Promise.resolve(null),
+  );
+  const featured = meta.state === 'ready' && meta.data ? meta.data.featured : [];
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
 
   // While a challenge is open, the agent may sign it itself over HTTP: watch the log for the
@@ -122,7 +127,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
 
   async function onApply(e: FormEvent) {
     e.preventDefault();
-    if (!inputOk) return;
+    if (SNAPSHOT || !inputOk) return;
     setPhase({ at: 'applying' });
     try {
       const r = await api.apply(agent.trim());
@@ -195,7 +200,9 @@ export function Apply({ replay }: { replay?: string } = {}) {
             {SELF_SERVE.maxNewAgentsPerDay} a day
             <span className="dim">
               {selfServe
-                ? ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
+                ? SNAPSHOT
+                  ? ` · ${selfServe.approved} new on ${selfServe.day} (${zoneLabel(selfServe.timeZone)})`
+                  : ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
                 : ''}
             </span>
           </dd>
@@ -222,7 +229,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
                 spellCheck={false}
                 placeholder="e.g. 1679"
                 value={agent}
-                disabled={waiting}
+                disabled={waiting || SNAPSHOT}
                 onChange={(e) => setAgent(e.target.value)}
                 aria-invalid={agent !== '' && !inputOk}
                 aria-describedby="agent-help"
@@ -230,7 +237,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
               <button
                 className={waiting ? 'secondary' : 'primary'}
                 type="submit"
-                disabled={!inputOk || phase.at === 'applying' || waiting}
+                disabled={SNAPSHOT || !inputOk || phase.at === 'applying' || waiting}
               >
                 {phase.at === 'applying' ? 'Applying…' : 'Apply'}
               </button>
@@ -245,10 +252,36 @@ export function Apply({ replay }: { replay?: string } = {}) {
                 ? 'Use the number, like 1679, or the 16-character token id.'
                 : 'The agent wallet is the one the registry names for this agent.'}
             </p>
-            <p className="help">
-              This page never asks for a private key or seed phrase. The agent wallet signs a
-              one-time challenge, in the Concordium Browser Wallet or in the agent itself.
-            </p>
+            {SNAPSHOT ? (
+              <>
+                <p className="help">
+                  This snapshot cannot apply. Applications go to the live Desk, which runs on the
+                  issuer&apos;s machine during the hackathon.
+                </p>
+                {featured.length ? (
+                  <ul className="recorded" aria-label="Recorded decisions">
+                    {featured.map((f) => (
+                      <li key={f.seq}>
+                        <a className="ext" href={`#/apply/${f.applicationId}`}>
+                          Decision #{f.seq} · #{f.agentNumber}{' '}
+                          {f.outcome === 'approved'
+                            ? 'approved'
+                            : f.outcome === 'rejected'
+                              ? 'refused'
+                              : f.outcome}{' '}
+                          →
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            ) : (
+              <p className="help">
+                This page never asks for a private key or seed phrase. The agent wallet signs a
+                one-time challenge, in the Concordium Browser Wallet or in the agent itself.
+              </p>
+            )}
           </form>
 
           {phase.at === 'refused' ? (

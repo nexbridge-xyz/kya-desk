@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { api } from '../api.js';
 import { DESK_URL } from '../apply.js';
-import { ccd2 } from '../format.js';
+import { ccd2, jst } from '../format.js';
 import { railTokenOf, railView } from '../rail.js';
+import { SNAPSHOT } from '../snapshot.js';
 import { State, useLoad } from './kit.js';
 
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
@@ -13,6 +14,10 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
   // The rail as /kya/status reports it; /health's rail until the Desk serves /kya/status.
   const rail = st?.rail ?? h?.rail;
   const view = rail ? railView(rail, railTokenOf(st?.token)) : undefined;
+  const meta = useLoad('snapshot:meta', () =>
+    SNAPSHOT ? api.snapshotMeta() : Promise.resolve(null),
+  );
+  const taken = meta.state === 'ready' && meta.data ? meta.data.takenAt : undefined;
   return (
     <div className="shell">
       <aside className="rail">
@@ -30,12 +35,16 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
         <div className="rail-foot">
           <div>Issuer desk for KYAJPY</div>
           <div>A testnet demo</div>
-          <div>Desk API {DESK_URL.replace(/^https?:\/\//, '')}</div>
+          <div>
+            {SNAPSHOT ? 'Snapshot, read-only' : `Desk API ${DESK_URL.replace(/^https?:\/\//, '')}`}
+          </div>
         </div>
       </aside>
       <main className="main">
         <div className="topbar">
-          {health.state === 'error' ? (
+          {SNAPSHOT ? (
+            <State tone="info">snapshot</State>
+          ) : health.state === 'error' ? (
             <State tone="bad">desk_unreachable</State>
           ) : h ? (
             <State tone="ok">desk_online</State>
@@ -76,6 +85,13 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
             </span>
           ) : null}
         </div>
+        {SNAPSHOT ? (
+          <p className="snapshot-note" role="note">
+            <strong>Snapshot of the live Desk taken {taken ? jst(taken) : '…'}.</strong> Read-only:
+            nothing here is sent to the Desk. The live Desk runs on the issuer&apos;s machine during
+            the hackathon. On-chain entries link to CCDExplorer.
+          </p>
+        ) : null}
         {children}
       </main>
     </div>

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { EvidenceEntry } from '../api.js';
-import { entrySummary, railSwitchOf } from '../evidence.js';
+import type { ChainLink } from '../evidence.js';
+import { chainLinks, entrySummary, fakeRailBefore, railSwitchOf } from '../evidence.js';
 import { railView } from '../rail.js';
 import { jst, short, tokenNumber } from '../format.js';
 import { State, kindTone } from './kit.js';
@@ -8,6 +9,9 @@ import { State, kindTone } from './kit.js';
 /**
  * The evidence log, newest first. Each row says what the entry did; a click opens the full entry
  * as JSON. `showAgent` is off on an agent's own page. Columns marked secondary drop on narrow screens.
+ *
+ * Entries before the switch away from the fake rail are tagged FakeRail and get no on-chain links;
+ * later entries link their transactions on CCDExplorer (the first in the row, all when opened).
  */
 export function EvidenceTable({
   entries,
@@ -19,6 +23,7 @@ export function EvidenceTable({
   const [open, setOpen] = useState<number | null>(null);
   const cols = showAgent ? 6 : 5;
   const toggle = (seq: number) => setOpen((o) => (o === seq ? null : seq));
+  const fakeBefore = fakeRailBefore(entries);
   return (
     <div className="table-wrap">
       <table className="evidence">
@@ -35,6 +40,8 @@ export function EvidenceTable({
         <tbody>
           {entries.map((e) => {
             const accent = kindTone(e.kind) === 'bad';
+            const fake = fakeBefore !== undefined && e.seq < fakeBefore;
+            const links = fake ? [] : chainLinks(e);
             const isOpen = open === e.seq;
             const sw = railSwitchOf(e);
             if (sw) {
@@ -90,12 +97,35 @@ export function EvidenceTable({
                       {e.agentId ? `#${tokenNumber(e.agentId)}` : '—'}
                     </td>
                   ) : null}
-                  <td className="summary">{entrySummary(e)}</td>
+                  <td className="summary">
+                    <Summary entry={e} fake={fake} links={links} />
+                  </td>
                   <td className="mono dim secondary">{short(e.hash, 10, 4)}</td>
                 </tr>
                 {isOpen ? (
                   <tr className="entry-json">
                     <td colSpan={cols}>
+                      {links.length ? (
+                        <p className="entry-links">
+                          On CCDExplorer:{' '}
+                          {links.map((l) => (
+                            <a
+                              key={l.hash}
+                              className="ext mono"
+                              href={l.href}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {short(l.hash, 8, 4)} ↗
+                            </a>
+                          ))}
+                        </p>
+                      ) : fake ? (
+                        <p className="entry-links dim">
+                          FakeRail: this entry&apos;s token steps ran on a test double, not on
+                          chain.
+                        </p>
+                      ) : null}
                       <pre>{JSON.stringify(e, null, 2)}</pre>
                     </td>
                   </tr>
@@ -106,5 +136,37 @@ export function EvidenceTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** What the entry did, then FakeRail or its first transaction on CCDExplorer. */
+function Summary({
+  entry,
+  fake,
+  links,
+}: {
+  entry: EvidenceEntry;
+  fake: boolean;
+  links: readonly ChainLink[];
+}) {
+  const text = entrySummary(entry);
+  const first = links[0];
+  return (
+    <>
+      {text}
+      {fake && !text.endsWith('fake rail') ? <span className="tag dim">FakeRail</span> : null}
+      {first ? (
+        <a
+          className="ext tx-link"
+          href={first.href}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(ev) => ev.stopPropagation()}
+          title={`Transaction ${first.hash} on CCDExplorer`}
+        >
+          tx ↗{links.length > 1 ? ` +${links.length - 1}` : ''}
+        </a>
+      ) : null}
+    </>
   );
 }

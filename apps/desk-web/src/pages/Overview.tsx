@@ -8,6 +8,7 @@ import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.j
 import type { Tone } from '../ui/kit.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { Eyebrow, Figure, Problem, State, useLoad } from '../ui/kit.js';
+import { SNAPSHOT } from '../snapshot.js';
 
 interface OverviewData {
   log: EvidenceLog;
@@ -205,7 +206,8 @@ export function Overview() {
             head {short(log.chain.head, 10, 6)} · select a row for the full entry
           </span>
         </div>
-        <EvidenceTable entries={[...log.entries].reverse().slice(0, 12)} />
+        {/* The snapshot has no other page that lists every entry, so it shows them all. */}
+        <EvidenceTable entries={[...log.entries].reverse().slice(0, SNAPSHOT ? undefined : 12)} />
       </section>
     </>
   );

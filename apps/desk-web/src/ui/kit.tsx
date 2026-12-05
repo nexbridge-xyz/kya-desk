@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { SNAPSHOT } from '../snapshot.js';
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'none';
 
@@ -49,7 +50,8 @@ export function useLoad<T>(key: string, load: () => Promise<T>, everyMs?: number
         });
     };
     void run();
-    const timer = everyMs ? setInterval(() => void run(), everyMs) : undefined;
+    // A snapshot never changes: read it once, never poll.
+    const timer = everyMs && !SNAPSHOT ? setInterval(() => void run(), everyMs) : undefined;
     return () => {
       live = false;
       if (timer) clearInterval(timer);

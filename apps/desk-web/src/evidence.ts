@@ -166,3 +166,40 @@ export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
     ...(railTokenOf(p.token) ? { token: railTokenOf(p.token) } : {}),
   };
 }
+
+/**
+ * Entries before the first switch away from the fake rail ran on FakeRail: their token steps were
+ * a test double. Returns that switch's seq (entries with a lower seq are FakeRail), or undefined
+ * when the log has no such switch.
+ */
+export function fakeRailBefore(entries: readonly EvidenceEntry[]): number | undefined {
+  return entries.find((e) => railSwitchOf(e)?.from === 'fake')?.seq;
+}
+
+/** A transaction an entry names, with its CCDExplorer link. */
+export interface ChainLink {
+  hash: string;
+  href: string;
+}
+
+const CCDEXPLORER = /^https:\/\/ccdexplorer\.io\/testnet\/transaction\/[0-9a-f]{64}$/;
+
+/**
+ * The on-chain transactions an entry names (its tx, or its decision's txs), with their CCDExplorer
+ * links. Only testnet CCDExplorer transaction links count; fake:// hashes never do. The caller
+ * decides whether the entry ran on chain at all (see fakeRailBefore).
+ */
+export function chainLinks(e: EvidenceEntry): ChainLink[] {
+  const p = e.payload;
+  const record: { txs?: unknown } = p.record && typeof p.record === 'object' ? p.record : {};
+  const txs: unknown[] = Array.isArray(record.txs) ? record.txs : [];
+  const candidates: unknown[] = [p.tx, ...txs];
+  const out: ChainLink[] = [];
+  for (const c of candidates) {
+    const t = c && typeof c === 'object' ? (c as Tx) : undefined;
+    if (t?.hash && t.explorerUrl && CCDEXPLORER.test(t.explorerUrl)) {
+      if (!out.some((o) => o.hash === t.hash)) out.push({ hash: t.hash, href: t.explorerUrl });
+    }
+  }
+  return out;
+}

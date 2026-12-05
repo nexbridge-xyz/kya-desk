@@ -1,9 +1,14 @@
 /**
  * Client for the Desk API, proxied at /api. desk-web talks only to the Desk: no evidence file is
  * read directly. The only writes are the apply page's POST /kya/apply and POST /kya/complete.
+ *
+ * In snapshot mode (src/snapshot.ts) every read comes from the committed copy in snapshot/data
+ * and there are no writes.
  */
 import type { DrillRecord } from '@kya-desk/kya-core/drill';
 import type { AgentWatch } from './watch.js';
+import { SNAPSHOT, snapshotFile } from './snapshot.js';
+import type { SnapshotFile, SnapshotMeta } from './snapshot.js';
 
 export interface Health {
   ok: boolean;
@@ -103,24 +108,41 @@ export interface CensusSummary {
 /** Optional Desk views that may not exist yet: undefined when the Desk answers 404. */
 export type Maybe<T> = { served: false } | { served: true; data: T | null };
 
-async function get<T>(url: string): Promise<T> {
+/** One answer: the Desk's live one under /api, or the stored copy in snapshot mode. */
+async function read(url: string): Promise<{ status: number; body: () => Promise<unknown> }> {
+  if (SNAPSHOT) {
+    const file = snapshotFile(url.replace(/^\/api/, ''));
+    if (!file) return { status: 404, body: () => Promise.resolve(null) };
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${file}`, {
+      headers: { accept: 'application/json' },
+    });
+    if (res.status === 404) return { status: 404, body: () => Promise.resolve(null) };
+    if (!res.ok) return { status: res.status, body: () => Promise.resolve(null) };
+    const stored = (await res.json()) as SnapshotFile;
+    return { status: stored.httpStatus, body: () => Promise.resolve(stored.body) };
+  }
   const res = await fetch(url, { headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return (await res.json()) as T;
+  return { status: res.status, body: () => res.json() as Promise<unknown> };
+}
+
+async function get<T>(url: string): Promise<T> {
+  const res = await read(url);
+  if (res.status < 200 || res.status >= 300) throw new Error(`${url}: HTTP ${res.status}`);
+  return (await res.body()) as T;
 }
 
 async function maybe<T>(
   url: string,
   pick: (body: Record<string, unknown>) => T | null,
 ): Promise<Maybe<T>> {
-  const res = await fetch(url, { headers: { accept: 'application/json' } });
+  const res = await read(url);
   if (res.status === 404) {
     // A 404 with a JSON body that says "none yet" means the route exists but has nothing.
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = (await res.body().catch(() => null)) as Record<string, unknown> | null;
     return body && body.ok === true ? { served: true, data: null } : { served: false };
   }
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return { served: true, data: pick((await res.json()) as Record<string, unknown>) };
+  if (res.status < 200 || res.status >= 300) throw new Error(`${url}: HTTP ${res.status}`);
+  return { served: true, data: pick((await res.body()) as Record<string, unknown>) };
 }
 
 export interface TxRef {
@@ -197,6 +219,7 @@ export type Completed =
 
 /** Posts JSON and returns the Desk's JSON answer, refusals included (they carry checks). */
 async function post<T>(url: string, body: unknown): Promise<T> {
+  if (SNAPSHOT) throw new Error('This is a read-only snapshot: it sends nothing to the Desk.');
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -231,6 +254,14 @@ export const api = {
       '/api/kya/self-serve',
       (b) => (b.selfServe as SelfServeToday | undefined) ?? null,
     ),
+  /** When the snapshot was taken (snapshot mode only). */
+  snapshotMeta: async (): Promise<SnapshotMeta> => {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/meta.json`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`snapshot meta: HTTP ${res.status}`);
+    return (await res.json()) as SnapshotMeta;
+  },
   /** The newest census summary, from GET /kya/census. */
   census: () =>
     maybe<CensusSummary>('/api/kya/census', (b) => (b.census as CensusSummary | undefined) ?? null),

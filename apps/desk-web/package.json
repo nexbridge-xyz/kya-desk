@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:snapshot": "KYA_SNAPSHOT=1 vite build",
+    "snapshot:export": "tsx scripts/export-snapshot.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

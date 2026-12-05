@@ -10,16 +10,21 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const DESK = process.env.KYA_DESK_URL ?? 'http://127.0.0.1:8410';
+const SNAPSHOT = process.env.KYA_SNAPSHOT === '1';
 const AGENT_MCP = `http://${process.env.KYA_AGENT_MCP_HOST ?? '127.0.0.1'}:${process.env.KYA_AGENT_MCP_PORT ?? 8413}/mcp`;
 
 export default defineConfig({
   plugins: [react()],
+  ...(SNAPSHOT
+    ? { base: './', publicDir: 'snapshot', build: { outDir: 'dist/snapshot', emptyOutDir: true } }
+    : {}),
   // The same settings the proxy, the Desk and the agent use, shown in the apply page's examples.
   define: {
     __KYA_DESK_URL__: JSON.stringify(DESK),
     __KYA_AGENT_MCP_URL__: JSON.stringify(AGENT_MCP),
     // "off" hides the Browser Wallet button (if its path is not tested with Jack by 12/7).
-    __KYA_BROWSER_WALLET__: JSON.stringify(process.env.KYA_BROWSER_WALLET !== 'off'),
+    __KYA_BROWSER_WALLET__: JSON.stringify(!SNAPSHOT && process.env.KYA_BROWSER_WALLET !== 'off'),
+    __KYA_SNAPSHOT__: JSON.stringify(SNAPSHOT),
   },
   server: {
     host: '127.0.0.1',
