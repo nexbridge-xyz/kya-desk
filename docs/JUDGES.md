@@ -119,6 +119,20 @@ pnpm testnet:ledger     # every transaction we sent, read back from the chain, w
 pnpm anchor:show d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207
 ```
 
+### One agent's evidence pack
+
+`pnpm evidence:export --agent <number> --out <dir>` writes everything the Desk recorded about one
+agent into a folder, read-only, from the evidence log alone (no keys, no network, no personal
+data): its entries with their hashes and the rail they ran on, the head anchors that cover them,
+the transactions they cite, a byte-for-byte copy of the log, and a README on checking it with
+`pnpm evidence:verify`, `pnpm anchor:show` and `pnpm verify`. The example for #1679 is in
+[`docs/examples/evidence-pack-1679`](examples/evidence-pack-1679/README.md); to check it:
+
+```sh
+pnpm evidence:verify docs/examples/evidence-pack-1679/desk-log.jsonl
+pnpm verify --log docs/examples/evidence-pack-1679/desk-log.jsonl
+```
+
 ## Testnet settings to know
 
 - All identity attributes are invented.
