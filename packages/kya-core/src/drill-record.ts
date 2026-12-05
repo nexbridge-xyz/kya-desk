@@ -37,13 +37,13 @@ export const DRILL_STEPS = [
   {
     id: 'attackerRetries',
     label: 'Attacker repeats the same transfer',
-    expect: 'Rejected by the chain.',
+    expect: 'Rejected by the token: the KYAJPY contract, or the chain for the PLT.',
     expectOutcome: 'rejected',
   },
   {
     id: 'unlisted',
     label: 'Listed wallet pays an unlisted account',
-    expect: 'Rejected by the chain, even before any freeze.',
+    expect: 'Rejected by the token, even before any freeze.',
     expectOutcome: 'rejected',
   },
 ] as const satisfies ReadonlyArray<{

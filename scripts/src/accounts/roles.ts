@@ -9,7 +9,7 @@
  */
 
 export type Role =
-  'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b' | 'agent-c' | 'desk-ops';
+  'owner-a' | 'agent-a' | 'seller' | 'owner-b' | 'agent-b' | 'agent-c' | 'agent-e' | 'desk-ops';
 
 export interface IdentitySpec {
   name: string;
@@ -63,6 +63,8 @@ export const IDENTITIES: IdentitySpec[] = [
       { role: 'agent-b', credNumber: 1 },
       // The self-serve demo agent (Tier 1, applied for by the apply page). agent-b is the drill's.
       { role: 'agent-c', credNumber: 2 },
+      // The drill agent for the 2026-12-07 recording (agent-b was revoked in the 12/5 drill).
+      { role: 'agent-e', credNumber: 3 },
     ],
   },
   {

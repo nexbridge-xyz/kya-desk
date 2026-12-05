@@ -14,7 +14,12 @@ import path from 'node:path';
 import { AccountAddress, TransactionHash, TransactionStatusEnum } from '@concordium/web-sdk';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { scriptContext } from '../lib/context.js';
-import { agentLabel, contractReason, decisionTxLabels } from '../lib/ledger-labels.js';
+import {
+  agentLabel,
+  contractReason,
+  decisionTxLabels,
+  rejectedByPhrase,
+} from '../lib/ledger-labels.js';
 
 interface Entry {
   group: string;
@@ -63,7 +68,13 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
 
   const accountsFile = evidenceDir('accounts.json');
   const accounts = readJson<{
-    accounts: Array<{ role: string; address: string; creationTx?: string; faucetTx?: string }>;
+    accounts: Array<{
+      role: string;
+      address: string;
+      creationTx?: string;
+      faucetTx?: string;
+      fundingTxs?: string[];
+    }>;
   }>(accountsFile).accounts;
   for (const a of accounts) {
     roles.set(a.address, a.role);
@@ -80,6 +91,14 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
         group: 'Accounts',
         what: `${a.role}: testnet faucet drop`,
         hash: a.faucetTx,
+        source: rel(accountsFile),
+      });
+    }
+    for (const hash of a.fundingTxs ?? []) {
+      entries.push({
+        group: 'Accounts',
+        what: `${a.role}: CCD from its owner for its own fees`,
+        hash,
         source: rel(accountsFile),
       });
     }
@@ -490,7 +509,7 @@ async function main(): Promise<void> {
           ? 'none'
           : `${ccd(r.costMicroCcd)}, ${who(r.paidBy) ?? '—'}`;
       lines.push(
-        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ` — **rejected** by the chain (${r.rejectedBy ?? 'no reason given'}${r.reason ? `: ${r.reason}` : ''})` : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
+        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ` — **${rejectedByPhrase(r.rejectedBy).replace(/^rejected/, 'rejected**')} (${r.rejectedBy ?? 'no reason given'}${r.reason ? `: ${r.reason}` : ''})` : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
       );
     }
     lines.push('');

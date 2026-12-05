@@ -1,21 +1,26 @@
 /**
  * The freeze drill on testnet, against the running Desk on a chain rail (runbook step 14).
  *
- *   pnpm demo:drill             # preflight only: reads, sends nothing
- *   pnpm demo:drill --confirm   # runs the drill; the revocation of #1751 cannot be undone
+ *   pnpm demo:drill --agent <number>             # preflight only: reads, sends nothing
+ *   pnpm demo:drill --agent <number> --confirm   # runs it; the revocation cannot be undone
  *
- * 1. leak: the attacker reads agent-b's key file (the key "leaks");
+ * Options (scripts/src/lib/drill-target.ts): --wallet-key and --owner-key name the key file
+ * roles of an agent the script does not know (#1679, #1697 and #1751 it knows); --payer names
+ * the listed agent of step 6 (default #1679). #1751 was revoked in the 2026-12-05 drill.
+ *
+ * 1. leak: the attacker reads the drill agent's wallet key file (the key "leaks");
  * 2. the attacker pays the seller ¥100 with it, straight through the SDK: goes through;
- * 3. owner-b revokes #1751 in the CIS-8004 registry;
- * 4. the Desk's watcher sees the revocation and puts agent-b on the deny list (this script only
+ * 3. the owner revokes the agent in the CIS-8004 registry;
+ * 4. the Desk's watcher sees the revocation and puts the wallet on the deny list (this script only
  *    waits for the Desk's freeze entry; it never freezes anything itself);
- * 5. the attacker repeats the same transfer: rejected by the chain (the PLT, or on route 2 the
+ * 5. the attacker repeats the same transfer: rejected by the token (the chain for the PLT, or the
  *    CIS-2 contract's own list check);
- * 6. agent-a, listed and not frozen, pays desk-ops, which is on no allow list: rejected.
+ * 6. the payer, listed and not frozen, pays desk-ops, which is on no allow list: rejected.
  * Freeze time = block time of the freeze minus block time of the revocation, both on chain.
  * The record goes to evidence/drill-<startedAt>.json after every step (the page follows it); the
  * Desk anchors its log's head after the drill ends.
  */
+import { AccountAddress } from '@concordium/web-sdk';
 import {
   DrillRecorder,
   TESTNET_ACCOUNTS,
@@ -27,6 +32,7 @@ import {
 import type { RailToken, TxRef } from '@kya-desk/kya-core';
 import { scriptContext } from '../lib/context.js';
 import { runDrill } from '../lib/drill-run.js';
+import { ccdProblems, keyProblems, parseDrillArgs, registryProblems } from '../lib/drill-target.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { isChainToken, payer, readRail, tokenLabel } from '../lib/token-rail.js';
 
@@ -40,10 +46,14 @@ async function get<T>(route: string): Promise<T> {
 }
 
 async function main(): Promise<void> {
-  const { config, client, links, writer, publicLimiter } = scriptContext();
-  const drill = TESTNET_AGENTS.drill;
+  const args = parseDrillArgs(process.argv.slice(2));
+  const { config, client, links, reader, writer, publicLimiter } = scriptContext();
+  const target = args.target;
   const seller = TESTNET_AGENTS.seller.wallet;
-  const buyer = TESTNET_AGENTS.buyer.wallet;
+  const [targetEntry, payerEntry] = [
+    await publicLimiter.schedule(() => reader.agentOf(target.agentId)),
+    await publicLimiter.schedule(() => reader.agentOf(args.payer.agentId)),
+  ];
   const unlisted = TESTNET_ACCOUNTS['desk-ops'];
   const decimals = config.token.decimals;
 
@@ -58,65 +68,93 @@ async function main(): Promise<void> {
     (
       await get<{ agents: Array<{ agentId: string; status: string; tier: number }> }>('/kya/agents')
     ).agents.find((a) => a.agentId === agentId);
-  const drillListing = await listed(drill.agentId);
-  if (drillListing?.status !== 'active') problems.push(`#${drill.number} is not an active listing`);
-  if ((await listed(TESTNET_AGENTS.buyer.agentId))?.status !== 'active') {
-    problems.push(`#${TESTNET_AGENTS.buyer.number} (the listed payer of step 6) is not active`);
+  problems.push(
+    ...registryProblems(target, targetEntry),
+    ...registryProblems(args.payer, payerEntry),
+  );
+  if ((await listed(target.agentId))?.status !== 'active') {
+    problems.push(`#${target.number} is not an active listing`);
   }
-  if (problems.length || !isChainToken(token)) {
+  if ((await listed(args.payer.agentId))?.status !== 'active') {
+    problems.push(`#${args.payer.number} (the listed payer of step 6) is not active`);
+  }
+  const wallet = targetEntry?.agentWallet;
+  const payerWallet = payerEntry?.agentWallet;
+  if (problems.length || !isChainToken(token) || !targetEntry || !wallet || !payerWallet) {
     for (const p of problems) console.log(`STOP: ${p}`);
     process.exitCode = 1;
     return;
   }
   const read = readRail(token, client, links);
   const pay = await publicLimiter.schedule(() => payer(token, client, links));
-  const balance = await publicLimiter.schedule(() => read.balanceOf(drill.wallet));
-  const buyerBalance = await publicLimiter.schedule(() => read.balanceOf(buyer));
+  const balance = await publicLimiter.schedule(() => read.balanceOf(wallet));
+  const payerBalance = await publicLimiter.schedule(() => read.balanceOf(payerWallet));
   const checks = {
     drillBalance: balance >= yen(100),
     sellerAllowed: await publicLimiter.schedule(() => read.isAllowed(seller)),
-    buyerBalance: buyerBalance >= yen(1),
+    payerBalance: payerBalance >= yen(1),
     unlistedIsUnlisted: !(await publicLimiter.schedule(() => read.isAllowed(unlisted))),
-    drillNotDenied: !(await publicLimiter.schedule(() => read.isDenied(drill.wallet))),
+    drillNotDenied: !(await publicLimiter.schedule(() => read.isDenied(wallet))),
   };
   console.log(
-    `preflight (${tokenLabel(token)}): #${drill.number} balance ${toDecimalString(balance, decimals)}, ${JSON.stringify(checks)}`,
+    `preflight (${tokenLabel(token)}): #${target.number} balance ${toDecimalString(balance, decimals)}, ${JSON.stringify(checks)}`,
   );
-  if (Object.values(checks).some((ok) => !ok)) {
+  const ccd = async (address: string) =>
+    (await publicLimiter.schedule(() => client.getAccountInfo(AccountAddress.fromBase58(address))))
+      .accountAmount.microCcdAmount;
+  const feeProblems = ccdProblems({
+    wallet: await ccd(wallet),
+    owner: await ccd(targetEntry.ownerAccount),
+    payer: await ccd(payerWallet),
+  });
+  for (const p of feeProblems) console.log(`STOP: ${p}`);
+  if (Object.values(checks).some((ok) => !ok) || feeProblems.length) {
     console.log('STOP: preflight failed');
     process.exitCode = 1;
     return;
   }
-  if (!process.argv.includes('--confirm')) {
+  if (!args.confirm) {
     console.log(
       'Preflight only. Add --confirm to run the drill (the revocation cannot be undone).',
     );
     return;
   }
 
-  // 1. The leak: the attacker holds agent-b's key.
-  const leaked = loadAccountKey(keyExportPath('agent-b'));
-  const ownerB = loadAccountKey(keyExportPath('owner-b'));
-  const agentA = loadAccountKey(keyExportPath('agent-a'));
+  // 1. The leak: the attacker holds the drill agent's wallet key.
+  const leaked = loadAccountKey(keyExportPath(target.walletKey));
+  const owner = loadAccountKey(keyExportPath(target.ownerKey));
+  const payerKey = loadAccountKey(keyExportPath(args.payer.walletKey));
+  const mismatch = keyProblems(target, targetEntry, {
+    wallet: AccountAddress.toBase58(leaked.address),
+    owner: AccountAddress.toBase58(owner.address),
+  });
+  if (AccountAddress.toBase58(payerKey.address) !== payerWallet) {
+    mismatch.push(`${args.payer.walletKey} is not #${args.payer.number}'s registered wallet`);
+  }
+  if (mismatch.length) {
+    for (const p of mismatch) console.log(`STOP: ${p}`);
+    process.exitCode = 1;
+    return;
+  }
   const before = (await get<{ entries: Array<{ seq: number }> }>('/kya/evidence')).entries.length;
 
   const rec = new DrillRecorder({
     network: config.network,
     rail: token.rail,
-    agentId: drill.agentId,
-    agentWallet: drill.wallet,
+    agentId: target.agentId,
+    agentWallet: wallet,
   });
   console.log(`drill record: ${rec.file}`);
   const record = await runDrill(
     rec,
     {
       attackerPays: () => pay(leaked, { to: seller, amount: yen(100), memo: 'drill' }),
-      ownerRevokes: () => writer.revoke(ownerB, drill.agentId, 'drill: the agent key leaked'),
+      ownerRevokes: () => writer.revoke(owner, target.agentId, 'drill: the agent key leaked'),
       waitForFreeze: async () => {
         for (let i = 0; i < 120; i++) {
           const ev = await get<{
             entries: Array<{ seq: number; kind: string; payload: { tx?: TxRef } }>;
-          }>(`/kya/evidence?agentId=${drill.agentId}`);
+          }>(`/kya/evidence?agentId=${target.agentId}`);
           const freeze = ev.entries.find((e) => e.kind === 'freeze' && e.seq >= before);
           if (freeze) {
             if (!freeze.payload.tx) throw new Error('the freeze entry has no transaction');
@@ -126,9 +164,9 @@ async function main(): Promise<void> {
         }
         throw new Error('no freeze entry from the Desk within 120 s');
       },
-      listedPaysUnlisted: () => pay(agentA, { to: unlisted, amount: yen(1), memo: 'drill' }),
+      listedPaysUnlisted: () => pay(payerKey, { to: unlisted, amount: yen(1), memo: 'drill' }),
     },
-    `The attacker script read agent-b's key file and signs with it directly through the SDK.`,
+    `The attacker script read ${target.walletKey}'s key file and signs with it directly through the SDK.`,
   );
   for (const s of record.steps) {
     console.log(`${s.passed ? 'PASS' : 'FAIL'} ${s.id}: ${s.tx?.explorerUrl ?? s.note ?? ''}`);

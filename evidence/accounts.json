@@ -49,6 +49,19 @@
       "note": "The self-serve demo agent wallet (#1697), for a Tier 1 application from the apply page. Not funded: it only signs messages."
     },
     {
+      "role": "agent-e",
+      "identity": "owner-b (personal)",
+      "credentialCounter": 3,
+      "address": "3Ymxpw4kG8mYeGtwjoqVwpGQhXpn66rJDdGHtXYHhrSD2pNFnt",
+      "creationTx": "3fc3f471f785ef1ae1b23d3d3d7685d8b105c4b4c91a6bf3ce2bccca9d8fb553",
+      "fundingTxs": [
+        "767afe1c9af3d7f734d2930e5b14a7ac66c49760a448815a0e8d26cb047cdb04",
+        "b522468d32c8ab30598f9c5e679813e29afa6981f1006f62606e703ae5ab0e10"
+      ],
+      "createdAt": "2026-12-05T10:13:06.144Z",
+      "note": "Drill agent wallet (#1766) for the 2026-12-07 recording. Funded with 50 CCD from owner-b (30 + 20) for its own drill fees."
+    },
+    {
       "role": "seller",
       "identity": "seller (company attributes)",
       "credentialCounter": 0,

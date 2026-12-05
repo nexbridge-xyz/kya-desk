@@ -37,7 +37,8 @@ It needs the Desk (127.0.0.1:8410), the seller (8411) and the facilitator (8412)
 3. Payments run one at a time, so two calls never race for the account's next nonce.
 
 These are the agent's own limits. The issuer's controls are elsewhere: the Desk decides who is
-listed, and the KYAJPY token's allow and deny lists are enforced by the chain.
+listed, and the KYAJPY token enforces its allow and deny lists: the contract token on testnet
+today, the chain itself for the PLT.
 
 ## The memo
 

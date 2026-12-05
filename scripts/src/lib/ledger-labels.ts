@@ -46,6 +46,16 @@ export function decisionTxLabels(
   });
 }
 
+/**
+ * Who rejected a failed transaction, from its reject reason's tag: a smart contract's receive or
+ * init function (the KYAJPY contract token), or the chain itself (for example a PLT's list check).
+ */
+export function rejectedByPhrase(rejectedBy: string | undefined): string {
+  return /^Rejected(Receive|Init)\b/.test(rejectedBy ?? '')
+    ? 'rejected by the token contract'
+    : 'rejected by the chain';
+}
+
 /** The contract's own reason in a drill step's reject text, e.g. "sender in deny list". */
 export function contractReason(rejectText: string | undefined): string | undefined {
   return rejectText?.match(/"reason":"([^"]+)"/)?.[1];

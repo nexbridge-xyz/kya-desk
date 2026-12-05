@@ -3,7 +3,7 @@
  * are tested without a chain (scripts/test/drill-run.test.ts) and run for real by demo:drill.
  *
  *   leak → attacker pays the seller ¥100 (succeeds) → owner revokes in the registry → the Desk's
- *   watcher freezes the wallet (deny list) → attacker repeats the transfer (rejected by the chain)
+ *   watcher freezes the wallet (deny list) → attacker repeats the transfer (rejected by the token)
  *   → a listed wallet pays an unlisted account (rejected, even before any freeze).
  *
  * The attacker transfers are signed with the agent's own key, straight through the SDK, never

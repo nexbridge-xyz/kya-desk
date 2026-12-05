@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contractReason, decisionTxLabels } from '../src/lib/ledger-labels.js';
+import { contractReason, decisionTxLabels, rejectedByPhrase } from '../src/lib/ledger-labels.js';
 
 describe('decisionTxLabels', () => {
   const loads = new Map([['d4', '10000.00']]);
@@ -36,6 +36,16 @@ describe('decisionTxLabels', () => {
         loads,
       )[0]!.what,
     ).toBe('agent-a (#1679), Tier 2, rejected (evidence #26): proof request anchor');
+  });
+});
+
+describe('rejectedByPhrase', () => {
+  it('names the token contract for a contract rejection, and the chain otherwise', () => {
+    expect(rejectedByPhrase('RejectedReceive, kyajpy_cis2.transfer, code -6')).toBe(
+      'rejected by the token contract',
+    );
+    expect(rejectedByPhrase('TokenUpdateTransactionFailed')).toBe('rejected by the chain');
+    expect(rejectedByPhrase(undefined)).toBe('rejected by the chain');
   });
 });
 

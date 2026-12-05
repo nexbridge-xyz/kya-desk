@@ -8,6 +8,7 @@ export const TESTNET_ACCOUNTS = {
   'owner-b': '488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP',
   'agent-b': '3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp',
   'agent-c': '3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw',
+  'agent-e': '3Ymxpw4kG8mYeGtwjoqVwpGQhXpn66rJDdGHtXYHhrSD2pNFnt',
   seller: '41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2',
   'desk-ops': '3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o',
   issuer: '37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj',
