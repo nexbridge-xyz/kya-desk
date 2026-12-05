@@ -1023,3 +1023,29 @@ a.chip:hover {
 .deny-wins {
   margin: 10px 0 0;
 }
+.start-here {
+  margin: 0 0 26px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 8px);
+}
+.start-here ol {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  line-height: 1.8;
+}
+.start-here li::marker {
+  color: var(--text-3);
+  font-family: var(--mono);
+}
+/* Narrow screens: a drill step's state and tx go under its text, so the text keeps its width. */
+@media (max-width: 640px) {
+  .steps li {
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: start;
+    row-gap: 6px;
+  }
+  .steps li > :last-child {
+    grid-column: 2;
+  }
+}

@@ -259,19 +259,36 @@ export function AgentBody({
         <div className="section-head">
           <h2>{SNAPSHOT ? 'Status at snapshot' : 'Live status'}</h2>
           <span className="meta mono">
-            {watch ? `watcher checked ${jst(watch.checkedAt)}` : 'watcher has not checked yet'}
+            {watch
+              ? `watcher checked ${jst(watch.checkedAt)}`
+              : SNAPSHOT
+                ? 'no watcher reading in this snapshot'
+                : 'watcher has not checked yet'}
           </span>
         </div>
         <dl className="live">
-          {watchRows(watch, receiveOnly, railKind).map((r) => (
-            <div key={r.label}>
-              <dt>{r.label}</dt>
-              <dd>
-                <State tone={r.tone}>{r.value}</State>
-              </dd>
-            </div>
-          ))}
+          {watchRows(watch, receiveOnly, railKind)
+            .map((r) =>
+              // A static snapshot never checks again: "checking" becomes "not in snapshot".
+              SNAPSHOT && !watch ? { ...r, value: 'not in snapshot' } : r,
+            )
+            .map((r) => (
+              <div key={r.label}>
+                <dt>{r.label}</dt>
+                <dd>
+                  <State tone={r.tone}>{r.value}</State>
+                </dd>
+              </div>
+            ))}
         </dl>
+        {SNAPSHOT && !watch && loadChecker ? (
+          <p className="help">
+            The snapshot has no watcher reading for this agent.{' '}
+            <a className="ext" href={`#/check/${tokenNumber(agentId)}`}>
+              Check #{tokenNumber(agentId)} live →
+            </a>
+          </p>
+        ) : null}
         {watch?.denyListed === true && watch.allowListed === true && denyWinsLine(railKind) ? (
           <p className="help deny-wins">{denyWinsLine(railKind)}</p>
         ) : null}

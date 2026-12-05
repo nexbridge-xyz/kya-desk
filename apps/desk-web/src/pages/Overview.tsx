@@ -48,6 +48,7 @@ export function Overview() {
 
   return (
     <>
+      {SNAPSHOT ? <StartHere log={log} record={record} /> : null}
       <Eyebrow>Issuer console · KYAJPY</Eyebrow>
       <h1>Who may hold the token, and why.</h1>
       <p className="lede">
@@ -328,4 +329,72 @@ function DrillPanel({
       )}
     </div>
   );
+}
+
+/**
+ * Snapshot mode only: three numbered steps for a first visit, each one line with links to routes
+ * and data the snapshot already has. No new claims or numbers.
+ */
+function StartHere({ log, record }: { log: EvidenceLog; record: DrillRecord | null }) {
+  const meta = useLoad('snapshot:meta', () => api.snapshotMeta());
+  const approved =
+    meta.state === 'ready' ? meta.data.featured.find((f) => f.outcome === 'approved') : undefined;
+  const freeze = startFreeze(log.entries, record?.agentId);
+  // The payment the contract rejected after the freeze, if the drill record has its hash.
+  const rejected = record?.steps.find((s) => s.id === 'attackerRetries')?.tx;
+  const rejectedHref =
+    rejected?.outcome === 'rejected' && rejected.hash
+      ? (rejected.explorerUrl ?? explorerTx(rejected.hash))
+      : undefined;
+  return (
+    <section className="start-here" aria-label="Start here">
+      <Eyebrow>Start here</Eyebrow>
+      <ol>
+        <li>
+          <span>Why an agent was let in:</span>{' '}
+          {approved ? (
+            <a className="ext" href={`#/apply/${approved.applicationId}`}>
+              decision #{approved.seq} →
+            </a>
+          ) : (
+            <span className="dim">no recorded approval in this snapshot</span>
+          )}
+        </li>
+        <li>
+          <span>A revocation stopped on chain: the drill.</span>{' '}
+          {freeze ? (
+            <a className="ext" href={`#/agents/${freeze.agentId ?? ''}`}>
+              freeze #{freeze.seq} →
+            </a>
+          ) : null}
+          {freeze && rejectedHref ? ', then ' : null}
+          {rejectedHref ? (
+            <a className="ext" href={rejectedHref} target="_blank" rel="noreferrer">
+              the payment the contract rejected ↗
+            </a>
+          ) : null}
+        </li>
+        <li>
+          <span>Check an agent yourself:</span>{' '}
+          <a className="ext" href="#/check/1680">
+            #1680 (listed) →
+          </a>
+          {', '}
+          <a className="ext" href="#/check/1751">
+            #1751 (frozen) →
+          </a>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+/** The Desk's freeze entry for the drill's agent (the latest), or else the latest freeze. */
+export function startFreeze(
+  entries: readonly EvidenceLog['entries'][number][],
+  agentId: string | undefined,
+): { seq: number; agentId?: string } | undefined {
+  const freezes = entries.filter((e) => e.kind === 'freeze');
+  const e = (agentId ? freezes.filter((f) => f.agentId === agentId) : freezes).at(-1);
+  return e ? { seq: e.seq, ...(e.agentId ? { agentId: e.agentId } : {}) } : undefined;
 }
