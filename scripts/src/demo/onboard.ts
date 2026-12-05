@@ -3,7 +3,8 @@
  * seller (#1680, Tier 3) and, with --agents, owner-b's drill agents at Tier 2: drill = agent-b
  * (#1751, drilled on 2026-12-05), agent-e = agent-e (#1766, for the 2026-12-07 recording).
  *
- *   pnpm demo:onboard [--desk http://127.0.0.1:8410] [--agents buyer,seller,drill,agent-e] [--no-refusals]
+ *   pnpm demo:onboard [--desk http://127.0.0.1:8410]   # buyer and seller, then the refusal demos
+ *   pnpm demo:onboard --agents agent-e                 # only the listed agents, no refusal demos
  *   pnpm demo:onboard --spawn      # starts its own Desk on a free port (never beside a running one)
  *
  * By default it talks to the running Desk (one Desk, one log); it never starts a second Desk
@@ -13,8 +14,8 @@
  *   - each agent wallet signs the Desk's one-time challenge;
  *   - the owner's stand-in wallet answers the owner proof request and signs the mandate;
  *   - the seller's stand-in wallet answers the business proof request.
- * Then, unless --no-refusals, three refusals: the same signed challenge sent again, a challenge
- * signed by a wallet that is not the registered agent wallet, and an expired mandate.
+ * Then, on a run without --agents, three refusal demos: the same signed challenge sent again, a
+ * challenge signed by a wallet that is not the registered agent wallet, and an expired mandate.
  * Writes evidence/phase1/onboarding.<rail>.json, or onboarding.<rail>.<agents>.<time>.json when
  * that file exists (an evidence file is never overwritten); the Desk appends decision records to
  * its log.
@@ -34,7 +35,7 @@ import { deskGuard } from '../lib/desk-guard.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
-import { DRILL_AGENTS, ONBOARD_AGENTS, onboardingFileName } from './onboard-agents.js';
+import { DRILL_AGENTS, onboardPlan, onboardingFileName } from './onboard-agents.js';
 import { readAnchor } from '../lib/anchors.js';
 
 const json = (value: unknown): string =>
@@ -151,11 +152,9 @@ async function signedMandate(owner: AccountKey, applied: Applied, expiresAt: Dat
 
 async function main(): Promise<void> {
   const { client, links } = scriptContext();
-  const agents = new Set((arg('agents') ?? 'buyer,seller').split(','));
-  for (const a of agents) {
-    if (!ONBOARD_AGENTS.includes(a)) throw new Error(`unknown agent ${a}`);
-  }
-  const refusals = !process.argv.includes('--no-refusals');
+  const plan = onboardPlan(process.argv.slice(2));
+  const agents = new Set(plan.agents);
+  const refusals = plan.refusals;
   const keys = {
     agentA: loadAccountKey(keyExportPath('agent-a')),
     ownerA: loadAccountKey(keyExportPath('owner-a')),
