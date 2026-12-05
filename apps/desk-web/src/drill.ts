@@ -83,3 +83,30 @@ export function drillView(record: DrillRecord | null | undefined, nowMs: number)
   }
   return { steps, latency: { state: 'pending' } };
 }
+
+/**
+ * The drill's wording follows the rail, like the list labels. On the contract token the token
+ * contract rejects the frozen wallet's KYAJPY transfers; on a PLT the chain does. Either way the
+ * wallet can still move CCD, so the copy names KYAJPY transfers only.
+ */
+export function drillCopy(rail: string | undefined): {
+  subtitle: string;
+  expect: Partial<Record<string, string>>;
+} {
+  if (rail === 'cis2') {
+    return {
+      subtitle:
+        "The attacker holds the agent's private key. After the owner revokes the agent, the token contract rejects the wallet's KYAJPY transfers on chain, in any app.",
+      expect: {
+        freeze: "Wallet added to the contract token's deny list.",
+        attackerRetries: 'Rejected on chain by the token contract.',
+        unlisted: 'Rejected on chain by the token contract, even before any freeze.',
+      },
+    };
+  }
+  return {
+    subtitle:
+      "The attacker holds the agent's private key. After the owner revokes the agent, the chain rejects the wallet's KYAJPY transfers, in any app.",
+    expect: {},
+  };
+}

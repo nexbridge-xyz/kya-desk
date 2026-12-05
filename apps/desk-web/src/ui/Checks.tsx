@@ -1,6 +1,16 @@
 import type { Check } from '../api.js';
 import { State } from './kit.js';
 
+/**
+ * A passed check that only notes something, not a requirement met: at Tier 1 the Desk does not
+ * require a dedicated wallet, so wallet.dedicated passes with "Noted: ... the owner's own
+ * account". Most registry agents use the owner's account, so it shows as a note with a neutral
+ * dot. It still counts as passed, as the Desk counts it.
+ */
+export function isNote(c: Check): boolean {
+  return c.passed && c.detail.startsWith('Noted:');
+}
+
 /** The numbered check list, as on the agent page and the apply page. */
 export function Checks({ checks }: { checks: readonly Check[] }) {
   return (
@@ -12,7 +22,11 @@ export function Checks({ checks }: { checks: readonly Check[] }) {
             <span className="id">{c.id}</span>
             <span className="detail">{c.detail}</span>
           </span>
-          <State tone={c.passed ? 'ok' : 'bad'}>{c.passed ? 'passed' : 'failed'}</State>
+          {isNote(c) ? (
+            <State tone="none">passed · note</State>
+          ) : (
+            <State tone={c.passed ? 'ok' : 'bad'}>{c.passed ? 'passed' : 'failed'}</State>
+          )}
         </li>
       ))}
     </ol>

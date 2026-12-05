@@ -8,6 +8,7 @@
 import type { DrillRecord } from '@kya-desk/kya-core/drill';
 import type { AgentWatch } from './watch.js';
 import { SNAPSHOT, snapshotFile } from './snapshot.js';
+import { loadsOnRail } from './evidence.js';
 import type { SnapshotFile, SnapshotMeta } from './snapshot.js';
 
 export interface Health {
@@ -287,16 +288,10 @@ export function agentTitle(d: Display): { number: string; name?: string; unverif
 }
 
 /** Total loaded from the treasury, from the evidence log's load entries (two decimals). */
-export function loadedFromLog(log: EvidenceLog): { total: string; count: number } {
-  const loads = log.entries.filter((e) => e.kind === 'load');
-  let minor = 0n;
-  for (const e of loads) {
-    const amount = e.payload.amount;
-    const m = typeof amount === 'string' ? /^(\d+)\.(\d{2})$/.exec(amount) : null;
-    if (m) minor += BigInt(m[1]! + m[2]!);
-  }
-  return {
-    total: `${minor / 100n}.${(minor % 100n).toString().padStart(2, '0')}`,
-    count: loads.length,
-  };
+export function loadedFromLog(log: EvidenceLog): {
+  total: string;
+  count: number;
+  earlierFake: number;
+} {
+  return loadsOnRail(log.entries);
 }

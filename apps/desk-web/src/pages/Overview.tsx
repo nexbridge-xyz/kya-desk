@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
-import { overviewCounts } from '../evidence.js';
+import { overviewCounts, registryRevocationFreeze } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
-import { drillView } from '../drill.js';
+import { drillCopy, drillView } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
 import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
@@ -29,6 +29,9 @@ export function Overview() {
   const census = useLoad('census', api.census);
   // Every 250 ms, so the freeze shows up within a quarter second of the runner writing it.
   const drill = useLoad('drill', api.drill, 250);
+  const status = useLoad('status', api.status);
+  const deskRail =
+    status.state === 'ready' && status.data.served ? status.data.data?.rail : undefined;
 
   if (data.state === 'loading') return <p className="skeleton">Reading the Desk…</p>;
   if (data.state === 'error')
@@ -65,7 +68,17 @@ export function Overview() {
         <Figure
           label="Loaded from treasury"
           value={yen(loaded.total)}
-          sub={`${loaded.count} loads`}
+          sub={
+            <>
+              {loaded.count} {loaded.count === 1 ? 'load' : 'loads'}
+              {loaded.earlierFake ? (
+                <div className="sub-line">
+                  {loaded.earlierFake} earlier FakeRail{' '}
+                  {loaded.earlierFake === 1 ? 'load' : 'loads'} not counted
+                </div>
+              ) : null}
+            </>
+          }
         />
         <Figure
           label="Evidence log"
@@ -120,7 +133,7 @@ export function Overview() {
       </section>
 
       <section>
-        <DrillPanel record={record} served={drillServed} />
+        <DrillPanel record={record} served={drillServed} rail={record?.rail ?? deskRail} />
       </section>
 
       <section>
@@ -167,6 +180,8 @@ export function Overview() {
                               <span className="tag warn">unverified</span>
                             )}
                           </span>
+                        ) : registryRevocationFreeze(log.entries, agent.agentId) ? (
+                          <span className="dim">revoked in registry</span>
                         ) : null}
                       </a>
                     </td>
@@ -233,7 +248,16 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function DrillPanel({ record, served }: { record: DrillRecord | null; served: boolean }) {
+function DrillPanel({
+  record,
+  served,
+  rail,
+}: {
+  record: DrillRecord | null;
+  served: boolean;
+  rail: string | undefined;
+}) {
+  const copy = drillCopy(rail);
   // Two clocks that look different on purpose. While the freeze is pending, a small gray clock
   // counts wall-clock time since the revocation. Once both block times are known, the measured
   // value replaces it at once, large, labelled "from block times". It is never counted up.
@@ -247,8 +271,7 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
           <Eyebrow>The drill</Eyebrow>
           <h2>Steal the key, still can&apos;t spend.</h2>
           <p className="lede" style={{ marginTop: 6 }}>
-            The attacker holds the agent&apos;s private key. After the owner revokes the agent, the
-            chain itself refuses the wallet&apos;s transfers, in any app.
+            {copy.subtitle}
           </p>
         </div>
         {latency.state === 'measured' ? (
@@ -273,7 +296,7 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
           <li key={step.id}>
             <div className="what">
               {step.label}
-              <small>{step.expect}</small>
+              <small>{copy.expect[step.id] ?? step.expect}</small>
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}

@@ -1,10 +1,11 @@
 import { Fragment, useState } from 'react';
 import type { EvidenceEntry } from '../api.js';
-import type { ChainLink, LabelledLink } from '../evidence.js';
+import type { LabelledLink } from '../evidence.js';
 import {
-  chainLinks,
   entrySummary,
   fakeRailBefore,
+  labelledLinks,
+  loadTxHashes,
   railSwitchOf,
   realTxsOnFakeRail,
 } from '../evidence.js';
@@ -18,8 +19,8 @@ import { State, kindTone } from './kit.js';
  *
  * Entries before the switch away from the fake rail are tagged FakeRail: their simulated token
  * steps are never linked, but real testnet transactions they name (owner-proof anchors) are, each
- * labelled as such. Later entries link their transactions on CCDExplorer (the first in the row,
- * all when opened).
+ * labelled as such. Later entries link their transactions on CCDExplorer, each named for what it
+ * did (the first in the row, all when opened).
  */
 export function EvidenceTable({
   entries,
@@ -32,6 +33,7 @@ export function EvidenceTable({
   const cols = showAgent ? 6 : 5;
   const toggle = (seq: number) => setOpen((o) => (o === seq ? null : seq));
   const fakeBefore = fakeRailBefore(entries);
+  const loadTxs = loadTxHashes(entries);
   return (
     <div className="table-wrap">
       <table className="evidence">
@@ -50,7 +52,7 @@ export function EvidenceTable({
             const accent = kindTone(e.kind) === 'bad';
             const fake = fakeBefore !== undefined && e.seq < fakeBefore;
             const real = fake ? realTxsOnFakeRail(e) : [];
-            const links = fake ? [] : chainLinks(e);
+            const links = fake ? [] : labelledLinks(e, loadTxs);
             const isOpen = open === e.seq;
             const sw = railSwitchOf(e);
             if (sw) {
@@ -125,7 +127,7 @@ export function EvidenceTable({
                               target="_blank"
                               rel="noreferrer"
                             >
-                              {short(l.hash, 8, 4)} ↗
+                              {l.label} {short(l.hash, 8, 4)} ↗
                             </a>
                           ))}
                         </p>
@@ -169,7 +171,7 @@ function Summary({
 }: {
   entry: EvidenceEntry;
   fake: boolean;
-  links: readonly ChainLink[];
+  links: readonly LabelledLink[];
   real: readonly LabelledLink[];
 }) {
   const text = entrySummary(entry);
@@ -177,7 +179,7 @@ function Summary({
   return (
     <>
       {text}
-      {fake && !text.endsWith('fake rail') ? <span className="tag dim">FakeRail</span> : null}
+      {fake ? <span className="tag dim">FakeRail</span> : null}
       {real.map((l) => (
         <a
           key={l.hash}
@@ -198,9 +200,9 @@ function Summary({
           target="_blank"
           rel="noreferrer"
           onClick={(ev) => ev.stopPropagation()}
-          title={`Transaction ${first.hash} on CCDExplorer`}
+          title={`${first.label}: transaction ${first.hash} on CCDExplorer`}
         >
-          tx ↗{links.length > 1 ? ` +${links.length - 1}` : ''}
+          {first.label} ↗{links.length > 1 ? ` +${links.length - 1}` : ''}
         </a>
       ) : null}
     </>

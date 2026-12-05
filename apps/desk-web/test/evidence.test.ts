@@ -52,9 +52,8 @@ describe('entrySummary', () => {
         }),
       ),
     ).toBe('refused Tier 1, 4/5 · failed wallet.challenge');
-    expect(entrySummary(e('load', { amount: '10000.00', tx: fake('aa') }))).toBe(
-      'load ¥10,000 · fake rail',
-    );
+    // FakeRail is a chip beside the summary (EvidenceTable), not part of the text.
+    expect(entrySummary(e('load', { amount: '10000.00', tx: fake('aa') }))).toBe('load ¥10,000');
     expect(
       entrySummary(
         e('load', {

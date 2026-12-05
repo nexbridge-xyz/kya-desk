@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { agentTitle, api } from '../api.js';
 import type { AgentView, Check, EvidenceLog } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
@@ -6,13 +7,19 @@ import type { Load } from '../ui/kit.js';
 import { tokenLabel, watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
-import { decisionOf, loadRows } from '../evidence.js';
+import { decisionOf, fakeRailBefore, loadRows } from '../evidence.js';
+import { railTokenOf } from '../rail.js';
+import type { RailToken } from '../rail.js';
+import { SNAPSHOT } from '../snapshot.js';
+import { loadChecker } from '../checker.js';
 
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
   const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
   const status = useLoad('status', api.status, 10_000);
-  const rail = status.state === 'ready' && status.data.served ? status.data.data?.rail : undefined;
+  const st = status.state === 'ready' && status.data.served ? status.data.data : undefined;
+  const rail = st?.rail;
+  const token = railTokenOf(st?.token);
 
   if (view.state === 'loading')
     return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
@@ -33,7 +40,15 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  return <AgentBody agentId={agentId} data={view.data} log={log} rail={rail} />;
+  return (
+    <AgentBody
+      agentId={agentId}
+      data={view.data}
+      log={log}
+      rail={rail}
+      {...(token ? { railToken: token } : {})}
+    />
+  );
 }
 
 /**
@@ -78,6 +93,13 @@ export function NotListed({ agentId, log }: { agentId: string; log: Load<Evidenc
       ) : log.state === 'ready' ? (
         <p className="lede">The evidence log has no decision for this agent.</p>
       ) : null}
+      {SNAPSHOT && loadChecker ? (
+        <p className="lede">
+          <a className="ext" href={`#/check/${tokenNumber(agentId)}`}>
+            Check #{tokenNumber(agentId)} live →
+          </a>
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -91,12 +113,15 @@ export function AgentBody({
   data,
   log,
   rail,
+  railToken,
 }: {
   agentId: string;
   data: AgentView;
   log: Load<EvidenceLog>;
   /** The Desk's rail (GET /kya/status); the balance read's rail when absent. */
   rail?: string;
+  /** The rail's token (GET /kya/status), to name the contract a balance was read from. */
+  railToken?: RailToken;
 }) {
   const { agent, balance, decision, watch } = data;
   const railKind = rail ?? ('amount' in balance ? balance.rail : undefined);
@@ -111,6 +136,20 @@ export function AgentBody({
   const entries = log.state === 'ready' ? log.data.entries : [];
   const loads = loadRows(entries, agent.limits.dailyLoad);
   const notes = [...new Map(loads.flatMap((l) => l.notes).map((n) => [n.seq, n])).values()];
+  // Loads before the switch away from FakeRail ran on the test double: a divider marks the switch.
+  const switchSeq = fakeRailBefore(entries);
+  const switchEntry = entries.find((e) => e.seq === switchSeq);
+  const onRail = loads.filter((l) => switchSeq === undefined || l.seq > switchSeq).length;
+  const onFake = loads.length - onRail;
+  const railName =
+    railKind === 'cis2' ? 'on the contract token' : railKind === 'plt' ? 'on KYAJPY' : '';
+  const contract = railToken?.contract;
+  const readFrom =
+    balance && 'amount' in balance && balance.rail === 'cis2' && contract
+      ? `contract <${contract.index},${contract.subindex}>`
+      : 'amount' in balance
+        ? `the ${balance.rail} rail`
+        : '';
 
   return (
     <>
@@ -135,7 +174,9 @@ export function AgentBody({
         ) : null}
         <State tone={agent.status === 'active' ? 'ok' : 'bad'}>{agent.status}</State>
       </div>
-      <p className="mono dim agent-id">{agentId}</p>
+      <p className="mono dim agent-id">
+        <span className="agent-id-label">registry token id</span> {agentId}
+      </p>
       <p className="lede">
         {/* One time per decision: when the decision entry was written to the log. */}
         Approved {decision ? jst(decision.at) : jst(agent.approvedAt)}, decision #
@@ -174,7 +215,7 @@ export function AgentBody({
                 </div>
               )}
               <p className="dim mono" style={{ fontSize: 'var(--fs-mono)', margin: '14px 0 0' }}>
-                read {jst(balance.readAt)} from the {balance.rail} rail
+                read {jst(balance.readAt)} from {readFrom}
                 {balance.rail === 'fake' ? ' (not on chain until KYAJPY is issued)' : ''}
               </p>
             </>
@@ -216,7 +257,7 @@ export function AgentBody({
 
       <section>
         <div className="section-head">
-          <h2>Live status</h2>
+          <h2>{SNAPSHOT ? 'Status at snapshot' : 'Live status'}</h2>
           <span className="meta mono">
             {watch ? `watcher checked ${jst(watch.checkedAt)}` : 'watcher has not checked yet'}
           </span>
@@ -253,7 +294,9 @@ export function AgentBody({
           <div className="section-head">
             <h2>Loads from the treasury</h2>
             <span className="meta">
-              {loads.length} {loads.length === 1 ? 'load' : 'loads'}
+              {onFake && railName
+                ? `${onRail} ${onRail === 1 ? 'load' : 'loads'} ${railName} · ${onFake} on FakeRail before the switch`
+                : `${loads.length} ${loads.length === 1 ? 'load' : 'loads'}`}
               {agent.limits.dailyLoad ? ` · daily load ${yen(agent.limits.dailyLoad)}` : ''}
             </span>
           </div>
@@ -269,49 +312,68 @@ export function AgentBody({
                 </tr>
               </thead>
               <tbody>
-                {loads.map((l) => (
-                  <tr key={l.seq} className={l.aboveDailyLoad ? 'flagged' : undefined}>
-                    <td className="num">{l.seq}</td>
-                    <td className="mono dim secondary">{jst(l.at)}</td>
-                    <td className="num">{yen(l.amount)}</td>
-                    <td className="mono secondary">
-                      {l.tx?.hash ? (
-                        l.tx.explorerUrl && !l.tx.explorerUrl.startsWith('fake://') ? (
-                          <a
-                            className="ext"
-                            href={l.tx.explorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {l.tx.hash.slice(0, 16)}… ↗
-                          </a>
-                        ) : (
-                          <span className="dim" title="Fake rail: this hash is not on chain">
-                            {l.tx.hash.slice(0, 16)}… · fake rail
+                {loads.map((l, i) => (
+                  <Fragment key={l.seq}>
+                    {switchSeq !== undefined &&
+                    l.seq < switchSeq &&
+                    (i === 0 || loads[i - 1]!.seq > switchSeq) ? (
+                      <tr className="divider">
+                        <td colSpan={5}>
+                          <span className="mono">
+                            #{switchSeq} · rail switch
+                            {switchEntry ? ` · ${jst(switchEntry.at)}` : ''}
                           </span>
-                        )
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="wrap">
-                      {l.aboveDailyLoad ? <span className="tag warn">above daily load</span> : null}
-                      {l.notes.map((n) => (
-                        <button
-                          key={n.seq}
-                          type="button"
-                          className="note-link"
-                          onClick={() =>
-                            document
-                              .getElementById(`note-${n.seq}`)
-                              ?.scrollIntoView({ block: 'center' })
-                          }
-                        >
-                          explained in #{n.seq} ↓
-                        </button>
-                      ))}
-                    </td>
-                  </tr>
+                          <span className="divider-text">
+                            Loads below ran on FakeRail, a test double, not on chain.
+                          </span>
+                        </td>
+                      </tr>
+                    ) : null}
+                    <tr className={l.aboveDailyLoad ? 'flagged' : undefined}>
+                      <td className="num">{l.seq}</td>
+                      <td className="mono dim secondary">{jst(l.at)}</td>
+                      <td className="num">{yen(l.amount)}</td>
+                      <td className="mono secondary">
+                        {l.tx?.hash ? (
+                          l.tx.explorerUrl && !l.tx.explorerUrl.startsWith('fake://') ? (
+                            <a
+                              className="ext"
+                              href={l.tx.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {l.tx.hash.slice(0, 16)}… ↗
+                            </a>
+                          ) : (
+                            <span className="dim" title="FakeRail: this hash is not on chain">
+                              {l.tx.hash.slice(0, 16)}… <span className="tag dim">FakeRail</span>
+                            </span>
+                          )
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="wrap">
+                        {l.aboveDailyLoad ? (
+                          <span className="tag warn">above daily load</span>
+                        ) : null}
+                        {l.notes.map((n) => (
+                          <button
+                            key={n.seq}
+                            type="button"
+                            className="note-link"
+                            onClick={() =>
+                              document
+                                .getElementById(`note-${n.seq}`)
+                                ?.scrollIntoView({ block: 'center' })
+                            }
+                          >
+                            explained in #{n.seq} ↓
+                          </button>
+                        ))}
+                      </td>
+                    </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

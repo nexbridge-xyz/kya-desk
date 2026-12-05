@@ -947,7 +947,7 @@ a.chip:hover {
 
 /* Check an agent (snapshot mode): read-only checks from public testnet. */
 .check-agent {
-  margin-top: 26px;
+  margin-top: 0;
 }
 .check-agent h2 {
   margin: 4px 0 8px;
@@ -962,7 +962,7 @@ a.chip:hover {
   margin-top: 20px;
 }
 .check-result h3 {
-  margin: 0;
+  margin: 0 0 4px;
   font-size: 1rem;
   font-weight: 500;
 }
@@ -977,4 +977,19 @@ a.chip:hover {
   .check-agent .field-row {
     flex-direction: column;
   }
+}
+.agent-id-label {
+  margin-right: 6px;
+  color: var(--text-3);
+  font-family: var(--sans);
+  text-transform: none;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.check-result .checked-at {
+  margin: 0 0 10px;
+}
+.check-agent .recorded {
+  margin-top: 6px;
 }
