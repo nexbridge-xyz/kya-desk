@@ -90,7 +90,7 @@ The demo proves the control path on testnet. These parts are missing, and the de
 - **Real identities.** Every identity attribute on testnet is invented. Mainnet needs real identity providers and, for companies, a business identity provider.
 - **HSM signing.** The signing policy is a design. The demo signs with a key file.
 - **Security review.** The code is unaudited. An external review of the Desk, the watcher and the signing policy comes before any mainnet pilot.
-- **Hosted payments.** In the demo we run the x402 facilitator ourselves (being built in Phase 2). Production needs a facilitator with a named operator and uptime commitments.
+- **Hosted payments.** In the demo we run the x402 facilitator ourselves. Production needs a facilitator with a named operator and uptime commitments.
 - **Frozen balances.** A freeze leaves the tokens locked in the wallet. The issuer needs a process to make the owner whole, for example by re-issuing to the verified owner while it accounts for the locked tokens.
 - **Monitoring and travel rule.** Transaction monitoring beyond the KYA checks, and the exchange of sender and receiver information with intermediaries, come from the issuer's existing systems. The Desk feeds them its events; the interface is still to be designed with the issuer.
 
