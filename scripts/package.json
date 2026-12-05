@@ -24,6 +24,7 @@
     "demo:drill": "tsx src/demo/drill.ts",
     "testnet:ledger": "tsx src/tools/testnet-ledger.ts",
     "evidence:verify": "tsx src/tools/evidence-verify.ts",
+    "evidence:export": "tsx src/tools/evidence-export.ts",
     "verify": "tsx src/tools/verify.ts",
     "kyajpy:setup": "tsx src/tools/kyajpy-setup.ts",
     "test:report": "tsx src/tools/test-report.ts",

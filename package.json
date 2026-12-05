@@ -41,6 +41,7 @@
     "demo:drill": "pnpm --filter @kya-desk/scripts run demo:drill",
     "testnet:ledger": "pnpm --filter @kya-desk/scripts run testnet:ledger",
     "evidence:verify": "pnpm --filter @kya-desk/scripts run evidence:verify",
+    "evidence:export": "pnpm --filter @kya-desk/scripts run evidence:export",
     "verify": "pnpm --filter @kya-desk/scripts run verify",
     "kyajpy:setup": "pnpm --filter @kya-desk/scripts run kyajpy:setup",
     "test:report": "pnpm --filter @kya-desk/scripts run test:report",
