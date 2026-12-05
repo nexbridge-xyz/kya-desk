@@ -5,7 +5,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { drillCopy } from '../src/drill.js';
+import { drillCopy, rejectionLine } from '../src/drill.js';
 import { labelledLinks, loadTxHashes, registryRevocationFreeze } from '../src/evidence.js';
 import { Checks } from '../src/ui/Checks.js';
 
@@ -104,5 +104,30 @@ describe('a revoked agent without a name', () => {
     ];
     expect(registryRevocationFreeze(log, 'd706000000000000')?.seq).toBe(32);
     expect(registryRevocationFreeze(log, '8f06000000000000')).toBeUndefined();
+  });
+});
+
+describe('a rejected drill step reads from its recorded outcome', () => {
+  const r = (rejectReason?: string) =>
+    rejectionLine({ outcome: 'rejected', ...(rejectReason ? { rejectReason } : {}) });
+  it('names the token contract and the reason for a contract rejection', () => {
+    expect(
+      r(
+        'contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {"reason":"sender in deny list"})',
+      ),
+    ).toBe('Rejected by the token contract: sender in deny list.');
+    expect(r('contract <13260,0> rejected kyajpy_cis2.transfer with code -9')).toBe(
+      'Rejected by the token contract: recipient not in allow list.',
+    );
+    expect(r('contract <13260,0> rejected kyajpy_cis2.transfer with code -42')).toBe(
+      'Rejected by the token contract: code -42.',
+    );
+  });
+  it('reads "Rejected on chain" for any other rejection, and nothing for a success', () => {
+    expect(r('token KYAJPY: addressNotFound {"index":0}')).toBe(
+      'Rejected on chain: token KYAJPY: addressNotFound {"index":0}.',
+    );
+    expect(r()).toBe('Rejected on chain.');
+    expect(rejectionLine({ outcome: 'success' })).toBeUndefined();
   });
 });

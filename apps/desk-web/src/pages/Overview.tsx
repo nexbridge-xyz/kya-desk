@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
 import { overviewCounts, registryRevocationFreeze } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
-import { drillCopy, drillView } from '../drill.js';
+import { drillCopy, drillView, rejectionLine } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
 import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
@@ -297,7 +297,9 @@ function DrillPanel({
           <li key={step.id}>
             <div className="what">
               {step.label}
-              <small>{copy.expect[step.id] ?? step.expect}</small>
+              <small>
+                {(step.tx && rejectionLine(step.tx)) ?? copy.expect[step.id] ?? step.expect}
+              </small>
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}

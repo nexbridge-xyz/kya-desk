@@ -99,6 +99,7 @@ export function drillCopy(rail: string | undefined): {
         "The attacker holds the agent's private key. After the owner revokes the agent, the token contract rejects the wallet's KYAJPY transfers on chain, in any app.",
       expect: {
         freeze: "Wallet added to the contract token's deny list.",
+        // Before the step runs only: once it has an outcome, rejectionLine() reads the record.
         attackerRetries: 'Rejected on chain by the token contract.',
         unlisted: 'Rejected on chain by the token contract, even before any freeze.',
       },
@@ -109,4 +110,32 @@ export function drillCopy(rail: string | undefined): {
       "The attacker holds the agent's private key. After the owner revokes the agent, the chain rejects the wallet's KYAJPY transfers, in any app.",
     expect: {},
   };
+}
+
+/** Reasons for the KYAJPY contract's error codes, when the record does not name them. */
+const CONTRACT_CODES: Partial<Record<string, string>> = {
+  '-6': 'sender in deny list',
+  '-9': 'recipient not in allow list',
+};
+
+/**
+ * The status line of a rejected step, from its recorded outcome (never from the record's stored
+ * expected text). A contract rejection (RejectedReceive, written by kya-core as "contract <i,s>
+ * rejected <entrypoint> with code <n> (...)") reads "Rejected by the token contract: <reason>";
+ * any other rejection reads "Rejected on chain: <reason>".
+ */
+export function rejectionLine(
+  tx: Pick<NonNullable<DrillStep['tx']>, 'outcome' | 'rejectReason'>,
+): string | undefined {
+  if (tx.outcome !== 'rejected') return undefined;
+  const raw = tx.rejectReason?.trim();
+  const m = raw
+    ? /^contract <\d+,\d+> rejected \S+ with code (-?\d+)(?: \((.*)\))?$/.exec(raw)
+    : null;
+  if (m) {
+    const named = /"reason":"([^"]+)"/.exec(m[2] ?? '')?.[1];
+    const reason = CONTRACT_CODES[m[1]!] ?? named ?? `code ${m[1]}`;
+    return `Rejected by the token contract: ${reason}.`;
+  }
+  return raw ? `Rejected on chain: ${raw}.` : 'Rejected on chain.';
 }
