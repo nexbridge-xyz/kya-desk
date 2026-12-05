@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { EvidenceEntry } from '../src/api.js';
-import { chainLinks, fakeRailBefore } from '../src/evidence.js';
+import { chainLinks, fakeRailBefore, realTxsOnFakeRail } from '../src/evidence.js';
 import { leaks, publicCensus, publicStatus, sanitize, snapshotFile } from '../src/snapshot.js';
 import type { SnapshotMeta } from '../src/snapshot.js';
 
@@ -131,5 +131,25 @@ describe('the committed snapshot', () => {
       const e = log.body.entries.find((x) => x.seq === f.seq);
       expect(e?.payload.applicationId).toBe(f.applicationId);
     }
+  });
+});
+
+describe('real testnet transactions in FakeRail entries', () => {
+  it('names the owner-proof anchor and the audit record; fake hashes stay unlinked', () => {
+    const anchor = tx('a');
+    const d = entry(0, 'decision', {
+      record: {
+        checks: [{ id: 'owner.proof', passed: true, detail: '', ref: anchor.explorerUrl }],
+        txs: [
+          anchor,
+          tx('b'),
+          { hash: 'c'.repeat(64), explorerUrl: `fake://kyajpy/tx/${'c'.repeat(64)}` },
+        ],
+      },
+    });
+    expect(realTxsOnFakeRail(d).map((l) => [l.hash[0], l.label])).toEqual([
+      ['a', 'proof anchor (testnet tx)'],
+      ['b', 'proof audit (testnet tx)'],
+    ]);
   });
 });

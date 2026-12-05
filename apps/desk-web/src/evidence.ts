@@ -203,3 +203,28 @@ export function chainLinks(e: EvidenceEntry): ChainLink[] {
   }
   return out;
 }
+
+/** A real testnet transaction in a FakeRail entry, named for what it was. */
+export interface LabelledLink extends ChainLink {
+  label: string;
+}
+
+/**
+ * The real testnet transactions in an entry that ran on FakeRail. Its token steps were simulated
+ * (fake:// hashes, never linked), but a Tier 2 decision also anchored the owner's proof on chain:
+ * the proof request, which the owner.proof check names, and, on approval, the Desk's audit record.
+ */
+export function realTxsOnFakeRail(e: EvidenceEntry): LabelledLink[] {
+  const checks = decisionOf(e)?.checks ?? [];
+  const proofRef = checks.find((c) => c.id === 'owner.proof')?.ref;
+  const hasProof = checks.some((c) => c.id.startsWith('owner.'));
+  return chainLinks(e).map((l) => ({
+    ...l,
+    label:
+      proofRef && proofRef.endsWith(l.hash)
+        ? 'proof anchor (testnet tx)'
+        : hasProof
+          ? 'proof audit (testnet tx)'
+          : 'testnet tx',
+  }));
+}

@@ -1,7 +1,13 @@
 import { Fragment, useState } from 'react';
 import type { EvidenceEntry } from '../api.js';
-import type { ChainLink } from '../evidence.js';
-import { chainLinks, entrySummary, fakeRailBefore, railSwitchOf } from '../evidence.js';
+import type { ChainLink, LabelledLink } from '../evidence.js';
+import {
+  chainLinks,
+  entrySummary,
+  fakeRailBefore,
+  railSwitchOf,
+  realTxsOnFakeRail,
+} from '../evidence.js';
 import { railView } from '../rail.js';
 import { jst, short, tokenNumber } from '../format.js';
 import { State, kindTone } from './kit.js';
@@ -10,8 +16,10 @@ import { State, kindTone } from './kit.js';
  * The evidence log, newest first. Each row says what the entry did; a click opens the full entry
  * as JSON. `showAgent` is off on an agent's own page. Columns marked secondary drop on narrow screens.
  *
- * Entries before the switch away from the fake rail are tagged FakeRail and get no on-chain links;
- * later entries link their transactions on CCDExplorer (the first in the row, all when opened).
+ * Entries before the switch away from the fake rail are tagged FakeRail: their simulated token
+ * steps are never linked, but real testnet transactions they name (owner-proof anchors) are, each
+ * labelled as such. Later entries link their transactions on CCDExplorer (the first in the row,
+ * all when opened).
  */
 export function EvidenceTable({
   entries,
@@ -41,6 +49,7 @@ export function EvidenceTable({
           {entries.map((e) => {
             const accent = kindTone(e.kind) === 'bad';
             const fake = fakeBefore !== undefined && e.seq < fakeBefore;
+            const real = fake ? realTxsOnFakeRail(e) : [];
             const links = fake ? [] : chainLinks(e);
             const isOpen = open === e.seq;
             const sw = railSwitchOf(e);
@@ -98,7 +107,7 @@ export function EvidenceTable({
                     </td>
                   ) : null}
                   <td className="summary">
-                    <Summary entry={e} fake={fake} links={links} />
+                    <Summary entry={e} fake={fake} links={links} real={real} />
                   </td>
                   <td className="mono dim secondary">{short(e.hash, 10, 4)}</td>
                 </tr>
@@ -124,6 +133,18 @@ export function EvidenceTable({
                         <p className="entry-links dim">
                           FakeRail: this entry&apos;s token steps ran on a test double, not on
                           chain.
+                          {real.length ? ' Real testnet transactions:' : ''}
+                          {real.map((l) => (
+                            <a
+                              key={l.hash}
+                              className="ext mono"
+                              href={l.href}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {l.label} {short(l.hash, 8, 4)} ↗
+                            </a>
+                          ))}
                         </p>
                       ) : null}
                       <pre>{JSON.stringify(e, null, 2)}</pre>
@@ -144,10 +165,12 @@ function Summary({
   entry,
   fake,
   links,
+  real,
 }: {
   entry: EvidenceEntry;
   fake: boolean;
   links: readonly ChainLink[];
+  real: readonly LabelledLink[];
 }) {
   const text = entrySummary(entry);
   const first = links[0];
@@ -155,6 +178,19 @@ function Summary({
     <>
       {text}
       {fake && !text.endsWith('fake rail') ? <span className="tag dim">FakeRail</span> : null}
+      {real.map((l) => (
+        <a
+          key={l.hash}
+          className="ext tx-link"
+          href={l.href}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(ev) => ev.stopPropagation()}
+          title={`Transaction ${l.hash} on CCDExplorer: real, on Concordium testnet`}
+        >
+          {l.label} ↗
+        </a>
+      ))}
       {first ? (
         <a
           className="ext tx-link"
