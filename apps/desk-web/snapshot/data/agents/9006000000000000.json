@@ -1,0 +1,165 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "agent": {
+      "agentId": "9006000000000000",
+      "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+      "tier": 3,
+      "status": "active",
+      "approvedAt": "2026-12-05T02:39:59.051Z",
+      "limits": {
+        "balanceCap": "0.00",
+        "expiresAt": "2027-03-05T02:39:59.051Z"
+      },
+      "loads": [],
+      "lastDecision": {
+        "seq": 24,
+        "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
+      }
+    },
+    "balance": {
+      "amount": "100.00",
+      "tokenId": "KYAJPY",
+      "rail": "cis2",
+      "readAt": "2026-12-05T06:54:52.710Z"
+    },
+    "decision": {
+      "seq": 24,
+      "at": "2026-12-05T02:40:10.172Z",
+      "kind": "decision",
+      "agentId": "9006000000000000",
+      "payload": {
+        "applicationId": "app-0204fd22d55ed792",
+        "record": {
+          "agentId": "9006000000000000",
+          "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+          "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+          "tier": 3,
+          "outcome": "approved",
+          "checks": [
+            {
+              "id": "registry.found",
+              "passed": true,
+              "detail": "Agent #1680 is in the CIS-8004 registry, owned by 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+            },
+            {
+              "id": "registry.active",
+              "passed": true,
+              "detail": "The agent is active in the registry."
+            },
+            {
+              "id": "badge.valid",
+              "passed": true,
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:39:57.026Z).",
+              "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet"
+            },
+            {
+              "id": "wallet.registered",
+              "passed": true,
+              "detail": "The registered agent wallet is 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+            },
+            {
+              "id": "wallet.challenge",
+              "passed": true,
+              "detail": "The registered wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 signed the one-time challenge."
+            },
+            {
+              "id": "wallet.notDenied",
+              "passed": true,
+              "detail": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 is not on the KYAJPY deny list."
+            },
+            {
+              "id": "selfServe.dailyCap",
+              "passed": true,
+              "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+            },
+            {
+              "id": "owner.proof",
+              "passed": true,
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction 0fd6f9620479…, credential 849416cc388d… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107"
+            },
+            {
+              "id": "owner.binding",
+              "passed": true,
+              "detail": "The proof is bound to this agent, wallet and challenge (9b8d7e78dfb8…) and was made with a credential of the registered owner account 41ydFbjscuto…."
+            },
+            {
+              "id": "business.identity",
+              "passed": true,
+              "detail": "The credential comes from identity provider 0, which this issuer accepts for business identities."
+            },
+            {
+              "id": "business.legalName",
+              "passed": true,
+              "detail": "The business identity revealed its legal name: \"Example FX Data K.K.\"."
+            },
+            {
+              "id": "wallet.dedicated",
+              "passed": true,
+              "detail": "Noted: the agent wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 is the owner's own account, so it may hold funds the Desk did not load."
+            }
+          ],
+          "limits": {
+            "balanceCap": "0.00",
+            "expiresAt": "2027-03-05T02:39:59.051Z"
+          },
+          "proofBinding": "9b8d7e78dfb8fd572bb66b09fa749b55c1a6262ef9e6c48fe65c6c44bba42ff9",
+          "txs": [
+            {
+              "hash": "0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+              "blockHash": "bfe84cc31a36cd939ada15ac5f7fc0ae00c72124bc164e4ec6e5e85c6c12e4eb",
+              "finalizedAt": "2026-12-05T02:39:51.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+              "outcome": "success"
+            },
+            {
+              "hash": "de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b",
+              "blockHash": "2c96f1a371fb048ef8d221cf8d3bb4a9394a0129ea9f5724c8d3f9fef36ac6ff",
+              "finalizedAt": "2026-12-05T02:40:01.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b",
+              "outcome": "success"
+            },
+            {
+              "hash": "702dadf0cbe4f8d16d0e5b240c7efbf47a55c023b6ce04fdb21ae01c1f1452f0",
+              "blockHash": "8b9aee392bfaca7d205f570609bf1da66b216019c7c18f99614c7ffea65c7270",
+              "finalizedAt": "2026-12-05T02:40:07.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/702dadf0cbe4f8d16d0e5b240c7efbf47a55c023b6ce04fdb21ae01c1f1452f0",
+              "outcome": "success"
+            }
+          ],
+          "decidedAt": "2026-12-05T02:39:59.051Z"
+        },
+        "auditRecordHash": "dd4250b6a3b7dbd1c06c5c87520d31622a320e7a4dc07e57524227f775b8d342",
+        "business": {
+          "legalName": "Example FX Data K.K."
+        }
+      },
+      "prevHash": "f7cc0148a05447343215402f9fcc32fb2340525632ed6689a50be7347795fcdb",
+      "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
+    },
+    "number": 1680,
+    "name": "Demo FX Data Seller",
+    "nameFromVerifiedCard": true,
+    "watch": {
+      "agentId": "9006000000000000",
+      "checkedAt": "2026-12-05T06:54:50.578Z",
+      "cap": "¥0.00",
+      "statusCheckedAt": "2026-12-05T06:54:44.933Z",
+      "detailsCheckedAt": "2026-12-05T06:54:50.578Z",
+      "allowListed": true,
+      "denyListed": false,
+      "registryStatus": "active",
+      "badgeValid": true,
+      "balance": "¥100.00",
+      "card": {
+        "uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
+        "name": "Demo FX Data Seller",
+        "hashMatches": true,
+        "detail": "served card bytes hash to the pinned value"
+      }
+    }
+  }
+}

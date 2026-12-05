@@ -1,0 +1,113 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "chain": {
+      "ok": true,
+      "count": 35,
+      "head": "1b4405e7e8c736b8f991aedfb5f5065510ccc7d841977e66cd4684aaf514615f"
+    },
+    "entries": [
+      {
+        "seq": 20,
+        "at": "2026-12-05T02:37:42.931Z",
+        "kind": "rail.switch",
+        "payload": {
+          "from": "fake",
+          "to": "cis2",
+          "token": {
+            "rail": "cis2",
+            "network": "testnet",
+            "contract": {
+              "index": "13260",
+              "subindex": "0"
+            },
+            "tokenId": ""
+          },
+          "endedListings": [
+            {
+              "agentId": "8f06000000000000",
+              "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+              "tier": 2
+            },
+            {
+              "agentId": "9006000000000000",
+              "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+              "tier": 3
+            },
+            {
+              "agentId": "a106000000000000",
+              "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+              "tier": 1
+            }
+          ],
+          "note": "Every token step before this entry ran on FakeRail, an in-memory stand-in for the token with synthetic transaction hashes and fake:// links. From this entry on, the Desk's token steps use KYAJPY as a CIS-2 contract token on Concordium testnet: contract <13260,0>, the empty token id. Every listing made before this entry ends here and no balance carries over; applications opened before this entry are dropped, and agents are onboarded again through the normal paths."
+        },
+        "prevHash": "09927b3e552c7461f05b9ef2a412f16d615bd92bef02afe03496cb1a4a2595b7",
+        "hash": "ea624c46022a7798f2fa1f0a29e8d946c2453a2c903ef71cbf402fce495fa1f2"
+      },
+      {
+        "seq": 34,
+        "at": "2026-12-05T06:15:31.040Z",
+        "kind": "decision",
+        "agentId": "b806000000000000",
+        "payload": {
+          "applicationId": "app-a8ca69e663e9a30e",
+          "record": {
+            "agentId": "b806000000000000",
+            "agentWallet": "4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw",
+            "ownerAccount": "4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw",
+            "tier": 1,
+            "outcome": "rejected",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1720 is in the CIS-8004 registry, owned by 4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": false,
+                "detail": "The \"Verified by Concordium\" badge does not verify.",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XMpHjAFghA2TF7Cak?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "1 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "Noted: the agent wallet 4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw is the owner's own account, so it may hold funds the Desk did not load."
+              }
+            ],
+            "txs": [],
+            "decidedAt": "2026-12-05T06:15:31.040Z"
+          }
+        },
+        "prevHash": "660a0ebccba4e08045cc2fb81a9d8ce667284cafe3368f84bed4b29883d479f4",
+        "hash": "1b4405e7e8c736b8f991aedfb5f5065510ccc7d841977e66cd4684aaf514615f"
+      }
+    ]
+  }
+}

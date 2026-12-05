@@ -1,0 +1,21 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "commit": "08a76e4664a88fd335c4f3053fc316f87ab2f868",
+    "dirty": false,
+    "startedAt": "2026-12-05T06:39:47.049Z",
+    "rail": "cis2",
+    "network": "testnet",
+    "evidenceLog": "evidence/desk-log.jsonl",
+    "token": {
+      "rail": "cis2",
+      "network": "testnet",
+      "contract": {
+        "index": "13260",
+        "subindex": "0"
+      },
+      "tokenId": ""
+    }
+  }
+}

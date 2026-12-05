@@ -1,0 +1,158 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "rail": "cis2",
+    "agents": [
+      {
+        "agentId": "8f06000000000000",
+        "wallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+        "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+        "tier": 2,
+        "status": "active",
+        "balanceCap": "30000.00",
+        "dailyLoad": "10000.00",
+        "expiresAt": "2027-01-04T02:39:00.000Z",
+        "approvedAt": "2026-12-05T02:39:29.131Z",
+        "lastDecision": {
+          "seq": 22,
+          "hash": "a77c52946e7403e46dc62956c8edf49d9a2c77fbd33c888a66f97e7fd2d0c64c"
+        },
+        "balance": {
+          "amount": "10000.00",
+          "tokenId": "KYAJPY",
+          "rail": "cis2",
+          "readAt": "2026-12-05T06:54:50.567Z"
+        },
+        "number": 1679,
+        "name": "Demo Buyer Agent A",
+        "nameFromVerifiedCard": true,
+        "watch": {
+          "agentId": "8f06000000000000",
+          "checkedAt": "2026-12-05T06:54:50.075Z",
+          "cap": "¥30,000.00",
+          "statusCheckedAt": "2026-12-05T06:54:50.075Z",
+          "detailsCheckedAt": "2026-12-05T06:54:48.576Z",
+          "badgeValid": true,
+          "balance": "¥10,000.00",
+          "aboveCap": false,
+          "card": {
+            "uri": "https://gist.githubusercontent.com/WonderParty/7688a87df0c4b6b9790cb7c551f7ddd2/raw/c2faec4493cd99aed7cb3731f2d7e6abf2e2afd3/demo-buyer-agent-a.json",
+            "name": "Demo Buyer Agent A",
+            "hashMatches": true,
+            "detail": "served card bytes hash to the pinned value"
+          },
+          "allowListed": true,
+          "denyListed": false,
+          "registryStatus": "active"
+        }
+      },
+      {
+        "agentId": "9006000000000000",
+        "wallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+        "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+        "tier": 3,
+        "status": "active",
+        "balanceCap": "0.00",
+        "expiresAt": "2027-03-05T02:39:59.051Z",
+        "approvedAt": "2026-12-05T02:39:59.051Z",
+        "lastDecision": {
+          "seq": 24,
+          "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
+        },
+        "balance": {
+          "amount": "100.00",
+          "tokenId": "KYAJPY",
+          "rail": "cis2",
+          "readAt": "2026-12-05T06:54:50.566Z"
+        },
+        "number": 1680,
+        "name": "Demo FX Data Seller",
+        "nameFromVerifiedCard": true,
+        "watch": {
+          "agentId": "9006000000000000",
+          "checkedAt": "2026-12-05T06:54:44.933Z",
+          "cap": "¥0.00",
+          "statusCheckedAt": "2026-12-05T06:54:44.933Z",
+          "detailsCheckedAt": "2026-12-05T06:53:50.751Z",
+          "badgeValid": true,
+          "balance": "¥100.00",
+          "card": {
+            "uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
+            "name": "Demo FX Data Seller",
+            "hashMatches": true,
+            "detail": "served card bytes hash to the pinned value"
+          },
+          "allowListed": true,
+          "denyListed": false,
+          "registryStatus": "active"
+        }
+      },
+      {
+        "agentId": "d706000000000000",
+        "wallet": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
+        "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+        "tier": 2,
+        "status": "frozen",
+        "balanceCap": "30000.00",
+        "dailyLoad": "10000.00",
+        "expiresAt": "2027-01-04T02:40:00.000Z",
+        "approvedAt": "2026-12-05T02:40:57.050Z",
+        "lastDecision": {
+          "seq": 27,
+          "hash": "d3514b0335058a10f060185def64bb85b9310fd255b67cc35926aac7ef8b39d4"
+        },
+        "balance": {
+          "amount": "9900.00",
+          "tokenId": "KYAJPY",
+          "rail": "cis2",
+          "readAt": "2026-12-05T06:54:50.566Z"
+        },
+        "number": 1751,
+        "watch": null
+      },
+      {
+        "agentId": "a106000000000000",
+        "wallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+        "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+        "tier": 1,
+        "status": "active",
+        "balanceCap": "1000.00",
+        "expiresAt": "2026-12-12T04:56:10.442Z",
+        "approvedAt": "2026-12-05T04:56:10.442Z",
+        "lastDecision": {
+          "seq": 30,
+          "hash": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e"
+        },
+        "balance": {
+          "amount": "500.00",
+          "tokenId": "KYAJPY",
+          "rail": "cis2",
+          "readAt": "2026-12-05T06:54:50.569Z"
+        },
+        "number": 1697,
+        "name": "Demo Self-Serve Agent C",
+        "nameFromVerifiedCard": true,
+        "watch": {
+          "agentId": "a106000000000000",
+          "checkedAt": "2026-12-05T06:54:46.438Z",
+          "cap": "¥1,000.00",
+          "statusCheckedAt": "2026-12-05T06:54:46.438Z",
+          "detailsCheckedAt": "2026-12-05T06:53:52.757Z",
+          "badgeValid": true,
+          "balance": "¥500.00",
+          "aboveCap": false,
+          "card": {
+            "uri": "https://gist.githubusercontent.com/WonderParty/32aeac6f4b19bee955b836cd9f2c9a2c/raw/ac816a3716ba5d5c65d0b5f2ce0a4425da910611/demo-self-serve-agent-c.json",
+            "name": "Demo Self-Serve Agent C",
+            "hashMatches": true,
+            "detail": "served card bytes hash to the pinned value"
+          },
+          "allowListed": true,
+          "denyListed": false,
+          "registryStatus": "active"
+        }
+      }
+    ]
+  }
+}

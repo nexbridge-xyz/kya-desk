@@ -1,0 +1,12 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "selfServe": {
+      "day": "2026-12-05",
+      "timeZone": "Asia/Tokyo",
+      "approved": 1,
+      "max": 20
+    }
+  }
+}

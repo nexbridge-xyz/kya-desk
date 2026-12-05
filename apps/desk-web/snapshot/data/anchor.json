@@ -1,0 +1,32 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "head": {
+      "seq": 34,
+      "hash": "1b4405e7e8c736b8f991aedfb5f5065510ccc7d841977e66cd4684aaf514615f"
+    },
+    "lastAnchor": {
+      "seq": 33,
+      "at": "2026-12-05T05:09:06.125Z",
+      "payload": {
+        "head": {
+          "seq": 32,
+          "hash": "f6fc70a4d7e701aabe279edfb73dd5d85c336efc1ce1446d389fc702131c992e"
+        },
+        "format": "KYAH/1",
+        "reason": "after the drill that started 2026-12-05T05:07:55.377Z (complete)",
+        "tx": {
+          "hash": "f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed",
+          "blockHash": "cf2d859e6ffb81b612679f2aeb70ca6b580cfc75dddb3076f20526d183ee6c86",
+          "finalizedAt": "2026-12-05T05:09:03.341Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed",
+          "outcome": "success"
+        }
+      }
+    },
+    "headAnchored": false,
+    "anchoring": true,
+    "lastFailure": null
+  }
+}
