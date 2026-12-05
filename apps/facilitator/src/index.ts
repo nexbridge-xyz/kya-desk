@@ -7,7 +7,7 @@
  * facilitator that ships in the official `@x402/concordium` package.
  *
  * Sponsor: `desk-ops`, the issuer's operations account (the only key this process loads).
- * Asset: CCD until KYAJPY is issued (KYA_X402_ASSET, see config.ts).
+ * Asset: CCD (KYA_X402_ASSET, see config.ts); a PLT only in the PLT case.
  */
 import { CcdAmount } from '@concordium/web-sdk';
 import {
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
   const address = await app.listen({ host: settings.host, port: settings.port });
   console.log(
     `facilitator listening on ${address} | ${settings.network} | asset ${settings.asset}` +
-      `${settings.asset === CCD ? ' (placeholder until KYAJPY is issued)' : ''}` +
+      `${settings.asset === CCD ? ' (x402 pays in CCD or a PLT, not in the KYAJPY contract token)' : ''}` +
       ` | sponsor desk-ops ${sponsor} (${ccd} CCD available) | pays fees for ${settings.payTo.join(', ')}`,
   );
 }

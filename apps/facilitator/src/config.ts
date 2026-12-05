@@ -1,8 +1,10 @@
 /**
  * Facilitator settings. Only public values and paths are read here, never keys.
  *
- * Asset: KYAJPY is requested from Concordium but not issued yet. Until it is, the x402 loop runs
- * in CCD (`KYA_X402_ASSET=CCD`, the default). Switch with `KYA_X402_ASSET=KYAJPY` once it exists.
+ * Asset: CCD (`KYA_X402_ASSET=CCD`, the default). The x402 `exact` scheme pays in CCD or a PLT,
+ * not in a contract token, so the KYAJPY contract token (CIS-2) is never an x402 asset here.
+ * PLT case: a KYAJPY PLT is requested from Concordium but not issued; if it is, set
+ * `KYA_X402_ASSET` to its id.
  */
 import { TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
 import type { KyaConfig } from '@kya-desk/kya-core';
@@ -14,7 +16,7 @@ export interface FacilitatorSettings {
   port: number;
   /** CAIP-2 network id, e.g. "ccd:4221332d34e1694168c2a0c0b3fd0f27" for testnet. */
   network: string;
-  /** "CCD" or a PLT token id such as "KYAJPY". */
+  /** "CCD" or a PLT token id (PLT case). */
   asset: string;
   /** Recipients the sponsor pays fees for. Anything else is refused before any fee is spent. */
   payTo: readonly string[];
