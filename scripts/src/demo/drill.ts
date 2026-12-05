@@ -9,7 +9,7 @@
  * 3. owner-b revokes #1751 in the CIS-8004 registry;
  * 4. the Desk's watcher sees the revocation and puts agent-b on the deny list (this script only
  *    waits for the Desk's freeze entry; it never freezes anything itself);
- * 5. the attacker repeats the same transfer: rejected by the chain (the PLT, or on route 2 the
+ * 5. the attacker repeats the same transfer: rejected by the token (the chain for the PLT, or the
  *    CIS-2 contract's own list check);
  * 6. agent-a, listed and not frozen, pays desk-ops, which is on no allow list: rejected.
  * Freeze time = block time of the freeze minus block time of the revocation, both on chain.

@@ -14,7 +14,12 @@ import path from 'node:path';
 import { AccountAddress, TransactionHash, TransactionStatusEnum } from '@concordium/web-sdk';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { scriptContext } from '../lib/context.js';
-import { agentLabel, contractReason, decisionTxLabels } from '../lib/ledger-labels.js';
+import {
+  agentLabel,
+  contractReason,
+  decisionTxLabels,
+  rejectedByPhrase,
+} from '../lib/ledger-labels.js';
 
 interface Entry {
   group: string;
@@ -490,7 +495,7 @@ async function main(): Promise<void> {
           ? 'none'
           : `${ccd(r.costMicroCcd)}, ${who(r.paidBy) ?? '—'}`;
       lines.push(
-        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ` — **rejected** by the chain (${r.rejectedBy ?? 'no reason given'}${r.reason ? `: ${r.reason}` : ''})` : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
+        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ` — **${rejectedByPhrase(r.rejectedBy).replace(/^rejected/, 'rejected**')} (${r.rejectedBy ?? 'no reason given'}${r.reason ? `: ${r.reason}` : ''})` : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
       );
     }
     lines.push('');
