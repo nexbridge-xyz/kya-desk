@@ -13,7 +13,15 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { REPO_ROOT, RegistryReader, toDecimalString } from '@kya-desk/kya-core';
-import type { Address, EvidenceEntry, EvidenceLog, TokenInfo, TokenRail } from '@kya-desk/kya-core';
+import type {
+  Address,
+  EvidenceEntry,
+  EvidenceLog,
+  RailToken,
+  TokenInfo,
+  TokenRail,
+} from '@kya-desk/kya-core';
+import type { AnchorFailure } from './anchoring.js';
 import type { Desk } from './desk.js';
 import { latestCensus, latestDrill } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
@@ -37,6 +45,10 @@ export interface ServerDeps {
   build?: { commit: string; dirty: boolean; startedAt: string };
   /** The evidence log's path relative to the repository, for /kya/status. */
   evidenceLog?: string;
+  /** The token the rail's steps use, as the log's rail.switch names it. */
+  token?: RailToken;
+  /** The last failed head anchor since the last one that went through, if anchoring runs. */
+  anchorFailure?: () => AnchorFailure | null;
 }
 
 const body = (value: unknown): Record<string, unknown> =>
@@ -172,7 +184,22 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     rail: deps.rail.kind,
     network: deps.network,
     evidenceLog: deps.evidenceLog,
+    token: deps.token,
   }));
+  // The log's head and the last head anchor: "head not anchored yet" until they match.
+  app.get('/kya/anchor', () => {
+    const head = deps.evidence.entries().at(-1);
+    const last = deps.desk.lastHeadAnchor();
+    return {
+      ok: true,
+      head: head ? { seq: head.seq, hash: head.hash } : null,
+      lastAnchor: last ?? null,
+      // Anchored when nothing but the anchor entry itself came after the anchored head.
+      headAnchored: !!head && !!last && last.seq === head.seq,
+      anchoring: !!deps.anchorFailure,
+      lastFailure: deps.anchorFailure?.() ?? null,
+    };
+  });
   app.get('/kya/self-serve', () => ({ ok: true, selfServe: deps.desk.selfServeToday() }));
   app.get<{ Querystring: { agentId?: string } }>('/evidence', evidence);
 

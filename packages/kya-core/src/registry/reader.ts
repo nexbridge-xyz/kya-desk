@@ -16,6 +16,10 @@ import {
 import type { ConcordiumGRPCClient } from '@concordium/web-sdk';
 import type { RegistryAgent } from '../types.js';
 
+/** Lowercase hex of some bytes, without Buffer (the reader also runs in browsers). */
+const toHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
 export const CIS8004_CONTRACT_NAME = ContractName.fromString('CIS-8004');
 const CONTRACT_NAME = CIS8004_CONTRACT_NAME;
 
@@ -101,14 +105,15 @@ export class RegistryReader {
 
   /** Token ids are u64, rendered by the schema as 16 lowercase hex chars, little-endian. */
   static tokenIdFromNumber(n: bigint | number): string {
-    const buf = Buffer.alloc(8);
-    buf.writeBigUInt64LE(BigInt(n));
-    return buf.toString('hex');
+    const bytes = new Uint8Array(8);
+    new DataView(bytes.buffer).setBigUint64(0, BigInt(n), true);
+    return toHex(bytes);
   }
 
   static tokenIdToNumber(tokenId: string): bigint {
     if (!/^[0-9a-f]{16}$/.test(tokenId)) throw new Error(`not a CIS-8004 token id: ${tokenId}`);
-    return Buffer.from(tokenId, 'hex').readBigUInt64LE();
+    const bytes = Uint8Array.from(tokenId.match(/../g)!, (h) => parseInt(h, 16));
+    return new DataView(bytes.buffer).getBigUint64(0, true);
   }
 
   private async view(entrypoint: string, parameter: unknown): Promise<unknown> {
@@ -154,7 +159,7 @@ export class RegistryReader {
       ownerAccount: AccountAddress.fromBase58(raw.owner_account).address,
       ...(wallet ? { agentWallet: AccountAddress.fromBase58(wallet).address } : {}),
       ...(uri ? { agentUri: uri } : {}),
-      ...(hash ? { metadataHash: Buffer.from(hash.map(Number)).toString('hex') } : {}),
+      ...(hash ? { metadataHash: toHex(Uint8Array.from(hash.map(Number))) } : {}),
       registeredAt: raw.registered_at,
       status: 'Active' in raw.status ? 'active' : 'revoked',
       ...(revokedAt ? { revokedAt } : {}),

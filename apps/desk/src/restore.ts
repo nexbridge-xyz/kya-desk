@@ -15,6 +15,7 @@ import { parseAmount } from '@kya-desk/kya-core';
 import type {
   EvidenceEntry,
   FakeRail,
+  FreezeRecord,
   RailSwitchPayload,
   RailToken,
   TokenRail,
@@ -131,6 +132,22 @@ export async function restoreFromEvidence(
         lastDecision: { seq: e.seq, hash: e.hash },
       });
       if (fake && !(await fake.isAllowed(r.agentWallet))) await fake.allow(r.agentWallet);
+    } else if ((e.kind === 'freeze' || e.kind === 'offboard') && e.agentId && i >= from) {
+      // A stopped listing stays stopped across restarts; a later approval lists it again.
+      const p = e.payload as FreezeRecord;
+      const agent = store.agent(e.agentId);
+      if (!agent || (p.tx && p.tx.outcome !== 'success')) continue;
+      store.putAgent({
+        ...agent,
+        status: e.kind === 'freeze' ? 'frozen' : 'offboarded',
+        stopped: { trigger: p.trigger.kind, at: p.triggeredAt },
+      });
+      if (fake && e.kind === 'freeze' && !(await fake.isDenied(agent.agentWallet))) {
+        await fake.deny(agent.agentWallet);
+      }
+      if (fake && e.kind === 'offboard' && (await fake.isAllowed(agent.agentWallet))) {
+        await fake.disallow(agent.agentWallet);
+      }
     } else if (e.kind === 'load' && e.agentId && i >= from) {
       const p = e.payload as LoadPayload;
       const agent = store.agent(e.agentId);

@@ -12,8 +12,9 @@
  *   5. setAgentURI         the owner pins the URL and the SHA-256 of the served bytes
  *   6. check-badge         badge_valid must be true
  *
- * `--role agent-c` processes one agent only. agent-c is the self-serve demo agent (owner-b's),
- * for a real Tier 1 application from the apply page; agent-b stays reserved for the drill.
+ * `--role <role>` processes one agent only. agent-c is the self-serve demo agent (owner-b's),
+ * for a real Tier 1 application from the apply page; agent-b (also owner-b's) is the drill
+ * agent, onboarded at Tier 2 and revoked in the drill.
  *
  * Idempotent: progress is kept in evidence/phase1/agents.json and every step is skipped when
  * the chain already shows it. Card text is neutral on purpose until 2026-12-08.
@@ -44,7 +45,7 @@ import { scriptContext } from '../lib/context.js';
 const { config, writer, reader, badges, publicLimiter } = scriptContext();
 
 interface AgentSpec {
-  role: 'agent-a' | 'seller' | 'agent-c';
+  role: 'agent-a' | 'seller' | 'agent-c' | 'agent-b';
   owner: string;
   wallet: string;
   file: string;
@@ -105,6 +106,25 @@ const SPECS: AgentSpec[] = [
           name: 'Pay per call',
           description: 'Pays for small API calls with a testnet token.',
           tags: ['payments', 'x402', 'testnet'],
+        },
+      ],
+    },
+  },
+  {
+    role: 'agent-b',
+    owner: 'owner-b',
+    wallet: 'agent-b',
+    file: 'demo-drill-agent-b.json',
+    card: {
+      name: 'Demo Drill Agent B',
+      description:
+        'Testnet demo agent used for a security drill: its key is treated as leaked, its owner revokes it, and its wallet is frozen. Testnet only; not a production service.',
+      skills: [
+        {
+          id: 'pay-per-call',
+          name: 'Pay per call',
+          description: 'Pays for small API calls with a testnet token.',
+          tags: ['payments', 'testnet'],
         },
       ],
     },

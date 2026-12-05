@@ -1,0 +1,21 @@
+[package]
+name = "kyajpy-cis2"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Testnet fallback for KYAJPY: a CIS-2 token with allow list, deny list, pause, and issuer mint and burn."
+publish = false
+
+[dependencies]
+concordium-std = "=11.0.0"
+concordium-cis2 = "=7.0.1"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "=5.0.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1

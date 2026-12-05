@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "network": "testnet",
+  "rail": "cis2",
+  "agentId": "d706000000000000",
+  "agentWallet": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
+  "startedAt": "2026-12-05T05:07:55.377Z",
+  "updatedAt": "2026-12-05T05:08:30.255Z",
+  "status": "complete",
+  "steps": [
+    {
+      "id": "leak",
+      "label": "The agent key leaks",
+      "expect": "The attacker uses it straight from the SDK, not through our apps.",
+      "status": "done",
+      "startedAt": "2026-12-05T05:07:55.378Z",
+      "note": "The attacker script read agent-b's key file and signs with it directly through the SDK.",
+      "passed": true,
+      "at": "2026-12-05T05:07:55.378Z"
+    },
+    {
+      "id": "attackerPays",
+      "label": "Attacker pays the seller ¥100",
+      "expect": "Goes through: the key is live.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-05T05:07:55.379Z",
+      "tx": {
+        "hash": "606e8cfddcaeb3704e4f891695815353f83b35f15926b1d43266248198bad854",
+        "outcome": "success",
+        "blockHash": "f869d2ef1f16b6804ff3a1ee3f6ad26ed6ac71bab6b841d61bf6c53818fc11d8",
+        "blockTime": "2026-12-05T05:07:59.341Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/606e8cfddcaeb3704e4f891695815353f83b35f15926b1d43266248198bad854"
+      },
+      "passed": true,
+      "at": "2026-12-05T05:08:02.105Z"
+    },
+    {
+      "id": "ownerRevokes",
+      "label": "Owner revokes the agent in the registry",
+      "expect": "CIS-8004 status becomes Revoked.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-05T05:08:02.105Z",
+      "tx": {
+        "hash": "18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca",
+        "outcome": "success",
+        "blockHash": "6c5f01a8fe094bc34055f5dd21997c914c38f599503aaa24419b942a21874e9a",
+        "blockTime": "2026-12-05T05:08:07.341Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca"
+      },
+      "passed": true,
+      "at": "2026-12-05T05:08:10.261Z"
+    },
+    {
+      "id": "freeze",
+      "label": "Watcher freezes the wallet",
+      "expect": "Wallet added to the KYAJPY deny list.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-05T05:08:10.262Z",
+      "tx": {
+        "hash": "6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a",
+        "outcome": "success",
+        "blockHash": "df56abb3b7b493d189985b29bee0c635ac7fa4b71b1aef6795eb9c49041724c4",
+        "blockTime": "2026-12-05T05:08:15.341Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a"
+      },
+      "passed": true,
+      "at": "2026-12-05T05:08:18.298Z"
+    },
+    {
+      "id": "attackerRetries",
+      "label": "Attacker repeats the same transfer",
+      "expect": "Rejected by the chain.",
+      "expectOutcome": "rejected",
+      "status": "done",
+      "startedAt": "2026-12-05T05:08:18.299Z",
+      "tx": {
+        "hash": "02ba26b0f981afa458ebd0a0df9ca171faad844e9e06bf47f6962585804b5103",
+        "outcome": "rejected",
+        "rejectReason": "contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {\"reason\":\"sender in deny list\"})",
+        "blockHash": "da542a139b7354d1ffd677bd985b1d8171962b8dfceb2409b89352cac45ca22c",
+        "blockTime": "2026-12-05T05:08:21.341Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/02ba26b0f981afa458ebd0a0df9ca171faad844e9e06bf47f6962585804b5103"
+      },
+      "passed": true,
+      "at": "2026-12-05T05:08:24.143Z"
+    },
+    {
+      "id": "unlisted",
+      "label": "Listed wallet pays an unlisted account",
+      "expect": "Rejected by the chain, even before any freeze.",
+      "expectOutcome": "rejected",
+      "status": "done",
+      "startedAt": "2026-12-05T05:08:24.143Z",
+      "tx": {
+        "hash": "070e42741825bdabb7c7e4990d214a8b9c2b239029bcfa8d20d5abf94eb22568",
+        "outcome": "rejected",
+        "rejectReason": "contract <13260,0> rejected kyajpy_cis2.transfer with code -9 (operationNotPermitted {\"reason\":\"recipient not in allow list\"})",
+        "blockHash": "45930529ed67b1a63443293a69482ced0e2891f78e04f3fec279eafbc8a75a39",
+        "blockTime": "2026-12-05T05:08:27.341Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/070e42741825bdabb7c7e4990d214a8b9c2b239029bcfa8d20d5abf94eb22568"
+      },
+      "passed": true,
+      "at": "2026-12-05T05:08:30.254Z"
+    }
+  ],
+  "freezeTime": {
+    "ms": 8000,
+    "seconds": "8.000",
+    "revocation": {
+      "hash": "18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca",
+      "blockTime": "2026-12-05T05:08:07.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca"
+    },
+    "freeze": {
+      "hash": "6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a",
+      "blockTime": "2026-12-05T05:08:15.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a"
+    },
+    "method": "The freeze's finalized block time minus the revocation's finalized block time."
+  },
+  "freezeLatencyMs": 8000
+}

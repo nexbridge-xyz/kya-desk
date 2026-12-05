@@ -41,13 +41,14 @@ company, and the Desk itself holds no personal data.
 | Role | Address | Identity | What it does |
 | --- | --- | --- | --- |
 | owner-a | [46bS4LCW…](https://ccdexplorer.io/testnet/account/46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR) | owner-a | Owns agent-a in the registry. Makes the owner proof and signs the mandate on the owner's side. In the demo a script stands in for this owner's wallet; the Desk never loads its key. |
-| agent-a | [36xYP8BH…](https://ccdexplorer.io/testnet/account/36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63) | owner-a | agent-a's registered wallet. Signs the Desk's one-time challenges and will pay sellers in KYAJPY. |
-| owner-b | [488oswa5…](https://ccdexplorer.io/testnet/account/488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP) | owner-b | Second owner: owns agent-c (#1697), and agent-b for the drill (Phase 3). |
-| agent-b | [3q3U7m9L…](https://ccdexplorer.io/testnet/account/3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp) | owner-b | Second agent wallet, for the drill. |
+| agent-a | [36xYP8BH…](https://ccdexplorer.io/testnet/account/36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63) | owner-a | agent-a's registered wallet. Signs the Desk's one-time challenges and pays the seller over x402 (in CCD so far). |
+| owner-b | [488oswa5…](https://ccdexplorer.io/testnet/account/488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP) | owner-b | Second owner: owns agent-c (#1697) and the drill agent agent-b (#1751). |
+| agent-b | [3q3U7m9L…](https://ccdexplorer.io/testnet/account/3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp) | owner-b | Registered wallet of the drill agent #1751: its key is treated as leaked in the drill. |
 | agent-c | [3m92t4wJ…](https://ccdexplorer.io/testnet/account/3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw) | owner-b | Registered wallet of the self-serve agent #1697, for a real Tier 1 application from the apply page. Signs messages only; holds no CCD. |
+| kya-agent-d | [4QNASjoe…](https://ccdexplorer.io/testnet/account/4QNASjoeGw6bXNxmeqsnRPEf135TZcfJNTYErkzPQ1pasaUgtw) | a test identity in a Browser Wallet | Owner and registered wallet of #1720, for the Browser Wallet path of the apply page. Its key stays in that wallet; no script holds it. |
 | seller | [41ydFbjs…](https://ccdexplorer.io/testnet/account/41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2) | seller | The seller agent's owner and wallet. Tier 3: receives payments, holds no float. |
-| desk-ops | [3p56hS1X…](https://ccdexplorer.io/testnet/account/3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o) | desk-ops | The issuer's operations account. Pays for anchors (`RegisterData`) and will sponsor fees, so the governance key stays out of routine use. |
-| issuer | [37Ta6Zvx…](https://ccdexplorer.io/testnet/account/37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj) | token requester's wallet | KYAJPY's governance account. Used for token governance (allow list, deny list, mint, burn) and treasury transfers, nothing else. It has sent no transaction yet. |
+| desk-ops | [3p56hS1X…](https://ccdexplorer.io/testnet/account/3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o) | desk-ops | The issuer's operations account. Pays for anchors (`RegisterData`) and sponsors x402 fees, so the governance key stays out of routine use. |
+| issuer | [37Ta6Zvx…](https://ccdexplorer.io/testnet/account/37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj) | token requester's wallet | KYAJPY's governance account. Used for token governance (allow list, deny list, mint, burn) and treasury transfers, nothing else. Since 2026-12-05 it is the governance account of the KYAJPY contract token `<13260,0>`. |
 
 ## Agents in the registry
 
@@ -58,22 +59,66 @@ CIS-8004 registry `<12802,0>`, the one the hosted badge service checks against.
 | agent-a | #1679 (`8f06000000000000`) | owner-a | agent-a | [`JyP9WawYY6odg3HPwkBkW`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet) |
 | seller | #1680 (`9006000000000000`) | seller | seller | [`JyP9Wc32U8JZWAXCPbBpy`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet) |
 | agent-c | #1697 (`a106000000000000`) | owner-b | agent-c | [`JyP9WveDJZnLcHZTpoArz`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet) |
+| agent-b | #1751 (`d706000000000000`) | owner-b | agent-b | [`JyP9XwkDbxiTR2PgV2FFf`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XwkDbxiTR2PgV2FFf?network=testnet) |
+| kya-agent-d | #1720 (`b806000000000000`) | kya-agent-d | kya-agent-d | [`JyP9XMpHjAFghA2TF7Cak`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XMpHjAFghA2TF7Cak?network=testnet) |
 
-All three returned `badge_valid: true` (`evidence/phase1/agents.json`). The agent cards are in
-`evidence/phase1/cards/`; their SHA-256 is pinned on chain with `setAgentURI`.
+#1679, #1680, #1697 and #1751 returned `badge_valid: true` (`evidence/phase1/agents.json`). Their agent
+cards are in `evidence/phase1/cards/`; their SHA-256 is pinned on chain with `setAgentURI`.
+
+#1720 was registered on 2026-12-04 through the registry dashboard by kya-agent-d, which is its
+owner and agent wallet:
+[d76a1c18a9a2080e4b15b35cd36ff6d1461f743e83c26decb128869d17a56adc](https://ccdexplorer.io/testnet/transaction/d76a1c18a9a2080e4b15b35cd36ff6d1461f743e83c26decb128869d17a56adc),
+fee 23.182423 CCD. The `metadata_hash` written at registration,
+`4483a07419be754903fecf1e86699918c74c5c952152d38f0b1613f40638c79f`, is not the SHA-256 of its card
+(`evidence/phase1/cards/demo-browser-wallet-agent-d.json`),
+`089c39749c8b56018cb91891ffbf648e5e225ad01c584637c774b482afc7ad32`, so its badge check fails
+(`badge_valid: false`). Fix pending. On 2026-12-05 #1720 applied once from the apply page,
+signed in the Concordium Browser Wallet; the Desk refused it on `badge.valid` alone and
+`wallet.challenge` passed (decision 34, no chain transaction;
+[sign in](screenshots/12-5/step10-1720-sign-in-browser-wallet.png),
+[signature request](screenshots/12-5/step10-1720-wallet-signature-request.png),
+[decision](screenshots/12-5/step10-1720-refused-1440.png)).
 
 ## KYAJPY
 
-Requested from Concordium, not issued yet. Until it is, the Desk runs on `FakeRail`, an in-memory
-token that follows the chain's list rules; its transactions have synthetic hashes and `fake://`
-links, so they cannot be mistaken for chain transactions. Once KYAJPY exists, the first
-governance step is to add the issuer account to its own allow list: transfers check the lists and
-minting does not.
+**KYAJPY is a CIS-2 contract token on testnet, not a Protocol-Level Token.** The KYAJPY PLT has
+been requested from Concordium and is not issued yet; until it is, the Desk runs on this contract
+token, which checks an allow list and a deny list on every transfer, as the PLT would.
+
+- Contract: [`<13260,0>`](https://ccdexplorer.io/testnet/instance/13260/0), module
+  `c06d6210084596ca0247f83ca2113ef3f6ffcc9adb2f500a052a5d2ecfed47c3`, code in
+  [`contracts/kyajpy-cis2`](../contracts/kyajpy-cis2). The Desk's rail for it is
+  [`packages/cis2-rail`](../packages/cis2-rail).
+- Reproducible build: the module built from this repository's source has the same SHA-256 as the
+  module deployed as `<13260,0>`,
+  `c06d6210084596ca0247f83ca2113ef3f6ffcc9adb2f500a052a5d2ecfed47c3` (for a `.wasm.v1` file, its
+  SHA-256 is the module reference). Checked on 2026-12-05 in a fresh clone:
+
+  ```sh
+  cd contracts/kyajpy-cis2
+  cargo concordium test --out concordium-out/module.wasm.v1
+  shasum -a 256 concordium-out/module.wasm.v1
+  ```
+
+  Toolchain as `rust-toolchain.toml` pins it: Rust 1.89.0, target `wasm32v1-none`; built with
+  cargo-concordium 5.0.0.
+- Governance account: the issuer (`37Ta6Zvx…`), fixed at `init`. Symbol KYAJPY, 2 decimals,
+  allow list and deny list on, mint and burn by the issuer.
+- Metadata: a CIS-2 metadata file, SHA-256
+  `6fffd5091008d42bd89a20793f4fb686475528b831031fcec499339386e481d1`, which says "Testnet-only demo
+  yen token. No value, not redeemable."
+
+Evidence log entries 0 to 19 ran on `FakeRail`, an in-memory token that follows the same list
+rules; its transactions have synthetic hashes and `fake://` links, so they cannot be mistaken for
+chain transactions. Entry 20 records the switch to the contract token.
+
+Every transaction for the contract token, the onboarding on it, the head anchors and the freeze
+drill is in the list below, under its own heading.
 
 ## Every transaction
 
 <!-- ledger:start -->
-Generated by `pnpm testnet:ledger --write` on 2026-12-03 from the evidence files, with sender, type, fee and time read from the chain. 52 transactions; all succeeded.
+Generated by `pnpm testnet:ledger --write` on 2026-12-05 from the evidence files, with sender, type, fee and time read from the chain. 81 transactions; all succeeded except the 2 the drill expects the contract to reject.
 
 ### Accounts
 
@@ -112,6 +157,9 @@ Generated by `pnpm testnet:ledger --write` on 2026-12-03 from the evidence files
 | 2026-12-03 13:32:08 | agent-c: register agent #1697 | owner-b | update | 19.114537, owner-b | [342a52c34e…](https://ccdexplorer.io/testnet/transaction/342a52c34e9d74ea6632e606fcd632bbe34ea205eddfa5aa8e1fd452a1069f0d) |
 | 2026-12-03 13:32:20 | agent-c: setAgentWallet (signed by the new wallet) | owner-b | update | 18.327312, owner-b | [5027cf2aa0…](https://ccdexplorer.io/testnet/transaction/5027cf2aa0338c4bf34bac762215a352073451331a05ab6e7cc477d44591350d) |
 | 2026-12-03 13:32:30 | agent-c: setAgentURI (agent card hash pinned) | owner-b | update | 19.406430, owner-b | [8c2cf95290…](https://ccdexplorer.io/testnet/transaction/8c2cf95290992f94fb3896ba34ddab6c6a8a093225041e422a8ee4a5decbbdd8) |
+| 2026-12-04 14:54:54 | agent-b: register agent #1751 | owner-b | update | 18.183638, owner-b | [01a0007c7e…](https://ccdexplorer.io/testnet/transaction/01a0007c7e2dcf1a59285045b42074c44b10a2bdb73aa8b9ae4c077b2744705f) |
+| 2026-12-04 14:55:00 | agent-b: setAgentWallet (signed by the new wallet) | owner-b | update | 17.434752, owner-b | [4c521796b0…](https://ccdexplorer.io/testnet/transaction/4c521796b0b016d8e0e930f971f5b9cb38dad7f303a4258066dce05fe6f3e700) |
+| 2026-12-04 14:55:10 | agent-b: setAgentURI (agent card hash pinned) | owner-b | update | 18.335099, owner-b | [f090fb2810…](https://ccdexplorer.io/testnet/transaction/f090fb28102e124f8cc0748f688a84a41bdf56c0dc5aa81c10ea45effa7235ba) |
 
 ### Owner and business proofs (Phase 1)
 
@@ -161,6 +209,52 @@ Generated by `pnpm testnet:ledger --write` on 2026-12-03 from the evidence files
 | 2026-12-03 08:29:58 | agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (MCP over HTTP) | agent-a | transferWithMemo | 6.167857, desk-ops | [71a2868865…](https://ccdexplorer.io/testnet/transaction/71a286886588932984e6e36eef1dd49ab23532ada3f5cda2dc2270bf4e76ece6) |
 | 2026-12-03 09:27:16 | agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (CLI, with the Desk) | agent-a | transferWithMemo | 6.099108, desk-ops | [9af1b74594…](https://ccdexplorer.io/testnet/transaction/9af1b745941cb359164a5d56dc89b5d23f1a1d4b0dd842a549c91a651d97e6d5) |
 | 2026-12-03 09:27:30 | agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (MCP over HTTP, with the Desk) | agent-a | transferWithMemo | 6.099108, desk-ops | [532faf583b…](https://ccdexplorer.io/testnet/transaction/532faf583b7f8093af4e26dfa22693fb55c865c952d1ad60be16e72643cbd6c2) |
+| 2026-12-05 04:56:57 | agent-a (#1679) pays the seller 0.05 CCD over x402 (agent payment log, 2026-12-05) | agent-a | transferWithMemo | 6.525449, desk-ops | [a49c852c19…](https://ccdexplorer.io/testnet/transaction/a49c852c19eb1fd15e1b5c32d5a3a26e1a352d7b76774a6b64b0101003e378a7) |
+
+### KYAJPY contract token
+
+| Time (UTC) | What | Sent by | Type | Fee (CCD), paid by | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 02:33:55 | Deploy the KYAJPY CIS-2 module | desk-ops | deployModule | 711.221361, desk-ops | [43530b8d63…](https://ccdexplorer.io/testnet/transaction/43530b8d632bd21975e21a006acf3f1170cbb5d7ab3af02862c647efc0defdc6) |
+| 2026-12-05 02:34:01 | Initialize the contract <13260,0>; the issuer is its governance account | issuer | initContract | 14.952337, issuer | [709821812b…](https://ccdexplorer.io/testnet/transaction/709821812b8fd4adac86439b5444ebd903931f734d0626a9cfcf83f52fa93db6) |
+| 2026-12-05 02:34:07 | Mint the initial supply to the issuer's treasury | issuer | update | 11.334362, issuer | [03ab791ca8…](https://ccdexplorer.io/testnet/transaction/03ab791ca87310a39cee0c464defce7db05c964c6a01be34426867b65efa7f69) |
+| 2026-12-05 02:34:13 | Add the issuer to its own allow list | issuer | update | 11.520653, issuer | [ad989d6ab9…](https://ccdexplorer.io/testnet/transaction/ad989d6ab94a39f2266735915e938e20ee02f012290d3de7bf33837a45c71067) |
+
+### Evidence log head anchors
+
+| Time (UTC) | What | Sent by | Type | Fee (CCD), paid by | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 02:39:03 | Head entry 20 anchored in evidence #21, reason: daily | desk-ops | registerData | 4.980844, desk-ops | [789dda6d13…](https://ccdexplorer.io/testnet/transaction/789dda6d139a626e02ef95afb36f3929d22c4202f0ef8415ae812b4f54e7ce4a) |
+| 2026-12-05 05:09:03 | Head entry 32 anchored in evidence #33, reason: after the drill that started 2026-12-05T05:07:55.377Z (complete) | desk-ops | registerData | 4.947654, desk-ops | [f703a63653…](https://ccdexplorer.io/testnet/transaction/f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed) |
+
+### Onboarding on the KYAJPY contract token
+
+| Time (UTC) | What | Sent by | Type | Fee (CCD), paid by | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 02:39:21 | agent-a (#1679), Tier 2, approved (evidence #22): proof request anchor | desk-ops | registerData | 5.137721, desk-ops | [d41adf4e4a…](https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207) |
+| 2026-12-05 02:39:33 | agent-a (#1679), Tier 2, approved (evidence #22): audit record anchor | desk-ops | registerData | 5.137721, desk-ops | [5db3624b2e…](https://ccdexplorer.io/testnet/transaction/5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c) |
+| 2026-12-05 02:39:39 | agent-a (#1679), Tier 2, approved (evidence #22): added to the allow list | issuer | update | 12.275624, issuer | [2288a3b59f…](https://ccdexplorer.io/testnet/transaction/2288a3b59fd3ae3f7a356def717e2efbe13d6e0c5334832a804f439c5d3655c1) |
+| 2026-12-05 02:39:45 | agent-a (#1679), Tier 2, approved (evidence #22): first load, ¥10,000.00 | issuer | update | 15.236676, issuer | [c425b8d715…](https://ccdexplorer.io/testnet/transaction/c425b8d715fe326e15581449e99dcefb506d3e0c28e4732715ac821482ad7b5d) |
+| 2026-12-05 02:39:51 | seller (#1680), Tier 3, approved (evidence #24): proof request anchor | desk-ops | registerData | 5.137721, desk-ops | [0fd6f96204…](https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107) |
+| 2026-12-05 02:40:01 | seller (#1680), Tier 3, approved (evidence #24): audit record anchor | desk-ops | registerData | 5.137721, desk-ops | [de28b53239…](https://ccdexplorer.io/testnet/transaction/de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b) |
+| 2026-12-05 02:40:07 | seller (#1680), Tier 3, approved (evidence #24): added to the allow list | issuer | update | 11.844212, issuer | [702dadf0cb…](https://ccdexplorer.io/testnet/transaction/702dadf0cbe4f8d16d0e5b240c7efbf47a55c023b6ce04fdb21ae01c1f1452f0) |
+| 2026-12-05 02:40:15 | agent-a (#1679), Tier 2, rejected (evidence #26): proof request anchor | desk-ops | registerData | 5.137721, desk-ops | [e1d1a3d1db…](https://ccdexplorer.io/testnet/transaction/e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9) |
+| 2026-12-05 02:40:49 | agent-b (#1751), Tier 2, approved (evidence #27): proof request anchor | desk-ops | registerData | 5.137721, desk-ops | [022803e6aa…](https://ccdexplorer.io/testnet/transaction/022803e6aae7abd3d85723df4f8263e9156b83376f9813e4d8decf4782196100) |
+| 2026-12-05 02:40:59 | agent-b (#1751), Tier 2, approved (evidence #27): audit record anchor | desk-ops | registerData | 5.137721, desk-ops | [1e1a99346e…](https://ccdexplorer.io/testnet/transaction/1e1a99346e546c261163f01abfc27c7f128199ecc95f4188c137c26a3c874309) |
+| 2026-12-05 02:41:05 | agent-b (#1751), Tier 2, approved (evidence #27): added to the allow list | issuer | update | 11.746164, issuer | [84ef3d5ae2…](https://ccdexplorer.io/testnet/transaction/84ef3d5ae2d0f1c971911931d33e617a483ff3f96a8546618e017cffa0eda940) |
+| 2026-12-05 02:41:11 | agent-b (#1751), Tier 2, approved (evidence #27): first load, ¥10,000.00 | issuer | update | 15.422968, issuer | [7dc9acdbdd…](https://ccdexplorer.io/testnet/transaction/7dc9acdbdd65bd0e561c39f448b55e6aa275bff4316dfcff8deb047048d71fe1) |
+| 2026-12-05 04:56:13 | agent-c (#1697), Tier 1, approved (evidence #30): added to the allow list | issuer | update | 11.755547, issuer | [b66147b293…](https://ccdexplorer.io/testnet/transaction/b66147b293da421e6b3918b083831eec7282fbbcd1dc472730e6ad69895ec105) |
+| 2026-12-05 04:56:19 | agent-c (#1697), Tier 1, approved (evidence #30): first load, ¥500.00 | issuer | update | 15.407850, issuer | [d5b863a1f1…](https://ccdexplorer.io/testnet/transaction/d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b) |
+
+### Freeze drill
+
+| Time (UTC) | What | Sent by | Type | Fee (CCD), paid by | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 05:07:59 | Drill: Attacker pays the seller ¥100 | agent-b | update | 14.570255, agent-b | [606e8cfddc…](https://ccdexplorer.io/testnet/transaction/606e8cfddcaeb3704e4f891695815353f83b35f15926b1d43266248198bad854) |
+| 2026-12-05 05:08:07 | Drill: Owner revokes the agent in the registry | owner-b | update | 18.953018, owner-b | [18ea6ca2c2…](https://ccdexplorer.io/testnet/transaction/18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca) |
+| 2026-12-05 05:08:15 | Drill: Watcher freezes the wallet | issuer | update | 11.531539, issuer | [6aa2e7b7a3…](https://ccdexplorer.io/testnet/transaction/6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a) |
+| 2026-12-05 05:08:21 | Drill: Attacker repeats the same transfer — **rejected** by the chain (RejectedReceive, kyajpy_cis2.transfer, code -6: sender in deny list) | agent-b | failed | 7.207212, agent-b | [02ba26b0f9…](https://ccdexplorer.io/testnet/transaction/02ba26b0f981afa458ebd0a0df9ca171faad844e9e06bf47f6962585804b5103) |
+| 2026-12-05 05:08:27 | Drill: Listed wallet pays an unlisted account — **rejected** by the chain (RejectedReceive, kyajpy_cis2.transfer, code -9: recipient not in allow list) | agent-a | failed | 7.275388, agent-a | [070e427418…](https://ccdexplorer.io/testnet/transaction/070e42741825bdabb7c7e4990d214a8b9c2b239029bcfa8d20d5abf94eb22568) |
 
 ### Completeness check
 
@@ -169,12 +263,12 @@ For each account, the transactions it sent according to the chain (next nonce mi
 | Account | Address | Sent (chain) | Listed | Match |
 | --- | --- | --- | --- | --- |
 | owner-a | [46bS4LCWy1…](https://ccdexplorer.io/testnet/account/46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR) | 4 | 4 | yes |
-| agent-a | [36xYP8BHdS…](https://ccdexplorer.io/testnet/account/36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63) | 5 | 5 | yes |
-| owner-b | [488oswa5zb…](https://ccdexplorer.io/testnet/account/488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP) | 3 | 3 | yes |
-| agent-b | [3q3U7m9L18…](https://ccdexplorer.io/testnet/account/3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp) | 0 | 0 | yes |
+| agent-a | [36xYP8BHdS…](https://ccdexplorer.io/testnet/account/36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63) | 7 | 7 | yes |
+| owner-b | [488oswa5zb…](https://ccdexplorer.io/testnet/account/488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP) | 7 | 7 | yes |
+| agent-b | [3q3U7m9L18…](https://ccdexplorer.io/testnet/account/3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp) | 2 | 2 | yes |
 | agent-c | [3m92t4wJg2…](https://ccdexplorer.io/testnet/account/3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw) | 0 | 0 | yes |
 | seller | [41ydFbjscu…](https://ccdexplorer.io/testnet/account/41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2) | 2 | 2 | yes |
-| desk-ops | [3p56hS1XeX…](https://ccdexplorer.io/testnet/account/3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o) | 25 | 25 | yes |
-| issuer | [37Ta6Zvx7X…](https://ccdexplorer.io/testnet/account/37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj) | 0 | 0 | yes |
+| desk-ops | [3p56hS1XeX…](https://ccdexplorer.io/testnet/account/3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o) | 35 | 35 | yes |
+| issuer | [37Ta6Zvx7X…](https://ccdexplorer.io/testnet/account/37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj) | 11 | 11 | yes |
 
 <!-- ledger:end -->

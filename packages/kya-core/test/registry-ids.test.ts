@@ -8,6 +8,19 @@ describe('CIS-8004 token ids', () => {
     expect(RegistryReader.tokenIdFromNumber(1650)).toBe('7206000000000000');
   });
 
+  it('renders the registry ids without Buffer, and reads them back', () => {
+    const cases: Array<[bigint, string]> = [
+      [0n, '0000000000000000'],
+      [1679n, '8f06000000000000'],
+      [1697n, 'a106000000000000'],
+      [2n ** 64n - 1n, 'ffffffffffffffff'],
+    ];
+    for (const [n, hex] of cases) {
+      expect(RegistryReader.tokenIdFromNumber(n)).toBe(hex);
+      expect(RegistryReader.tokenIdToNumber(hex)).toBe(n);
+    }
+  });
+
   it('round-trips', () => {
     for (const n of [0n, 1n, 255n, 256n, 1650n, 2n ** 63n]) {
       expect(RegistryReader.tokenIdToNumber(RegistryReader.tokenIdFromNumber(n))).toBe(n);

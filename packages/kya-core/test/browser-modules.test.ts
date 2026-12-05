@@ -1,6 +1,7 @@
 /**
  * The modules desk-web imports in the browser (the package's subpath exports other than ".")
  * import nothing from Node and nothing that does: only each other and type-only imports.
+ * "./browser" re-exports from deeper modules; browser-entry.test.ts follows its whole graph.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
   exports: Record<string, string>;
 };
 const browserModules = Object.entries(pkg.exports)
-  .filter(([subpath]) => subpath !== '.')
+  .filter(([subpath]) => subpath !== '.' && subpath !== './browser')
   .map(([, file]) => file.replace('./src/', ''));
 const allowed = new Set(browserModules.map((f) => `./${f.replace(/\.ts$/, '.js')}`));
 

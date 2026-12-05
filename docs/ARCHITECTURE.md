@@ -16,7 +16,7 @@ phases.
 | Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
-| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. Freezing a wallet on chain when its agent is revoked is *planned* (Phase 3). | `apps/desk` |
+| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. A failed badge does not freeze: it blocks new applications and shows in the watch view, because a badge can fail for reasons outside the agent's control (its card host is down), while a freeze is a deny-list entry only the issuer lifts; freezes stay tied to revocation in the registry. Run on chain in the 2026-12-05 drill on the KYAJPY contract token: the freeze followed the revocation by 8 seconds ([JUDGES.md, section 4](JUDGES.md#4-the-freeze-drill-on-chain-1-minute)). | `apps/desk` |
 
 ## How the pieces connect
 
@@ -154,8 +154,9 @@ mainnet the issuer's compliance team owns them.
 7. **The Desk runs its own proof checks.** It runs each verification step from the SDK itself
    (the request anchor, the proof, the credential's status) and checks that the proof is bound to
    this agent, wallet and challenge, so every check appears by name in the decision record.
-8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `FakeRail` follows the
-   same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
+8. **One token interface, three rails.** `PltRail` is for the KYAJPY PLT once it is issued;
+   `Cis2Rail` uses the KYAJPY CIS-2 contract token on testnet today; `FakeRail` applies the same
+   list rules in memory, for tests and local runs. FakeRail's transactions carry synthetic hashes
    and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
    hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
    move to another rail, names the token exactly (the PLT's token id, or the CIS-2 contract and
@@ -168,11 +169,18 @@ mainnet the issuer's compliance team owns them.
    entries, every `rail.switch` and every annotation about an entry it returns.
 9. **Evidence log.** JSONL, one entry per line; each entry's hash covers the previous entry's hash
    (JCS, SHA-256), so a changed, removed or reordered line is detected
-   (`pnpm evidence:verify`). Anchoring the log's head on chain is *planned* for Phase 3: after
-   each drill and once a day. Until then the UI shows "head not anchored yet".
+   (`pnpm evidence:verify`). On a chain rail the Desk anchors the log's head after a drill, and otherwise once 24 hours have passed since the last anchor and the log has grown. A restart or a rail switch alone does not anchor: desk-ops sends 45 bytes of RegisterData (`KYAH`, a version, the head's seq and
+   hash) and the Desk records an `anchor` entry naming that head. `GET /kya/anchor` tells the UI
+   whether the current head is anchored; until the first anchor it shows "head not anchored yet".
+   A failed anchor never stops the Desk: it is printed, shown at `GET /kya/anchor`
+   (`lastFailure`) and tried again after 1, 2, 4 … minutes, at most 30. On testnet the head has been
+   anchored since 2026-12-05 (log entries 21 and 33).
 
    **Known gap: a decision is written after its chain actions.** The Desk appends the decision
    record only once the allow-list entry and the first load have finished, so a crash between
-   them would leave a listed or loaded wallet with no evidence entry. `pnpm verify` (*planned*,
-   Phase 3) compares the chain with the log and reports any such wallet. If it is cheap after
-   Phase 3, the Desk will write the decision first and a result entry after each chain action.
+   them would leave a listed or loaded wallet with no evidence entry. `pnpm verify` compares the
+   chain with the log (the hash chain, every head anchor, every transaction since the last
+   `rail.switch`, and the allow-list and deny-list state of every account the project knows) and
+   reports any such wallet. A PLT's lists cannot be enumerated, so an account the project does
+   not know is not seen. If it is cheap after Phase 3, the Desk will write the decision first and
+   a result entry after each chain action.

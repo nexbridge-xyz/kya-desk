@@ -178,10 +178,15 @@ export function walletRegisteredCheck(
   };
 }
 
-export function notDeniedCheck(wallet: Address, denied: boolean): CheckResult {
+/** `list` names the deny list the rail reads, e.g. the CIS-2 contract token's. */
+export function notDeniedCheck(
+  wallet: Address,
+  denied: boolean,
+  list = 'the KYAJPY deny list',
+): CheckResult {
   return denied
-    ? { id: 'wallet.notDenied', passed: false, detail: `${wallet} is on the KYAJPY deny list.` }
-    : { id: 'wallet.notDenied', passed: true, detail: `${wallet} is not on the KYAJPY deny list.` };
+    ? { id: 'wallet.notDenied', passed: false, detail: `${wallet} is on ${list}.` }
+    : { id: 'wallet.notDenied', passed: true, detail: `${wallet} is not on ${list}.` };
 }
 
 /**

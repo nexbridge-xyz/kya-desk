@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "registry": "<12802,0>",
-  "updatedAt": "2026-12-03T13:32:34.534Z",
+  "updatedAt": "2026-12-04T14:55:14.469Z",
   "note": "Demo agents registered by scripts/src/phase1/register-agents.ts. Card text stays neutral until the public repository opens.",
   "agents": [
     {
@@ -250,6 +250,91 @@
       "ownCardCheck": {
         "match": true,
         "servedSha256": "3169c80b1d27801c22a8b096daa32af6ea06e2beed676d1104ae66f6dc72c2b1"
+      }
+    },
+    {
+      "role": "agent-b",
+      "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+      "tokenId": "d706000000000000",
+      "tokenNumber": "1751",
+      "registerTx": {
+        "hash": "01a0007c7e2dcf1a59285045b42074c44b10a2bdb73aa8b9ae4c077b2744705f",
+        "blockHash": "94e047c4865585275e150759152028b2af062c377512d7ea1cf314d7a9f718da",
+        "finalizedAt": "2026-12-04T14:54:54.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/01a0007c7e2dcf1a59285045b42074c44b10a2bdb73aa8b9ae4c077b2744705f",
+        "outcome": "success"
+      },
+      "badge": "JyP9XwkDbxiTR2PgV2FFf",
+      "setWalletTx": {
+        "hash": "4c521796b0b016d8e0e930f971f5b9cb38dad7f303a4258066dce05fe6f3e700",
+        "blockHash": "6e78037fa43058b72045d4e9dcb37fac5184bdf261edf3c3ecafe8fd7f2c8ee1",
+        "finalizedAt": "2026-12-04T14:55:00.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/4c521796b0b016d8e0e930f971f5b9cb38dad7f303a4258066dce05fe6f3e700",
+        "outcome": "success"
+      },
+      "agentWallet": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
+      "card": {
+        "gistId": "b001a13fa4ef2ce0be5fd6f6d3cdfb6c",
+        "url": "https://gist.githubusercontent.com/WonderParty/b001a13fa4ef2ce0be5fd6f6d3cdfb6c/raw/e59c36c970b56eb7a01a4c8bf8f06836fc10b915/demo-drill-agent-b.json",
+        "sha256": "0da49db52a85a622f91955b2226caa7a4351a2780ee0cb7c7eff699839738f15",
+        "file": "demo-drill-agent-b.json"
+      },
+      "setUriTx": {
+        "hash": "f090fb28102e124f8cc0748f688a84a41bdf56c0dc5aa81c10ea45effa7235ba",
+        "blockHash": "d353a6c0399f36e87f08333821ad01a80c4135a95d950b090ddaa2568210cfb9",
+        "finalizedAt": "2026-12-04T14:55:10.605Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/f090fb28102e124f8cc0748f688a84a41bdf56c0dc5aa81c10ea45effa7235ba",
+        "outcome": "success"
+      },
+      "badgeCheck": {
+        "agentId": "d706000000000000",
+        "badgeValid": true,
+        "checkedAt": "2026-12-04T14:55:14.469Z",
+        "details": {
+          "token_id": 1751,
+          "token_address": "JyP9XwkDbxiTR2PgV2FFf",
+          "agent_uri": "https://gist.githubusercontent.com/WonderParty/b001a13fa4ef2ce0be5fd6f6d3cdfb6c/raw/e59c36c970b56eb7a01a4c8bf8f06836fc10b915/demo-drill-agent-b.json",
+          "http_status": 200,
+          "card_sha256": "0da49db52a85a622f91955b2226caa7a4351a2780ee0cb7c7eff699839738f15",
+          "on_chain": {
+            "owner_account": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "status": "Active",
+            "agent_uri": "https://gist.githubusercontent.com/WonderParty/b001a13fa4ef2ce0be5fd6f6d3cdfb6c/raw/e59c36c970b56eb7a01a4c8bf8f06836fc10b915/demo-drill-agent-b.json",
+            "metadata_hash_hex": "0da49db52a85a622f91955b2226caa7a4351a2780ee0cb7c7eff699839738f15"
+          },
+          "checks": {
+            "on_chain_agent_found": true,
+            "status_active": true,
+            "has_agent_uri": true,
+            "card_fetched": true,
+            "hash_matches_on_chain": true,
+            "badge_present": true,
+            "badge_embedding": "extension",
+            "badge_well_formed": true,
+            "token_address_matches": true,
+            "owner_matches": true,
+            "contracts_match": true,
+            "verify_present": true,
+            "extension_conformant": true,
+            "verification_present": true,
+            "verify_url_matches": true
+          },
+          "badge_valid": true,
+          "issues": [],
+          "network": "testnet",
+          "expected": {
+            "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+            "contracts": {
+              "cis8004": "12802,0",
+              "cis8": "12801,0"
+            }
+          }
+        },
+        "source": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XwkDbxiTR2PgV2FFf?network=testnet"
+      },
+      "ownCardCheck": {
+        "match": true,
+        "servedSha256": "0da49db52a85a622f91955b2226caa7a4351a2780ee0cb7c7eff699839738f15"
       }
     }
   ]

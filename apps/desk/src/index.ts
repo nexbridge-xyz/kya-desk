@@ -2,14 +2,16 @@
  * KYA Desk issuer API. Start: `pnpm desk` (listens on 127.0.0.1:8410, or KYA_DESK_PORT; 0 picks a
  * free port and prints it).
  *
- * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt (governance and treasury).
- * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token.
+ * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt or cis2 (governance and treasury).
+ * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token, and
+ * KYA_RAIL=cis2 (with KYA_CIS2_CONTRACT="<index>,<subindex>") to the CIS-2 fallback contract.
  * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { AccountAddress, ContractAddress } from '@concordium/web-sdk';
 import {
+  registerData,
   BadgeService,
   EvidenceLog,
   FakeRail,
@@ -26,7 +28,10 @@ import {
   yen,
 } from '@kya-desk/kya-core';
 import type { RailToken, TokenRail } from '@kya-desk/kya-core';
+import { Cis2Rail } from '@kya-desk/cis2-rail';
+import { AnchorScheduler } from './anchoring.js';
 import { Desk } from './desk.js';
+import { latestDrill } from './evidence-files.js';
 import { loadDeskKey } from './keys.js';
 import { REPO_ROOT, deskDataDir, evidenceLogPath, loadDotEnv } from './paths.js';
 import { buildServer } from './server.js';
@@ -63,16 +68,43 @@ function buildInfo(): { commit: string; dirty: boolean; startedAt: string } {
   return { commit, dirty, startedAt: new Date().toISOString() };
 }
 
+/** KYA_CIS2_CONTRACT="<index>,<subindex>": the KYAJPY CIS-2 fallback contract instance. */
+function cis2Contract(value: string | undefined): ContractAddress.Type {
+  const m = /^(\d+),(\d+)$/.exec(value ?? '');
+  if (!m) throw new Error('KYA_RAIL=cis2 needs KYA_CIS2_CONTRACT="<index>,<subindex>"');
+  return ContractAddress.create(BigInt(m[1]!), BigInt(m[2]!));
+}
+
+/** The same contract as rail.switch and /kya/status name it: decimal strings. */
+function cis2ContractJson(value: string | undefined): { index: string; subindex: string } {
+  const c = cis2Contract(value);
+  return { index: c.index.toString(), subindex: c.subindex.toString() };
+}
+
 async function main(): Promise<void> {
   loadDotEnv();
   const config = loadConfig();
   const client = createGrpcClient(config.grpc);
   const links = explorerLinks(config.explorer.ccdExplorer);
   const deskOps = loadDeskKey('desk-ops');
-  const usePlt = process.env.KYA_RAIL === 'plt';
-  const rail: TokenRail = usePlt
-    ? new PltRail({ client, links, tokenId: config.token.id, account: loadDeskKey('issuer') })
-    : await fakeTreasury(config.token.governanceAccount);
+  const railKind = process.env.KYA_RAIL ?? 'fake';
+  if (!['fake', 'plt', 'cis2'].includes(railKind)) {
+    throw new Error(`KYA_RAIL must be fake, plt or cis2, got ${railKind}`);
+  }
+  // The chain rails keep the Desk's state file; FakeRail lives in memory.
+  const onChain = railKind !== 'fake';
+  const rail: TokenRail =
+    railKind === 'plt'
+      ? new PltRail({ client, links, tokenId: config.token.id, account: loadDeskKey('issuer') })
+      : railKind === 'cis2'
+        ? new Cis2Rail({
+            client,
+            links,
+            contract: cis2Contract(process.env.KYA_CIS2_CONTRACT),
+            tokenId: config.token.id,
+            account: loadDeskKey('issuer'),
+          })
+        : await fakeTreasury(config.token.governanceAccount);
 
   const reader = RegistryReader.fromIndex(
     client,
@@ -92,12 +124,23 @@ async function main(): Promise<void> {
   const dataDir = deskDataDir();
   // Listed agents are rebuilt from the evidence log, which outlives restarts. On FakeRail the
   // token effects (allow list, loads) are replayed too, since that rail lives in memory.
-  const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
+  const store = new DeskStore(
+    onChain ? path.join(dataDir, `desk-state.${railKind}.json`) : undefined,
+  );
   const evidence = new EvidenceLog(evidenceLogPath());
   // One log for every rail: refuse to write this rail's steps after another rail's or token's.
-  const token: RailToken = usePlt
-    ? { rail: 'plt', network: config.network, tokenId: config.token.id }
-    : { rail: 'fake' };
+  const token: RailToken =
+    railKind === 'plt'
+      ? { rail: 'plt', network: config.network, tokenId: config.token.id }
+      : railKind === 'cis2'
+        ? {
+            rail: 'cis2',
+            network: config.network,
+            contract: cis2ContractJson(process.env.KYA_CIS2_CONTRACT),
+            // The fallback contract has one token, with the empty token id.
+            tokenId: '',
+          }
+        : { rail: 'fake' };
   const mismatch = logMismatch(evidence.entries(), token);
   if (mismatch) throw new Error(mismatch);
   const restored = await restoreFromEvidence(
@@ -122,11 +165,24 @@ async function main(): Promise<void> {
     proofs: chainProofService(client, links, config, deskOps, path.join(dataDir, 'audit-records')),
     evidence,
     store,
+    anchorData: async (data) => (await registerData(client, links, deskOps, data)).ref,
+    ...(token.rail === 'cis2'
+      ? {
+          denyListName: `the deny list of the KYAJPY contract token <${token.contract.index},${token.contract.subindex}>`,
+        }
+      : {}),
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.
-  // Phase 3 passes onRegistryInactive: the freeze.
+  // A listed agent revoked or gone from the registry: the Desk freezes its wallet.
   const watcher = new Watcher({
+    onRegistryInactive: async (agentId, _status, agent) => {
+      const r = await desk.registryInactive(agentId, agent);
+      if (r)
+        console.log(
+          `[watcher] froze ${r.agentWallet} (${r.trigger.kind}): ${r.tx?.hash ?? 'already denied'}`,
+        );
+    },
     account: deskOps.address.address,
     balanceOf: async (account) =>
       (await client.getAccountInfo(AccountAddress.fromBase58(account))).accountAmount
@@ -169,6 +225,39 @@ async function main(): Promise<void> {
   });
   // Registry status and the two lists every 5 s; badge, card, balances and desk-ops every minute.
   watcher.start();
+  // Every minute: an approval past its expiry is offboarded (off the allow list, may apply again).
+  const expiry = setInterval(() => {
+    desk
+      .expireDue()
+      .then((done) => {
+        for (const r of done)
+          console.log(
+            `[expiry] offboarded ${r.agentWallet}: ${r.tx?.hash ?? 'not on the allow list'}`,
+          );
+      })
+      .catch((e: unknown) =>
+        console.warn(`[expiry] ${e instanceof Error ? e.message : String(e)}`),
+      );
+  }, 60_000);
+  expiry.unref();
+
+  // The log's head goes on chain after each drill and once a day (desk-ops pays 45 bytes of
+  // RegisterData). On by default on a chain rail; KYA_ANCHOR_HEAD=on|off overrides.
+  const anchoring = (process.env.KYA_ANCHOR_HEAD ?? (rail.kind === 'fake' ? 'off' : 'on')) === 'on';
+  const anchorScheduler = anchoring
+    ? new AnchorScheduler({
+        state: () => ({
+          head: evidence.entries().at(-1),
+          lastAnchor: desk.lastHeadAnchor(),
+          drill: latestDrill(path.join(REPO_ROOT, 'evidence')),
+        }),
+        anchor: (reason) => desk.anchorHead(reason),
+      })
+    : undefined;
+  if (anchorScheduler) {
+    const anchorTimer = setInterval(() => void anchorScheduler.tick(), 60_000);
+    anchorTimer.unref();
+  }
 
   const server = buildServer({
     sponsorBudget: () => watcher.sponsorBudget(),
@@ -180,6 +269,8 @@ async function main(): Promise<void> {
     network: config.network,
     build: buildInfo(),
     evidenceLog: path.relative(REPO_ROOT, evidenceLogPath()),
+    token,
+    ...(anchorScheduler ? { anchorFailure: () => anchorScheduler.lastFailure() } : {}),
     logger: process.env.KYA_DESK_LOG === '1',
   });
   const port = Number(process.env.KYA_DESK_PORT ?? 8410);

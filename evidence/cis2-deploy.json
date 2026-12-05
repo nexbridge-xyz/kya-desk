@@ -1,0 +1,63 @@
+{
+  "network": "testnet",
+  "mode": "execute",
+  "at": "2026-12-05T02:33:51.788Z",
+  "module": {
+    "file": "contracts/kyajpy-cis2/concordium-out/module.wasm.v1",
+    "bytes": 65798,
+    "ref": "c06d6210084596ca0247f83ca2113ef3f6ffcc9adb2f500a052a5d2ecfed47c3",
+    "onChain": false
+  },
+  "metadataUrl": "https://gist.githubusercontent.com/WonderParty/3c45e9fa0c1fd46514948e003be58e61/raw/bf295ff29c9e8398a1a40c3b4132057ed4260c90/kyajpy-cis2.json",
+  "supply": "10000000.00",
+  "txs": {
+    "deployModule": {
+      "hash": "43530b8d632bd21975e21a006acf3f1170cbb5d7ab3af02862c647efc0defdc6",
+      "blockHash": "67cbaac682ea9c04b12458eafe6e8b8dd7099f61899c8a38524cc9ef65bf01f1",
+      "finalizedAt": "2026-12-05T02:33:55.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/43530b8d632bd21975e21a006acf3f1170cbb5d7ab3af02862c647efc0defdc6",
+      "outcome": "success"
+    },
+    "init": {
+      "hash": "709821812b8fd4adac86439b5444ebd903931f734d0626a9cfcf83f52fa93db6",
+      "blockHash": "7497d61c7bff4d13b80b4c452b3a04c80f81691367a1c23a9ba619ecab427df6",
+      "finalizedAt": "2026-12-05T02:34:01.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/709821812b8fd4adac86439b5444ebd903931f734d0626a9cfcf83f52fa93db6",
+      "outcome": "success"
+    },
+    "mint": {
+      "hash": "03ab791ca87310a39cee0c464defce7db05c964c6a01be34426867b65efa7f69",
+      "blockHash": "0126b6e608226628b33d2730210958cd79256fa942b2aa442793a81504b5cabd",
+      "finalizedAt": "2026-12-05T02:34:07.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/03ab791ca87310a39cee0c464defce7db05c964c6a01be34426867b65efa7f69",
+      "outcome": "success"
+    },
+    "allowIssuer": {
+      "hash": "ad989d6ab94a39f2266735915e938e20ee02f012290d3de7bf33837a45c71067",
+      "blockHash": "61656bb66e06bd807925d50a38b086635b005289d62087bab6420c3046e343c8",
+      "finalizedAt": "2026-12-05T02:34:13.341Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/ad989d6ab94a39f2266735915e938e20ee02f012290d3de7bf33837a45c71067",
+      "outcome": "success"
+    }
+  },
+  "contract": {
+    "index": "13260",
+    "subindex": "0"
+  },
+  "after": {
+    "info": {
+      "tokenId": "KYAJPY",
+      "decimals": 2,
+      "totalSupply": "1000000000",
+      "governanceAccount": "37Ta6Zvx7XGduh3ME4zZWgvc2APZXWhTsRX3pkmo5CaDmyhskj",
+      "allowList": true,
+      "denyList": true,
+      "mintable": true,
+      "burnable": true,
+      "paused": false,
+      "metadataUrl": "https://gist.githubusercontent.com/WonderParty/3c45e9fa0c1fd46514948e003be58e61/raw/bf295ff29c9e8398a1a40c3b4132057ed4260c90/kyajpy-cis2.json"
+    },
+    "treasury": "10000000.00",
+    "issuerAllowed": true
+  }
+}
