@@ -16,20 +16,28 @@ export interface AgentCheckRun {
   /** The checks stopped at the first failure; later ones were not run. */
   stopped: boolean;
   checkedAt: string;
+  /**
+   * The agent wallet on the token contract's allow and deny lists: on-chain state, read whenever
+   * the registry gives a wallet, also after a stop. Not one of the counted checks.
+   */
+  lists?: WalletLists;
 }
+
+export type WalletLists =
+  | { wallet: string; contract: string; allowed: boolean; denied: boolean }
+  | { wallet: string; contract?: string; error: string };
 
 export interface Checker {
   check(agentId: string): Promise<AgentCheckRun>;
 }
 
-/** What an application needs beyond these checks, and what is not checked here yet. */
+/** What an application needs beyond these checks. */
 export const NOT_CHECKED: ReadonlyArray<{ id: string; why: string }> = [
   {
     id: 'wallet.challenge',
     why: 'the agent wallet signs a one-time Desk challenge when it applies',
   },
   { id: 'selfServe.dailyCap', why: "the Desk's limit on new agents a day" },
-  { id: 'wallet.notDenied', why: 'the token deny list; not checked here yet' },
 ];
 
 /** The 16-hex registry token id for "1697", "#1697" or a token id; undefined if neither. */

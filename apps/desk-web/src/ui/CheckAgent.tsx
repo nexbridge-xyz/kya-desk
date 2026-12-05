@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { CheckQueue, NOT_CHECKED, agentIdFromInput, runSummary } from '../check-agent.js';
-import type { AgentCheckRun, Checker } from '../check-agent.js';
+import type { AgentCheckRun, Checker, WalletLists } from '../check-agent.js';
 import { jst, tokenNumber } from '../format.js';
 import { Checks } from './Checks.js';
-import { Eyebrow } from './kit.js';
+import { Eyebrow, State, useLoad } from './kit.js';
+import { api } from '../api.js';
+import type { EvidenceEntry } from '../api.js';
 
 type Phase =
   | { at: 'idle' }
@@ -37,6 +39,9 @@ export function CheckAgent({
   const queue = useRef<CheckQueue | undefined>(undefined);
   const agentId = agentIdFromInput(input);
   const busy = phase.at === 'loading' || phase.at === 'checking';
+  // The snapshot's log: a freeze entry for the wallet is linked beside the deny list.
+  const log = useLoad('check-agent:log', () => api.evidence());
+  const entries = log.state === 'ready' ? log.data.entries : [];
 
   async function onCheck(e: FormEvent) {
     e.preventDefault();
@@ -106,12 +111,38 @@ export function CheckAgent({
           {phase.message}
         </p>
       ) : null}
-      {phase.at === 'done' ? <CheckResult run={phase.run} cached={phase.cached} /> : null}
+      {phase.at === 'done' ? (
+        <CheckResult
+          run={phase.run}
+          cached={phase.cached}
+          freeze={freezeFor(entries, phase.run.lists?.wallet)}
+        />
+      ) : null}
     </section>
   );
 }
 
-export function CheckResult({ run, cached }: { run: AgentCheckRun; cached: boolean }) {
+/** The Desk's freeze entry for a wallet in the snapshot's log, if any (the latest). */
+export function freezeFor(
+  entries: readonly EvidenceEntry[],
+  wallet: string | undefined,
+): { seq: number; agentId?: string } | undefined {
+  if (!wallet) return undefined;
+  const e = [...entries]
+    .reverse()
+    .find((x) => x.kind === 'freeze' && x.payload.agentWallet === wallet);
+  return e ? { seq: e.seq, ...(e.agentId ? { agentId: e.agentId } : {}) } : undefined;
+}
+
+export function CheckResult({
+  run,
+  cached,
+  freeze,
+}: {
+  run: AgentCheckRun;
+  cached: boolean;
+  freeze?: { seq: number; agentId?: string } | undefined;
+}) {
   return (
     <div className="check-result" role="status">
       <h3>
@@ -133,6 +164,7 @@ export function CheckResult({ run, cached }: { run: AgentCheckRun; cached: boole
           public endpoints low.
         </p>
       ) : null}
+      {run.lists ? <OnChainLists lists={run.lists} freeze={freeze} /> : null}
       <p className="help">Not checked here:</p>
       <ul className="not-checked">
         {NOT_CHECKED.map((n) => (
@@ -145,6 +177,58 @@ export function CheckResult({ run, cached }: { run: AgentCheckRun; cached: boole
         Passing these checks does not mean the Desk would approve the agent. An application also
         needs the wallet challenge and the Desk&apos;s daily cap.
       </p>
+    </div>
+  );
+}
+
+/**
+ * The wallet on the contract token's allow and deny lists, as on chain now: state, not one of the
+ * counted checks. A freeze the Desk logged for the wallet is linked.
+ */
+function OnChainLists({
+  lists,
+  freeze,
+}: {
+  lists: WalletLists;
+  freeze?: { seq: number; agentId?: string } | undefined;
+}) {
+  return (
+    <div className="on-chain">
+      <p className="help">
+        On chain now: the agent wallet on the contract token
+        {lists.contract ? ` ${lists.contract}` : ''}. Read from the token contract; not counted
+        above.
+      </p>
+      {'error' in lists ? (
+        <p className="help">The lists could not be read: {lists.error}</p>
+      ) : (
+        <dl className="on-chain-lists">
+          <div>
+            <dt>Contract token allow list</dt>
+            <dd>
+              <State tone={lists.allowed ? 'ok' : 'none'}>
+                {lists.allowed ? 'listed' : 'not listed'}
+              </State>
+            </dd>
+          </div>
+          <div>
+            <dt>Contract token deny list</dt>
+            <dd>
+              <State tone={lists.denied ? 'bad' : 'none'}>
+                {lists.denied ? 'on the deny list' : 'not on it'}
+              </State>
+              {freeze ? (
+                <>
+                  {' · '}
+                  <a className="ext" href={freeze.agentId ? `#/agents/${freeze.agentId}` : '#/'}>
+                    frozen by the Desk in #{freeze.seq} →
+                  </a>
+                </>
+              ) : null}
+            </dd>
+          </div>
+        </dl>
+      )}
     </div>
   );
 }
