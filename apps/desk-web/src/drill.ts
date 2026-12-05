@@ -96,30 +96,23 @@ export function drillView(record: DrillRecord | null | undefined, nowMs: number)
 }
 
 /**
- * The drill's wording follows the rail, like the list labels. On the contract token the token
- * contract rejects the frozen wallet's KYAJPY transfers; on a PLT the chain does. Either way the
- * wallet can still move CCD, so the copy names KYAJPY transfers only.
+ * The drill's wording. Every drill the page can show ran on the KYAJPY contract token (CIS-2):
+ * the token contract rejects the frozen wallet's KYAJPY transfers on chain; the wallet can still
+ * move CCD, so the copy names KYAJPY transfers only, and always names the token contract.
  */
-export function drillCopy(rail: string | undefined): {
+export function drillCopy(): {
   subtitle: string;
   expect: Partial<Record<string, string>>;
 } {
-  if (rail === 'cis2') {
-    return {
-      subtitle:
-        "The attacker holds the agent's private key. After the owner revokes the agent, the token contract rejects the wallet's KYAJPY transfers on chain, in any app.",
-      expect: {
-        freeze: "Wallet added to the contract token's deny list.",
-        // Before the step runs only: once it has an outcome, rejectionLine() reads the record.
-        attackerRetries: 'Rejected on chain by the token contract.',
-        unlisted: 'Rejected on chain by the token contract, even before any freeze.',
-      },
-    };
-  }
   return {
     subtitle:
-      "The attacker holds the agent's private key. After the owner revokes the agent, the chain rejects the wallet's KYAJPY transfers, in any app.",
-    expect: {},
+      "The attacker holds the agent's private key. After the owner revokes the agent, the token contract rejects the wallet's KYAJPY transfers on chain, in any app. The wallet can still move CCD.",
+    expect: {
+      freeze: "Wallet added to the contract token's deny list.",
+      // Before the step runs only: once it has an outcome, rejectionLine() reads the record.
+      attackerRetries: 'Rejected on chain by the token contract.',
+      unlisted: 'Rejected on chain by the token contract, even before any freeze.',
+    },
   };
 }
 
@@ -159,6 +152,6 @@ export function rejectionLine(
 }
 
 /** The line under a step's label: the recorded outcome when rejected, else the rail's copy. */
-export function stepLine(step: StepView, rail: string | undefined): string {
-  return (step.tx && rejectionLine(step.tx)) ?? drillCopy(rail).expect[step.id] ?? step.expect;
+export function stepLine(step: StepView): string {
+  return (step.tx && rejectionLine(step.tx)) ?? drillCopy().expect[step.id] ?? step.expect;
 }

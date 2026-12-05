@@ -29,9 +29,6 @@ export function Overview() {
   const census = useLoad('census', api.census);
   // Every 250 ms, so the freeze shows up within a quarter second of the runner writing it.
   const drill = useLoad('drill', api.drill, 250);
-  const status = useLoad('status', api.status);
-  const deskRail =
-    status.state === 'ready' && status.data.served ? status.data.data?.rail : undefined;
 
   if (data.state === 'loading') return <p className="skeleton">Reading the Desk…</p>;
   if (data.state === 'error')
@@ -134,7 +131,7 @@ export function Overview() {
       </section>
 
       <section>
-        <DrillPanel record={record} served={drillServed} rail={record?.rail ?? deskRail} />
+        <DrillPanel record={record} served={drillServed} />
       </section>
 
       <section>
@@ -250,16 +247,8 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function DrillPanel({
-  record,
-  served,
-  rail,
-}: {
-  record: DrillRecord | null;
-  served: boolean;
-  rail: string | undefined;
-}) {
-  const copy = drillCopy(rail);
+function DrillPanel({ record, served }: { record: DrillRecord | null; served: boolean }) {
+  const copy = drillCopy();
   // Two clocks that look different on purpose. While the freeze is pending, a small gray clock
   // counts wall-clock time since the revocation. Once both block times are known, the measured
   // value replaces it at once, large, labelled "from block times". It is never counted up.
@@ -298,7 +287,7 @@ function DrillPanel({
           <li key={step.id}>
             <div className="what">
               {step.label}
-              <small>{stepLine(step, rail)}</small>
+              <small>{stepLine(step)}</small>
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}

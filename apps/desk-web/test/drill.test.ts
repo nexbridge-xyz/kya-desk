@@ -152,14 +152,14 @@ describe('on cis2 nothing says "by the chain", at any moment of a drill', () => 
   it("in every line and badge, from main's DRILL_STEPS texts on", () => {
     for (const r of [null, ...moments]) {
       for (const step of drillView(r, t(0)).steps) {
-        const shown = `${stepLine(step, 'cis2')} ${step.state}`;
+        const shown = `${stepLine(step)} ${step.state}`;
         expect(shown).not.toMatch(/by the chain|by_chain/i);
       }
     }
   });
   it('names the token contract and its reason once the transfers are rejected', () => {
     const steps = drillView(moments[3], t(0)).steps;
-    const byId = Object.fromEntries(steps.map((s) => [s.id, [s.state, stepLine(s, 'cis2')]]));
+    const byId = Object.fromEntries(steps.map((s) => [s.id, [s.state, stepLine(s)]]));
     expect(byId.attackerRetries).toEqual([
       'rejected_by_contract',
       'Rejected by the token contract: sender in deny list.',

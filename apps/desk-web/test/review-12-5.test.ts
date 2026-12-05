@@ -62,19 +62,18 @@ describe('tx links name what each transaction did', () => {
   });
 });
 
-describe('drill wording follows the rail', () => {
-  it('says the token contract rejects KYAJPY transfers on cis2, the chain on plt', () => {
-    const c = drillCopy('cis2');
+describe('drill wording', () => {
+  it('says the token contract rejects KYAJPY transfers, and the wallet can still move CCD', () => {
+    const c = drillCopy();
     expect(c.subtitle).toContain('the token contract rejects the wallet');
     expect(c.subtitle).toContain('KYAJPY transfers on chain, in any app');
+    expect(c.subtitle).toContain('The wallet can still move CCD.');
+    expect(c.subtitle).not.toMatch(/chain (itself|rejects|refuses)|by the chain/);
     expect(c.expect.freeze).toBe("Wallet added to the contract token's deny list.");
     expect(c.expect.attackerRetries).toBe('Rejected on chain by the token contract.');
     expect(c.expect.unlisted).toBe(
       'Rejected on chain by the token contract, even before any freeze.',
     );
-    const p = drillCopy('plt');
-    expect(p.subtitle).toContain("the chain rejects the wallet's KYAJPY transfers, in any app.");
-    expect(p.expect).toEqual({});
   });
 });
 
