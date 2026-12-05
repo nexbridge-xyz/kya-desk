@@ -5,7 +5,6 @@
  * concordium-badge.html). The card is hosted at the agent's agent_uri, and the SHA-256 of the
  * served bytes is pinned on chain with setAgentURI.
  */
-import { tokenAddressToBase58 } from '@concordium/web-sdk';
 import type { ContractAddress } from '@concordium/web-sdk';
 import { sha256Hex } from '../util/hash.js';
 
@@ -21,10 +20,7 @@ export const caipContract = (chainId: string, c: Contract): string =>
 /** CAIP-10 account, e.g. "ccd:4221...:3p56h...". */
 export const caipAccount = (chainId: string, account: string): string => `${chainId}:${account}`;
 
-/** The badge string: the Base58Check CIS-2 token address of the agent's CIS-8004 token. */
-export function badgeOf(contract: ContractAddress.Type, tokenId: string): string {
-  return tokenAddressToBase58({ contract, id: tokenId });
-}
+export { badgeOf } from './badge-address.js';
 
 export interface BadgeExtensionInput {
   chainId: string;

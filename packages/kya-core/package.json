@@ -10,7 +10,8 @@
     "./drill": "./src/drill-record.ts",
     "./config": "./src/config.ts",
     "./day": "./src/day.ts",
-    "./amount": "./src/amount.ts"
+    "./amount": "./src/amount.ts",
+    "./browser": "./src/browser.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
