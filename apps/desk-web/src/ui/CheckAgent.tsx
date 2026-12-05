@@ -6,6 +6,7 @@ import { jst, tokenNumber } from '../format.js';
 import { Checks } from './Checks.js';
 import { Eyebrow, State, useLoad } from './kit.js';
 import { api } from '../api.js';
+import { denyWinsLine } from '../watch.js';
 import type { EvidenceEntry } from '../api.js';
 
 type Phase =
@@ -206,7 +207,7 @@ function OnChainLists({
           <div>
             <dt>Contract token allow list</dt>
             <dd>
-              <State tone={lists.allowed ? 'ok' : 'none'}>
+              <State tone={lists.allowed && !lists.denied ? 'ok' : 'none'}>
                 {lists.allowed ? 'listed' : 'not listed'}
               </State>
             </dd>
@@ -229,6 +230,9 @@ function OnChainLists({
           </div>
         </dl>
       )}
+      {!('error' in lists) && lists.denied && lists.allowed ? (
+        <p className="help deny-wins">{denyWinsLine('cis2')}</p>
+      ) : null}
     </div>
   );
 }

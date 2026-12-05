@@ -18,6 +18,7 @@ import {
 } from '../src/contract-lists.js';
 import { CheckResult, freezeFor } from '../src/ui/CheckAgent.js';
 import type { EvidenceEntry } from '../src/api.js';
+import { denyWinsLine, watchRows } from '../src/watch.js';
 
 const WALLET = '3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp';
 
@@ -82,5 +83,42 @@ describe('the lists in the panel', () => {
   it('links no freeze for another wallet, and no longer lists wallet.notDenied as unchecked', () => {
     expect(freezeFor([freezeEntry], 'other')).toBeUndefined();
     expect(NOT_CHECKED.map((n) => n.id)).toEqual(['wallet.challenge', 'selfServe.dailyCap']);
+  });
+});
+
+describe('a wallet on both lists', () => {
+  it('gives "listed" a neutral dot and says the deny list wins, from what the contract checks', () => {
+    const both: AgentCheckRun = {
+      ...run,
+      lists: { wallet: WALLET, contract: '<13260,0>', allowed: true, denied: true },
+    };
+    const html = renderToStaticMarkup(createElement(CheckResult, { run: both, cached: false }));
+    expect(html).toContain('<span class="state ">listed</span>');
+    expect(html).toContain('The deny list wins');
+    expect(html).toContain('every KYAJPY transfer from or to this wallet');
+    expect(html).toContain('Only the issuer can lift the freeze.');
+    const allowedOnly: AgentCheckRun = {
+      ...run,
+      lists: { wallet: WALLET, contract: '<13260,0>', allowed: true, denied: false },
+    };
+    const ok = renderToStaticMarkup(
+      createElement(CheckResult, { run: allowedOnly, cached: false }),
+    );
+    expect(ok).toContain('<span class="state ok">listed</span>');
+    expect(ok).not.toContain('The deny list wins');
+  });
+
+  it('does the same in the agent page status rows, on the contract token only', () => {
+    const w = {
+      agentId: 'd706000000000000',
+      checkedAt: '2026-12-05T08:00:00.000Z',
+      allowListed: true,
+      denyListed: true,
+      cap: '30000.00',
+    };
+    const allow = watchRows(w, false, 'cis2').find((r) => r.label === 'Contract token allow list');
+    expect(allow).toEqual({ label: 'Contract token allow list', value: 'listed', tone: 'none' });
+    expect(denyWinsLine('cis2')).toContain('The deny list wins');
+    expect(denyWinsLine('plt')).toBeUndefined();
   });
 });

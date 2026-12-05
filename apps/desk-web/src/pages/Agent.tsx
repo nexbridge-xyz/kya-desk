@@ -4,7 +4,7 @@ import type { AgentView, Check, EvidenceLog } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
 import type { Load } from '../ui/kit.js';
-import { tokenLabel, watchRows } from '../watch.js';
+import { denyWinsLine, tokenLabel, watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { decisionOf, fakeRailBefore, loadRows } from '../evidence.js';
@@ -272,6 +272,9 @@ export function AgentBody({
             </div>
           ))}
         </dl>
+        {watch?.denyListed === true && watch.allowListed === true && denyWinsLine(railKind) ? (
+          <p className="help deny-wins">{denyWinsLine(railKind)}</p>
+        ) : null}
       </section>
 
       <section>
