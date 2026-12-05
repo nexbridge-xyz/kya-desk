@@ -9,17 +9,22 @@
  * Completeness: for each demo account, the number of transactions it sent (its next nonce minus
  * one) must equal the number in this ledger with that sender. Read-only; needs no key.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { AccountAddress, TransactionHash, TransactionStatusEnum } from '@concordium/web-sdk';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { scriptContext } from '../lib/context.js';
+import { agentLabel, contractReason, decisionTxLabels } from '../lib/ledger-labels.js';
 
 interface Entry {
   group: string;
   what: string;
   hash: string;
   source: string;
+  /** The outcome the evidence expects (the drill's steps); the chain must agree. */
+  expect?: 'success' | 'rejected';
+  /** The contract's own reason for an expected rejection, from the evidence file. */
+  reason?: string;
 }
 
 interface OnChain extends Entry {
@@ -30,6 +35,8 @@ interface OnChain extends Entry {
   costMicroCcd: bigint;
   paidBy?: string;
   outcome: 'success' | 'rejected';
+  /** For a rejected transaction: the chain's reject reason (tag, and the contract's code). */
+  rejectedBy?: string;
 }
 
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
@@ -169,10 +176,10 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
     });
   }
 
-  const label = (agentId: string) =>
-    ({ '8f06000000000000': 'agent-a (#1679)', '9006000000000000': 'seller (#1680)' })[agentId] ??
-    agentId;
+  // The Desk's live log: decisions before the first rail.switch ran on FakeRail and anchor only
+  // proofs; after it, every chain transaction a decision names, plus head anchors and freezes.
   const logFile = evidenceDir('desk-log.jsonl');
+  type TxRef = { hash: string; explorerUrl?: string };
   const log = readFileSync(logFile, 'utf8')
     .split('\n')
     .filter((l) => l.trim())
@@ -181,30 +188,123 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
         JSON.parse(l) as {
           seq: number;
           kind: string;
+          agentId?: string;
           payload: {
-            record?: {
-              agentId: string;
-              tier: number;
-              outcome: string;
-              txs: Array<{ hash: string; explorerUrl: string }>;
-            };
+            to?: string;
+            amount?: string;
+            reason?: string;
+            head?: { seq: number };
+            agentId?: string;
+            tx?: TxRef;
+            record?: { agentId: string; tier: number; outcome: string; txs: TxRef[] };
           };
         },
     );
+  const loads = new Map<string, string>();
   for (const e of log) {
-    const r = e.payload.record;
-    if (e.kind !== 'decision' || !r) continue;
-    r.txs
-      .filter((t) => !t.explorerUrl.startsWith('fake://'))
-      .forEach((t, i) =>
-        entries.push({
-          group: 'Onboarding through the Desk (Phase 1, token on FakeRail)',
-          what: `${label(r.agentId)}, Tier ${r.tier}, ${r.outcome} (evidence #${e.seq}): ${i === 0 ? 'proof request anchor' : 'audit record anchor'}`,
-          hash: t.hash,
-          source: rel(logFile),
-        }),
-      );
+    if (e.kind === 'load' && e.payload.tx && e.payload.amount) {
+      loads.set(e.payload.tx.hash, e.payload.amount);
+    }
   }
+  let rail = 'fake';
+  const logEntries: Entry[] = [];
+  for (const e of log) {
+    if (e.kind === 'rail.switch') rail = e.payload.to ?? rail;
+    const r = e.payload.record;
+    if (e.kind === 'decision' && r) {
+      const txs = r.txs.filter((t) => !t.explorerUrl?.startsWith('fake://'));
+      if (rail === 'fake') {
+        txs.forEach((t, i) =>
+          logEntries.push({
+            group: 'Onboarding through the Desk (Phase 1, token on FakeRail)',
+            what: `${agentLabel(r.agentId)}, Tier ${r.tier}, ${r.outcome} (evidence #${e.seq}): ${i === 0 ? 'proof request anchor' : 'audit record anchor'}`,
+            hash: t.hash,
+            source: rel(logFile),
+          }),
+        );
+      } else {
+        for (const l of decisionTxLabels(
+          { seq: e.seq, ...r, txHashes: txs.map((t) => t.hash) },
+          loads,
+        )) {
+          logEntries.push({
+            group: 'Onboarding on the KYAJPY contract token',
+            what: l.what,
+            hash: l.hash,
+            source: rel(logFile),
+          });
+        }
+      }
+    }
+    if (e.kind === 'anchor' && e.payload.tx && e.payload.head) {
+      logEntries.push({
+        group: 'Evidence log head anchors',
+        what: `Head entry ${e.payload.head.seq} anchored in evidence #${e.seq}, reason: ${e.payload.reason ?? 'none given'}`,
+        hash: e.payload.tx.hash,
+        source: rel(logFile),
+      });
+    }
+    if (e.kind === 'freeze' && e.payload.tx) {
+      logEntries.push({
+        group: 'Freeze drill',
+        what: `The Desk's watcher puts ${agentLabel(e.agentId ?? e.payload.agentId ?? '')}'s wallet on the deny list (evidence #${e.seq})`,
+        hash: e.payload.tx.hash,
+        source: rel(logFile),
+      });
+    }
+  }
+
+  // The CIS-2 contract token: deploy, init, mint, the issuer's own allow-list entry.
+  const deployFile = evidenceDir('cis2-deploy.json');
+  if (existsSync(deployFile)) {
+    const d = readJson<{ txs: Record<string, { hash: string }>; contract?: { index: string } }>(
+      deployFile,
+    );
+    const what: Record<string, string> = {
+      deployModule: 'Deploy the KYAJPY CIS-2 module',
+      init: `Initialize the contract <${d.contract?.index ?? '?'},0>; the issuer is its governance account`,
+      mint: "Mint the initial supply to the issuer's treasury",
+      allowIssuer: 'Add the issuer to its own allow list',
+    };
+    for (const [k, t] of Object.entries(d.txs)) {
+      entries.push({
+        group: 'KYAJPY contract token',
+        what: what[k] ?? k,
+        hash: t.hash,
+        source: rel(deployFile),
+      });
+    }
+  }
+
+  // Drill records: every step with a transaction, and the outcome the step expects.
+  const drillFiles = readdirSync(evidenceDir())
+    .filter((f) => /^drill-.*\.json$/.test(f))
+    .sort();
+  for (const f of drillFiles) {
+    const file = evidenceDir(f);
+    const drill = readJson<{
+      steps: Array<{
+        label: string;
+        expectOutcome?: 'success' | 'rejected';
+        tx?: { hash: string; rejectReason?: string };
+      }>;
+    }>(file);
+    for (const step of drill.steps) {
+      if (!step.tx) continue;
+      const reason = contractReason(step.tx.rejectReason);
+      entries.push({
+        group: 'Freeze drill',
+        what: `Drill: ${step.label}`,
+        hash: step.tx.hash,
+        source: rel(file),
+        ...(step.expectOutcome ? { expect: step.expectOutcome } : {}),
+        ...(reason ? { reason } : {}),
+      });
+    }
+  }
+  // A freeze is in the drill record and in the log; list it once, from the drill.
+  const known = new Set(entries.map((e) => e.hash));
+  entries.push(...logEntries.filter((e) => !known.has(e.hash)));
 
   // The first CCD loop ran against a stand-in Desk; the rerun against the shared Desk on 8410.
   // The fee column is read from the chain for each payment, since fees vary per transaction.
@@ -221,6 +321,28 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
         what: `agent-a (#1679) pays the seller 0.05 CCD over x402, fee sponsored by desk-ops (${p.path.split(':')[0]}${where})`,
         hash: p.hash,
         source: rel(loopFile),
+      });
+    }
+  }
+
+  // Paid calls in the agent's payment log that the loop files above do not name.
+  const agentLog = evidenceDir('agent-log.ccd.jsonl');
+  if (existsSync(agentLog)) {
+    const listed = new Set(entries.map((e) => e.hash));
+    for (const line of readFileSync(agentLog, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      const e = JSON.parse(line) as {
+        kind: string;
+        at: string;
+        payload: { tx?: string; amount?: string; asset?: string };
+      };
+      const tx = e.payload.tx;
+      if (e.kind !== 'payment' || !tx || listed.has(tx)) continue;
+      entries.push({
+        group: 'x402 payments in CCD (Phase 2)',
+        what: `agent-a (#1679) pays the seller 0.05 CCD over x402 (agent payment log, ${e.at.slice(0, 10)})`,
+        hash: tx,
+        source: rel(agentLog),
       });
     }
   }
@@ -244,6 +366,16 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
     });
   }
   return { entries, roles };
+}
+
+/** "all succeeded", or which ones were rejected and whether the evidence expected it. */
+function summary(rows: OnChain[]): string {
+  const rejected = rows.filter((r) => r.outcome === 'rejected');
+  if (rejected.length === 0) return 'all succeeded';
+  const expected = rejected.filter((r) => r.expect === 'rejected').length;
+  return expected === rejected.length
+    ? `all succeeded except the ${rejected.length} the drill expects the contract to reject`
+    : `${rejected.length} rejected, ${rejected.length - expected} of them unexpected`;
 }
 
 const ccd = (micro: bigint) =>
@@ -282,7 +414,7 @@ async function main(): Promise<void> {
       sender?: AccountAddress.Type;
       cost?: bigint;
       sponsor?: { sponsor: AccountAddress.Type; cost: { microCcdAmount: bigint } };
-      rejectReason?: unknown;
+      rejectReason?: { tag?: string; rejectReason?: number; receiveName?: string };
       credentialType?: string;
     };
     const sender = s.sender ? AccountAddress.toBase58(s.sender) : undefined;
@@ -300,7 +432,26 @@ async function main(): Promise<void> {
       costMicroCcd: s.sponsor ? s.sponsor.cost.microCcdAmount : (s.cost ?? 0n),
       ...(sponsor ? { paidBy: sponsor } : sender ? { paidBy: sender } : {}),
       outcome: s.rejectReason ? 'rejected' : 'success',
+      ...(s.rejectReason
+        ? {
+            rejectedBy: [
+              s.rejectReason.tag,
+              s.rejectReason.receiveName,
+              s.rejectReason.rejectReason !== undefined
+                ? `code ${s.rejectReason.rejectReason}`
+                : undefined,
+            ]
+              .filter(Boolean)
+              .join(', '),
+          }
+        : {}),
     });
+    const last = rows[rows.length - 1]!;
+    if (e.expect && e.expect !== last.outcome) {
+      throw new Error(
+        `${e.hash}: the evidence expects ${e.expect}, the chain says ${last.outcome}`,
+      );
+    }
   }
   rows.sort((a, b) => a.time.getTime() - b.time.getTime());
   for (const r of rows) if (r.what.endsWith('faucet drop') && r.sender) faucet.add(r.sender);
@@ -322,7 +473,7 @@ async function main(): Promise<void> {
   const complete = checks.every((c) => c.onChain === BigInt(c.listed));
 
   const lines: string[] = [
-    `Generated by \`pnpm testnet:ledger --write\` on ${new Date().toISOString().slice(0, 10)} from the evidence files, with sender, type, fee and time read from the chain. ${rows.length} transactions; all ${rows.every((r) => r.outcome === 'success') ? 'succeeded' : 'finalized (see the outcome column)'}.`,
+    `Generated by \`pnpm testnet:ledger --write\` on ${new Date().toISOString().slice(0, 10)} from the evidence files, with sender, type, fee and time read from the chain. ${rows.length} transactions; ${summary(rows)}.`,
     '',
   ];
   for (const group of [...new Set(rows.map((r) => r.group))]) {
@@ -339,7 +490,7 @@ async function main(): Promise<void> {
           ? 'none'
           : `${ccd(r.costMicroCcd)}, ${who(r.paidBy) ?? '—'}`;
       lines.push(
-        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ' (rejected)' : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
+        `| ${r.time.toISOString().slice(0, 19).replace('T', ' ')} | ${r.what}${r.outcome === 'rejected' ? ` — **rejected** by the chain (${r.rejectedBy ?? 'no reason given'}${r.reason ? `: ${r.reason}` : ''})` : ''} | ${sentBy} | ${r.kind} | ${fee} | [${r.hash.slice(0, 10)}…](${links.tx(r.hash)}) |`,
       );
     }
     lines.push('');
