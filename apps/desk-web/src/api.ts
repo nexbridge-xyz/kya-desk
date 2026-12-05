@@ -80,7 +80,8 @@ export interface ListedAgent {
   tier: 1 | 2 | 3;
   status: string;
   approvedAt: string;
-  limits: { balanceCap: string; dailyLoad: string; expiresAt: string };
+  /** Tier 1 has no daily load: only the first load at approval. */
+  limits: { balanceCap: string; dailyLoad?: string; expiresAt: string };
   mandateHash?: string;
   loads: Array<{ at: string; amount: string; tx: string }>;
   lastDecision: { seq: number; hash: string };
@@ -150,8 +151,26 @@ export interface Refusal {
   status: number;
   error: string;
   checks?: Check[];
-  /** When the Desk refuses at /kya/apply because it already lists the agent or wallet. */
-  alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
+}
+
+/** The running Desk: its build and token rail (GET /kya/status). */
+export interface DeskStatus {
+  commit: string;
+  dirty: boolean;
+  startedAt: string;
+  rail: 'plt' | 'cis2' | 'fake';
+  network: string;
+  evidenceLog: string;
+  /** The rail's token (PLT id, or the CIS-2 contract), when the Desk reports it. */
+  token?: unknown;
+}
+
+/** Today's self-serve count, as the Desk counts it (GET /kya/self-serve). */
+export interface SelfServeToday {
+  day: string;
+  timeZone: string;
+  approved: number;
+  max: number;
 }
 
 export type Applied =
@@ -195,6 +214,8 @@ export const api = {
   complete: (applicationId: string, walletSignature: unknown) =>
     post<Completed>('/api/kya/complete', { applicationId, walletSignature }),
   health: () => get<Health>('/api/health'),
+  /** The running commit and rail, from GET /kya/status. */
+  status: () => maybe<DeskStatus>('/api/kya/status', (b) => b as unknown as DeskStatus),
   agents: () => get<AgentsList>('/api/kya/agents'),
   agent: (agentId: string) => get<AgentView>(`/api/kya/agents/${encodeURIComponent(agentId)}`),
   evidence: (agentId?: string) =>
@@ -204,6 +225,12 @@ export const api = {
   /** The newest drill record, from GET /kya/drill. */
   drill: () =>
     maybe<DrillRecord>('/api/kya/drill', (b) => (b.record as DrillRecord | undefined) ?? null),
+  /** Today's self-serve count against the cap, from GET /kya/self-serve. */
+  selfServe: () =>
+    maybe<SelfServeToday>(
+      '/api/kya/self-serve',
+      (b) => (b.selfServe as SelfServeToday | undefined) ?? null,
+    ),
   /** The newest census summary, from GET /kya/census. */
   census: () =>
     maybe<CensusSummary>('/api/kya/census', (b) => (b.census as CensusSummary | undefined) ?? null),

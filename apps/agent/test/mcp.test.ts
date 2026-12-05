@@ -205,17 +205,17 @@ describe('kya_apply', () => {
     expect(signer.signed).toEqual([]);
   });
 
-  it('reports the Desk refusing a listed agent at /kya/apply, without signing', async () => {
+  it('reports a 409 at /kya/apply for a stopped wallet, without signing', async () => {
     const { client, deskHttp, signer } = await connect();
-    const listedAs = { agentId: A, tier: 2, decision: { seq: 5, hash: 'h5' } };
     deskHttp.answers['/kya/apply'] = {
       ok: false,
       status: 409,
-      error: 'already_listed: agent #1679 is listed at Tier 2',
-      alreadyListed: listedAs,
+      error:
+        'agent #1679 and its wallet were frozen by the Desk; only the issuer can restore them.',
     };
     const r = await client.callTool({ name: 'kya_apply', arguments: {} });
-    expect(text(r)).toMatchObject({ ok: false, step: 'apply', alreadyListed: listedAs });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toMatchObject({ ok: false, step: 'apply' });
     expect(signer.signed).toEqual([]);
   });
 

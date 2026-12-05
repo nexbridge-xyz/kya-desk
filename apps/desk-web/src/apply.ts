@@ -4,31 +4,26 @@
  */
 import { toDecimalString } from '@kya-desk/kya-core/amount';
 import { TESTNET_DEFAULTS } from '@kya-desk/kya-core/config';
-import { dayOf } from '@kya-desk/kya-core/day';
-import type { DecisionRecord, EvidenceEntry, Refusal, TxRef } from './api.js';
+import type { DecisionRecord, EvidenceEntry, TxRef } from './api.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const C = TESTNET_DEFAULTS;
 
 /**
- * Tier 1 self-serve limits and the day's time zone, read from kya-core's testnet config (the
- * Desk's defaults; the page cannot see an environment override on the Desk). Amounts are decimal
- * strings like "500.00".
+ * Tier 1 self-serve limits, from kya-core's TESTNET_DEFAULTS (the Desk's defaults; never
+ * loadConfig(), which reads process.env). Amounts are decimal strings like "500.00". Today's
+ * count comes from the Desk itself (GET /kya/self-serve).
  */
 export const SELF_SERVE = {
   firstLoad: toDecimalString(C.selfServe.firstLoad, C.token.decimals),
   maxNewAgentsPerDay: C.selfServe.maxNewAgentsPerDay,
   balanceCap: toDecimalString(C.tiers.tier1.balanceCap, C.token.decimals),
   validityDays: Math.round(C.tiers.tier1.maxValidityMs / DAY_MS),
-  dayTimeZone: C.dayTimeZone,
 } as const;
 
-/** How the page names the day's zone: "JST" for Asia/Tokyo, otherwise the zone's name. */
-export const dayZoneLabel =
-  SELF_SERVE.dayTimeZone === 'Asia/Tokyo' ? 'JST' : SELF_SERVE.dayTimeZone;
-
-/** Today, as the Desk counts days (config.dayTimeZone). */
-export const today = (now: Date = new Date()): string => dayOf(now, SELF_SERVE.dayTimeZone);
+/** How the page names a day's zone: "JST" for Asia/Tokyo, otherwise the zone's name. */
+export const zoneLabel = (timeZone: string): string =>
+  timeZone === 'Asia/Tokyo' ? 'JST' : timeZone;
 
 /** The Desk and the agent's MCP endpoint, from the same settings the proxy uses (vite.config.ts). */
 export const DESK_URL: string =
@@ -36,30 +31,17 @@ export const DESK_URL: string =
 export const AGENT_MCP_URL: string =
   typeof __KYA_AGENT_MCP_URL__ === 'string' ? __KYA_AGENT_MCP_URL__ : 'http://127.0.0.1:8413/mcp';
 
+/**
+ * Whether the page offers "Sign in Browser Wallet". KYA_BROWSER_WALLET=off at build or dev start
+ * hides it, leaving the HTTP and MCP paths: the plan if the wallet path is not tested by 12/7.
+ */
+export const BROWSER_WALLET: boolean =
+  typeof __KYA_BROWSER_WALLET__ === 'boolean' ? __KYA_BROWSER_WALLET__ : true;
+
 /** "1679", "#1679" or the 16-hex registry token id, as the Desk accepts them. */
 export function agentInputOk(value: string): boolean {
   const v = value.trim();
   return /^[0-9a-f]{16}$/.test(v) || /^#?\d{1,19}$/.test(v);
-}
-
-/**
- * The Desk's own count: distinct agents with an approved decision logged on this day, counted in
- * the Desk's day time zone.
- */
-export function approvedOn(entries: readonly EvidenceEntry[], day: string): number {
-  const agents = new Set<string>();
-  for (const e of entries) {
-    const outcome = (e.payload as { record?: { outcome?: unknown } }).record?.outcome;
-    if (
-      e.kind === 'decision' &&
-      outcome === 'approved' &&
-      e.agentId &&
-      dayOf(e.at, SELF_SERVE.dayTimeZone) === day
-    ) {
-      agents.add(e.agentId);
-    }
-  }
-  return agents.size;
 }
 
 /** The decision the Desk logged for this application, if it has decided. */
@@ -73,14 +55,6 @@ export function decisionFor(
     if (p.applicationId === applicationId && p.record) return { seq: e.seq, record: p.record };
   }
   return undefined;
-}
-
-/**
- * The Desk's answer when it already lists the agent: an already_listed decision at /kya/complete,
- * or a refusal at /kya/apply that names the listing. The page reports it as the Desk gives it.
- */
-export function listedRefusal(r: Refusal): boolean {
-  return r.alreadyListed !== undefined || /already[ _]listed/i.test(r.error);
 }
 
 /** The first load the Desk logged for this application: its amount and transaction. */
@@ -151,10 +125,92 @@ export function mcpExample(): string {
   ].join('\n');
 }
 
-/** The Concordium Browser Wallet's injected API: only the two calls this page makes. */
+/**
+ * The Concordium Browser Wallet's injected API (window.concordium): only the calls this page
+ * makes. Names and types from the wallet's api-helpers (wallet-api-types.ts), read 2026-12-04.
+ */
 export interface BrowserWallet {
   requestAccounts(): Promise<string[]>;
+  /** A connected account, preferring the most recently selected; undefined if locked or none. */
+  getMostRecentlySelectedAccount?(): Promise<string | undefined>;
+  /** A plain string is signed as UTF-8 with the account-message prefix. */
   signMessage(account: string, message: string): Promise<unknown>;
+}
+
+const SIG_HEX = /^[0-9a-fA-F]{128}$/;
+
+/**
+ * The wallet's signature as the Desk reads it: {credential: {key: 128 hex}}, hex in lower case
+ * (the same bytes). Undefined when the shape is anything else, so the page never forwards a
+ * signature the Desk would refuse for its shape alone.
+ */
+export function signatureForDesk(
+  value: unknown,
+): Record<string, Record<string, string>> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const out: Record<string, Record<string, string>> = {};
+  const creds = Object.entries(value as Record<string, unknown>);
+  if (creds.length === 0) return undefined;
+  for (const [cred, keys] of creds) {
+    if (!/^\d{1,3}$/.test(cred) || typeof keys !== 'object' || keys === null || Array.isArray(keys))
+      return undefined;
+    const inner: Record<string, string> = {};
+    const entries = Object.entries(keys as Record<string, unknown>);
+    if (entries.length === 0) return undefined;
+    for (const [key, sig] of entries) {
+      if (!/^\d{1,3}$/.test(key) || typeof sig !== 'string' || !SIG_HEX.test(sig)) return undefined;
+      inner[key] = sig.toLowerCase();
+    }
+    out[cred] = inner;
+  }
+  return out;
+}
+
+export type WalletSign =
+  { ok: true; signature: Record<string, Record<string, string>> } | { ok: false; error: string };
+
+/**
+ * Signs the Desk's challenge in the Browser Wallet. Before asking for a signature it compares the
+ * wallet's selected account with the wallet in the challenge; if they differ (or the selection
+ * cannot be read) it says which account to select and signs nothing, so a wrong account never
+ * reaches /kya/complete and never becomes a refusal in the evidence log. The challenge string is
+ * handed to the wallet exactly as the Desk issued it.
+ */
+export async function signChallengeInWallet(
+  wallet: BrowserWallet,
+  app: { agentWallet: string; challenge: { message: string } },
+): Promise<WalletSign> {
+  const want = app.agentWallet;
+  const select = `Select the agent wallet ${want} in the Browser Wallet, then press Sign again. Nothing was signed or sent.`;
+  const connected = await wallet.requestAccounts();
+  if (!connected.includes(want)) {
+    return {
+      ok: false,
+      error: `The Browser Wallet has not connected ${want} to this page. Only the agent wallet the registry names can sign. Connect it, then press Sign again. Nothing was signed or sent.`,
+    };
+  }
+  const selected = wallet.getMostRecentlySelectedAccount
+    ? await wallet.getMostRecentlySelectedAccount()
+    : undefined;
+  if (selected === undefined) {
+    return {
+      ok: false,
+      error: `The page could not read which account the wallet has selected. ${select}`,
+    };
+  }
+  if (selected !== want) {
+    return { ok: false, error: `The Browser Wallet has ${selected} selected. ${select}` };
+  }
+  const raw = await wallet.signMessage(want, app.challenge.message);
+  const signature = signatureForDesk(raw);
+  if (!signature) {
+    return {
+      ok: false,
+      error:
+        'The Browser Wallet answered with a signature in an unexpected shape, so the page did not send it to the Desk.',
+    };
+  }
+  return { ok: true, signature };
 }
 
 /**

@@ -1,7 +1,13 @@
 /** Evidence in words: entry summaries, loads explained by annotations, overview counts. */
 import { describe, expect, it } from 'vitest';
 import type { AgentRow, EvidenceEntry } from '../src/api.js';
-import { entrySummary, firstSentence, loadRows, overviewCounts } from '../src/evidence.js';
+import {
+  entrySummary,
+  firstSentence,
+  loadRows,
+  overviewCounts,
+  railSwitchOf,
+} from '../src/evidence.js';
 import { ccd2, yenShort } from '../src/format.js';
 
 const A = '8f06000000000000';
@@ -140,5 +146,36 @@ describe('number formats', () => {
     expect(ccd2('2000.000000')).toBe('2,000.00');
     expect(ccd2('0.994999')).toBe('0.99');
     expect(ccd2('0.995')).toBe('1.00');
+  });
+});
+
+describe('rail.switch', () => {
+  const sw = (seq: number): EvidenceEntry => ({
+    seq,
+    at: '2026-12-04T01:00:00.000Z',
+    kind: 'rail.switch',
+    payload: {
+      from: 'fake',
+      to: 'plt',
+      endedListings: [
+        { agentId: A, agentWallet: 'w', tier: 2 },
+        { agentId: '9006000000000000', agentWallet: 'x', tier: 3 },
+      ],
+      note: 'KYAJPY issued',
+    },
+    prevHash: 'p',
+    hash: `s${seq}`,
+  });
+
+  it("reads the new rail's token from the entry when it names one", () => {
+    const named = { ...sw(21), payload: { ...sw(21).payload, token: { tokenId: 'KYAJPY' } } };
+    expect(railSwitchOf(named)?.token).toEqual({ tokenId: 'KYAJPY' });
+    expect(railSwitchOf(sw(20))?.token).toBeUndefined();
+  });
+
+  it('says which rail the Desk moved to and how many listings ended', () => {
+    expect(entrySummary(sw(20))).toBe('rail switch fake → plt · 2 listings ended');
+    expect(railSwitchOf(sw(20))?.to).toBe('plt');
+    expect(railSwitchOf(e('load', { amount: '1.00' }))).toBeUndefined();
   });
 });

@@ -1,8 +1,9 @@
 import { agentTitle, api } from '../api.js';
-import type { Check } from '../api.js';
+import type { AgentView, Check, EvidenceLog } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
-import { watchRows } from '../watch.js';
+import type { Load } from '../ui/kit.js';
+import { tokenLabel, watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { loadRows } from '../evidence.js';
@@ -10,6 +11,8 @@ import { loadRows } from '../evidence.js';
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
   const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
+  const status = useLoad('status', api.status, 10_000);
+  const rail = status.state === 'ready' && status.data.served ? status.data.data?.rail : undefined;
 
   if (view.state === 'loading')
     return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
@@ -26,8 +29,29 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  const { agent, balance, decision, watch } = view.data;
-  const title = agentTitle(view.data);
+  return <AgentBody agentId={agentId} data={view.data} log={log} rail={rail} />;
+}
+
+/**
+ * The agent page once the Desk has answered: pure rendering of the Desk's agent view and log, so
+ * a test can render it for each tier (test/agent-page.test.ts).
+ */
+export function AgentBody({
+  agentId,
+  data,
+  log,
+  rail,
+}: {
+  agentId: string;
+  data: AgentView;
+  log: Load<EvidenceLog>;
+  /** The Desk's rail (GET /kya/status); the balance read's rail when absent. */
+  rail?: string;
+}) {
+  const { agent, balance, decision, watch } = data;
+  const railKind = rail ?? ('amount' in balance ? balance.rail : undefined);
+  const token = tokenLabel(railKind);
+  const title = agentTitle(data);
   const record = (
     decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
   )?.record;
@@ -70,7 +94,7 @@ export function Agent({ agentId }: { agentId: string }) {
 
       <section className="grid-2">
         <div className="panel">
-          <Eyebrow>KYAJPY balance</Eyebrow>
+          <Eyebrow>{token} balance</Eyebrow>
           {'amount' in balance ? (
             <>
               <div className="balance">
@@ -121,7 +145,11 @@ export function Agent({ agentId }: { agentId: string }) {
                 <dt>Balance cap</dt>
                 <dd>{yen(agent.limits.balanceCap)}</dd>
                 <dt>Daily load</dt>
-                <dd>{yen(agent.limits.dailyLoad)}</dd>
+                <dd>
+                  {agent.limits.dailyLoad
+                    ? yen(agent.limits.dailyLoad)
+                    : 'none: Tier 1 gets only the first load'}
+                </dd>
               </>
             ) : null}
             <dt>Expires</dt>
@@ -144,7 +172,7 @@ export function Agent({ agentId }: { agentId: string }) {
           </span>
         </div>
         <dl className="live">
-          {watchRows(watch, receiveOnly).map((r) => (
+          {watchRows(watch, receiveOnly, railKind).map((r) => (
             <div key={r.label}>
               <dt>{r.label}</dt>
               <dd>
@@ -175,7 +203,8 @@ export function Agent({ agentId }: { agentId: string }) {
           <div className="section-head">
             <h2>Loads from the treasury</h2>
             <span className="meta">
-              {loads.length} loads · daily load {yen(agent.limits.dailyLoad)}
+              {loads.length} {loads.length === 1 ? 'load' : 'loads'}
+              {agent.limits.dailyLoad ? ` · daily load ${yen(agent.limits.dailyLoad)}` : ''}
             </span>
           </div>
           <div className="table-wrap">

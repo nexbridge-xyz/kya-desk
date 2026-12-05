@@ -5,18 +5,14 @@ import type { DecisionRecord, EvidenceEntry } from '../src/api.js';
 import {
   SELF_SERVE,
   agentInputOk,
-  approvedOn,
   curlExample,
   decisionFor,
-  listedRefusal,
   loadFor,
   mcpExample,
-  today,
   txRows,
 } from '../src/apply.js';
 
 const A = '8f06000000000000';
-const B = '9006000000000000';
 let n = 0;
 const e = (
   kind: string,
@@ -42,42 +38,22 @@ const tx = (hash: string) => ({
 });
 
 describe('apply page', () => {
-  it('reads the limits and the day zone from kya-core config', () => {
+  it('reads the limits from kya-core TESTNET_DEFAULTS', () => {
     const c = TESTNET_DEFAULTS;
     expect(SELF_SERVE).toEqual({
       firstLoad: toDecimalString(c.selfServe.firstLoad, 2),
       maxNewAgentsPerDay: c.selfServe.maxNewAgentsPerDay,
       balanceCap: toDecimalString(c.tiers.tier1.balanceCap, 2),
       validityDays: 7,
-      dayTimeZone: 'Asia/Tokyo',
     });
     expect(SELF_SERVE.firstLoad).toBe('500.00');
     expect(SELF_SERVE.balanceCap).toBe('1000.00');
-  });
-
-  it('counts today in Tokyo, as the Desk does', () => {
-    // 2026-12-03 15:30 UTC is already 12/4 in Tokyo.
-    expect(today(new Date('2026-12-03T15:30:00.000Z'))).toBe('2026-12-04');
-    expect(today(new Date('2026-12-03T14:59:59.000Z'))).toBe('2026-12-03');
   });
 
   it('accepts the agent forms the Desk accepts', () => {
     for (const ok of ['1679', '#1679', ' 1679 ', A]) expect(agentInputOk(ok)).toBe(true);
     for (const bad of ['', 'abc', '8F06000000000000', '12345678901234567890', '-1'])
       expect(agentInputOk(bad)).toBe(false);
-  });
-
-  it('counts approvals per Tokyo day as the Desk does: distinct agents, approved only', () => {
-    const entries = [
-      e('decision', { record: { outcome: 'approved' } }, A),
-      e('decision', { record: { outcome: 'approved' } }, A),
-      e('decision', { record: { outcome: 'rejected' } }, B),
-      // 23:59 UTC on 12/2 is 08:59 on 12/3 in Tokyo.
-      e('decision', { record: { outcome: 'approved' } }, B, '2026-12-02T23:59:59.000Z'),
-      e('load', { record: { outcome: 'approved' } }, B),
-    ];
-    expect(approvedOn(entries, '2026-12-03')).toBe(2);
-    expect(approvedOn(entries, '2026-12-02')).toBe(0);
   });
 
   it('finds the decision and first load for one application', () => {
@@ -108,7 +84,7 @@ describe('apply page', () => {
     expect(c).not.toMatch(/key|seed|private/i);
   });
 
-  it("reads already listed from the Desk's answer, not from the page's own check", () => {
+  it("reads already listed from the Desk's decision, not from the page's own check", () => {
     const listedAs = { agentId: A, tier: 1, decision: { seq: 11, hash: 'h11' } };
     const r = {
       ...record('approved', []),
@@ -121,13 +97,6 @@ describe('apply page', () => {
       alreadyListed: listedAs,
     });
     expect(loadFor(entries, 'app-9')).toBeUndefined();
-    expect(listedRefusal({ ok: false, status: 409, error: 'x', alreadyListed: listedAs })).toBe(
-      true,
-    );
-    expect(listedRefusal({ ok: false, status: 409, error: 'already_listed: #1679' })).toBe(true);
-    expect(
-      listedRefusal({ ok: false, status: 404, error: 'agent not found in the registry' }),
-    ).toBe(false);
   });
 
   it('names the SDK call that makes walletSignature, and shows the MCP call', () => {

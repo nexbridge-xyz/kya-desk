@@ -4,17 +4,16 @@ import { api } from '../api.js';
 import type { Applied, Check, DecisionRecord, Refusal } from '../api.js';
 import {
   SELF_SERVE,
-  dayZoneLabel,
+  zoneLabel,
   agentInputOk,
-  approvedOn,
   curlExample,
   mcpExample,
   decisionFor,
   findBrowserWallet,
-  listedRefusal,
+  signChallengeInWallet,
   loadFor,
-  today,
   txRows,
+  BROWSER_WALLET,
 } from '../apply.js';
 import { isFakeTx } from '../evidence.js';
 import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
@@ -46,15 +45,58 @@ async function readDecision(app: Open): Promise<Decided | undefined> {
   return { ...d, ...(load ? { load } : {}) };
 }
 
-export function Apply() {
+/**
+ * Rebuilds the decided state of an application from the decision the Desk logged: for showing
+ * one result again (for example at another width) without applying a second time.
+ */
+export async function replayDecision(
+  applicationId: string,
+): Promise<{ agent: string; app: Open; decided: Decided } | undefined> {
+  const log = await api.evidence();
+  const d = decisionFor(log.entries, applicationId);
+  if (!d) return undefined;
+  const r = d.record;
+  const load = loadFor(log.entries, applicationId);
+  const app = {
+    ok: true,
+    applicationId,
+    agentId: r.agentId,
+    tier: r.tier,
+    agentWallet: r.agentWallet,
+    ownerAccount: r.ownerAccount,
+    challenge: { message: '', expiresAt: '' },
+  } as Open;
+  return {
+    agent: String(tokenNumber(r.agentId)),
+    app,
+    decided: { ...d, ...(load ? { load } : {}) },
+  };
+}
+
+export function Apply({ replay }: { replay?: string } = {}) {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
-  // Read again as soon as a decision lands, so "approved today" counts it.
+  useEffect(() => {
+    if (!replay) return;
+    let live = true;
+    replayDecision(replay).then(
+      (r) => {
+        if (!live || !r) return;
+        setAgent(r.agent);
+        setPhase({ at: 'decided', app: r.app, decided: r.decided });
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [replay]);
+  // The Desk's own self-serve count; read again as soon as a decision lands.
   const decidedSeq = phase.at === 'decided' ? phase.decided.seq : -1;
-  const log = useLoad(`apply:log:${decidedSeq}`, () => api.evidence(), 10_000);
+  const count = useLoad(`apply:self-serve:${decidedSeq}`, api.selfServe, 10_000);
+  const selfServe = count.state === 'ready' && count.data.served ? count.data.data : null;
   const census = useLoad('apply:census', api.census);
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
-  const usedToday = log.state === 'ready' ? approvedOn(log.data.entries, today()) : undefined;
 
   // While a challenge is open, the agent may sign it itself over HTTP: watch the log for the
   // decision on this application.
@@ -106,13 +148,9 @@ export function Apply() {
     if (!wallet) return fail('No Concordium Browser Wallet found in this browser.');
     let signature: unknown;
     try {
-      const accounts = await wallet.requestAccounts();
-      if (!accounts.includes(app.agentWallet)) {
-        return fail(
-          `The Browser Wallet has no account ${short(app.agentWallet, 8, 6)}. Only the agent wallet the registry names can sign.`,
-        );
-      }
-      signature = await wallet.signMessage(app.agentWallet, app.challenge.message);
+      const signed = await signChallengeInWallet(wallet, app);
+      if (!signed.ok) return fail(signed.error);
+      signature = signed.signature;
     } catch (err) {
       return fail(
         `The Browser Wallet did not sign: ${err instanceof Error ? err.message : String(err)}`,
@@ -156,7 +194,9 @@ export function Apply() {
           <dd className="mono">
             {SELF_SERVE.maxNewAgentsPerDay} a day
             <span className="dim">
-              {usedToday === undefined ? '' : ` · ${usedToday} approved today (${dayZoneLabel})`}
+              {selfServe
+                ? ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
+                : ''}
             </span>
           </dd>
         </div>
@@ -268,24 +308,16 @@ export function Apply() {
   );
 }
 
+/** A refusal before any decision: an unknown agent, a frozen or offboarded wallet, an expired challenge. */
 function RefusalView({ refusal, step }: { refusal: Refusal; step: 'apply' | 'complete' }) {
   const checks = refusal.checks ?? [];
-  const listed = listedRefusal(refusal);
   return (
     <section className="result" role="status">
       <div className="section-head">
-        <h2>{listed ? <State tone="none">already listed</State> : 'Refused'}</h2>
+        <h2>Refused</h2>
         <span className="meta mono">{step === 'apply' ? 'at /kya/apply' : 'at /kya/complete'}</span>
       </div>
-      {listed ? (
-        <p className="plain-line">
-          The Desk already lists this agent
-          {refusal.alreadyListed ? ` at Tier ${refusal.alreadyListed.tier}` : ''}, so it issued no
-          challenge and changed nothing. The Desk says: {refusal.error}
-        </p>
-      ) : (
-        <FailedLine checks={checks} fallback={refusal.error} />
-      )}
+      <FailedLine checks={checks} fallback={refusal.error} />
       {checks.length ? <Checks checks={checks} /> : null}
     </section>
   );
@@ -331,9 +363,11 @@ function ChallengeView(props: {
       </dl>
       <pre className="code challenge">{app.challenge.message}</pre>
       <div className="sign-row">
-        <button className="primary" type="button" onClick={props.onSign} disabled={props.signing}>
-          {props.signing ? 'Waiting for the wallet…' : 'Sign in Browser Wallet'}
-        </button>
+        {BROWSER_WALLET ? (
+          <button className="primary" type="button" onClick={props.onSign} disabled={props.signing}>
+            {props.signing ? 'Waiting for the wallet…' : 'Sign in Browser Wallet'}
+          </button>
+        ) : null}
         {!props.signing ? <State tone="none">waiting for a signature</State> : null}
       </div>
       {props.walletError ? (
@@ -342,9 +376,9 @@ function ChallengeView(props: {
         </p>
       ) : null}
       <p className="help">
-        Or the agent signs it and sends the signature to /kya/complete with application{' '}
-        <span className="mono">{app.applicationId}</span>. The decision shows here when the Desk
-        logs it.
+        {BROWSER_WALLET ? 'Or the agent signs it' : 'The agent signs it'} and sends the signature to
+        /kya/complete with application <span className="mono">{app.applicationId}</span>. The
+        decision shows here when the Desk logs it.
       </p>
     </section>
   );
@@ -371,8 +405,9 @@ function DecisionView({ app, decided }: { app: Open; decided: Decided }) {
       </div>
       {listed ? (
         <p className="plain-line">
-          Already listed. The Desk lists agent #
-          {tokenNumber(record.alreadyListed?.agentId ?? app.agentId)}
+          {record.alreadyListed && record.alreadyListed.agentId !== app.agentId
+            ? `This wallet is already listed for agent #${tokenNumber(record.alreadyListed.agentId)}`
+            : `Already listed. The Desk lists agent #${tokenNumber(app.agentId)}`}
           {record.alreadyListed
             ? ` at Tier ${record.alreadyListed.tier} (decision #${record.alreadyListed.decision.seq})`
             : ''}

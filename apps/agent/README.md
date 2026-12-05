@@ -32,7 +32,7 @@ It needs the Desk (127.0.0.1:8410), the seller (8411) and the facilitator (8412)
    wallet, and the approval has not expired. If the Desk is not reachable, it does not pay.
 2. **The offer passes its own rules** (`src/guard.ts`): scheme `exact` on testnet, the configured
    asset, the known seller as recipient, a separate fee payer, a nonce for the memo, and an amount
-   within the caps: 0.05 CCD a payment and 0.5 CCD a UTC day for the CCD placeholder (¥5 and ¥50
+   within the caps: 0.05 CCD a payment and 0.5 CCD a day (JST, the issuer's day) for the CCD placeholder (¥5 and ¥50
    for KYAJPY).
 3. Payments run one at a time, so two calls never race for the account's next nonce.
 
@@ -77,8 +77,18 @@ the seller and the facilitator all read it. Before the first paid call:
 
 1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (Session A).
 2. `agent-a` holds at least ¥5 KYAJPY, loaded through the Desk.
-3. Run the loop once: facilitator, seller, then `cli quote`. Records go to
-   `evidence/*-log.plt.jsonl`.
+3. Start the facilitator and the seller with `KYA_X402_ASSET=KYAJPY`, then run the preflight:
+   `KYA_X402_ASSET=KYAJPY pnpm --filter @kya-desk/agent preflight`. It loads no key and writes
+   nothing; it checks that the Desk runs the plt rail and lists both agents, that KYAJPY exists
+   and is not paused, that both wallets are on its allow list and off its deny list, that
+   `agent-a` holds one payment, that the sponsor has CCD, and that the seller and the
+   facilitator run with KYAJPY. Exit code 0 means every check passed.
+4. Run the loop once: `cli quote`. Records go to `evidence/*-log.plt.jsonl`.
+
+On the CIS-2 fallback route, payments stay in CCD over x402 (there is no CIS-2 x402 path). The
+same preflight runs in CCD mode with `KYA_X402_ASSET=CCD`: the Desk must run an on-chain rail
+(cis2 or plt) and list both agents, `agent-a` must hold one payment in CCD, the sponsor must have
+CCD, and the seller and facilitator must run with CCD. Records go to `evidence/*-log.ccd.jsonl`.
 
 `test/kyajpy-loop.test.ts` runs this payment through the real code of all three apps, with FakeRail
 as the chain: the nonce as `CborMemo`, the facilitator's list pre-check, and the seller's chain

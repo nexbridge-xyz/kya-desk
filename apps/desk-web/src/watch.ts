@@ -35,11 +35,21 @@ const READS = {
   balance: 'balance',
 } as const;
 
+/** The token's name in labels: the CIS-2 fallback is "Contract token"; otherwise KYAJPY. */
+export function tokenLabel(rail: string | undefined): string {
+  return rail === 'cis2' ? 'Contract token' : 'KYAJPY';
+}
+
 function failed(w: AgentWatch, field: keyof typeof READS): boolean {
   return (w.errors ?? []).some((e) => e.startsWith(`${READS[field]}:`));
 }
 
-export function watchRows(w: AgentWatch | null | undefined, receiveOnly: boolean): WatchRow[] {
+export function watchRows(
+  w: AgentWatch | null | undefined,
+  receiveOnly: boolean,
+  rail?: string,
+): WatchRow[] {
+  const token = tokenLabel(rail);
   const rows: Array<{
     label: string;
     field: keyof typeof READS | 'aboveCap';
@@ -70,7 +80,7 @@ export function watchRows(w: AgentWatch | null | undefined, receiveOnly: boolean
             },
     },
     {
-      label: 'KYAJPY allow list',
+      label: `${token} allow list`,
       field: 'allowListed',
       show: (w) =>
         w.allowListed === undefined
@@ -82,7 +92,7 @@ export function watchRows(w: AgentWatch | null | undefined, receiveOnly: boolean
             },
     },
     {
-      label: 'KYAJPY deny list',
+      label: `${token} deny list`,
       field: 'denyListed',
       show: (w) =>
         w.denyListed === undefined

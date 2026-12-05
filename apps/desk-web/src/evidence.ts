@@ -2,6 +2,8 @@
  * What the evidence log says, in words: one summary per entry, the loads with any annotation that
  * explains them, and the counts on the overview. Pure functions over the Desk's evidence entries.
  */
+import { railTokenOf } from './rail.js';
+import type { RailToken } from './rail.js';
 import type { AgentRow, Check, EvidenceEntry } from './api.js';
 import { yenShort } from './format.js';
 
@@ -55,6 +57,12 @@ export function entrySummary(e: EvidenceEntry): string {
       return firstSentence(str(p.text) ?? 'annotation');
     case 'anchor':
       return `anchored log head${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+    case 'rail.switch': {
+      const sw = railSwitchOf(e);
+      return sw
+        ? `rail switch ${sw.from} → ${sw.to} · ${sw.endedListings.length} listings ended`
+        : 'rail switch';
+    }
     default: {
       const why = str(p.reason) ?? str(p.text);
       return why ? `${e.kind}: ${firstSentence(why)}` : e.kind;
@@ -133,5 +141,28 @@ export function overviewCounts(
     refused: entries.filter((e) => decisionOf(e)?.outcome === 'rejected').length,
     frozen: agents.filter((a) => a.status === 'frozen' || a.watch?.denyListed === true).length,
     ...(anchor ? { lastAnchor: { seq: anchor.seq, at: anchor.at, ...(tx ? { tx } : {}) } } : {}),
+  };
+}
+
+/** A rail.switch entry's payload: the Desk's token steps moved from one rail to another. */
+export interface RailSwitch {
+  from: string;
+  to: string;
+  endedListings: Array<{ agentId: string; agentWallet: string; tier: number }>;
+  note: string;
+  /** The new rail's token, when the entry names it. */
+  token?: RailToken;
+}
+
+export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
+  if (e.kind !== 'rail.switch') return undefined;
+  const p = e.payload as Partial<RailSwitch>;
+  if (typeof p.from !== 'string' || typeof p.to !== 'string') return undefined;
+  return {
+    from: p.from,
+    to: p.to,
+    endedListings: Array.isArray(p.endedListings) ? p.endedListings : [],
+    note: typeof p.note === 'string' ? p.note : '',
+    ...(railTokenOf(p.token) ? { token: railTokenOf(p.token) } : {}),
   };
 }

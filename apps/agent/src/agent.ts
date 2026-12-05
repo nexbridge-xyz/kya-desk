@@ -72,8 +72,6 @@ export type ApplyResult =
       reason: string;
       failed?: DeskCheck;
       checks?: DeskCheck[];
-      /** The Desk refused because it already lists this agent or wallet, as the Desk names it. */
-      alreadyListed?: { agentId: string; tier: number; decision?: { seq: number; hash: string } };
     };
 
 export type QuoteResult =
@@ -123,8 +121,9 @@ export class BuyerAgent {
    * own wallet, signs it with the agent's key in this process, and completes. Only the signature
    * leaves the process.
    *
-   * For an agent the Desk already lists, the Desk decides and the result says so: a refusal at
-   * /kya/apply or an already_listed decision, with nothing changed.
+   * For an agent or wallet the Desk already lists, the Desk runs every check and, if they pass,
+   * records an already_listed decision that names the listing and changes nothing; the result
+   * reports it as the Desk gives it.
    */
   async apply(): Promise<ApplyResult> {
     const agentId = this.agentId;
@@ -140,7 +139,6 @@ export class BuyerAgent {
         reason: String(applied.error),
         ...(failed ? { failed } : {}),
         ...(checks ? { checks } : {}),
-        ...(applied.alreadyListed ? { alreadyListed: applied.alreadyListed as ListingRef } : {}),
       };
     }
     return this.completeChallenge(
@@ -218,7 +216,7 @@ export class BuyerAgent {
     const s = this.d.settings;
     const AGENT_ID = this.agentId;
     const [desk, balance] = await Promise.all([this.d.desk.status(AGENT_ID), this.d.balance()]);
-    const spent = spentOn(this.d.log, s.asset, this.now());
+    const spent = spentOn(this.d.log, s.asset, this.now(), s.dayTimeZone);
     const listing = checkListing(desk.listing, this.d.self, this.now());
     return {
       agent: { number: this.d.agent?.number ?? AGENT_NUMBER, id: AGENT_ID, wallet: this.d.self },
@@ -288,7 +286,7 @@ export class BuyerAgent {
       return { ok: false, paid: false, reason: 'the 402 answer has no PAYMENT-REQUIRED header' };
     const required = decodePaymentRequiredHeader(header);
     const offer = required.accepts.find((a) => a.scheme === 'exact' && a.network === s.network);
-    const spent = spentOn(this.d.log, s.asset, this.now());
+    const spent = spentOn(this.d.log, s.asset, this.now(), s.dayTimeZone);
     const verdict = checkOffer(offer, s, this.d.self, spent);
     if (!verdict.ok || !offer)
       return { ok: false, paid: false, reason: verdict.ok ? 'no offer' : verdict.reason };

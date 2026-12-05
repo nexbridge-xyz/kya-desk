@@ -18,6 +18,8 @@ export default defineConfig({
   define: {
     __KYA_DESK_URL__: JSON.stringify(DESK),
     __KYA_AGENT_MCP_URL__: JSON.stringify(AGENT_MCP),
+    // "off" hides the Browser Wallet button (if its path is not tested with Jack by 12/7).
+    __KYA_BROWSER_WALLET__: JSON.stringify(process.env.KYA_BROWSER_WALLET !== 'off'),
   },
   server: {
     host: '127.0.0.1',

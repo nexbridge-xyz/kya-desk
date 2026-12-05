@@ -2,11 +2,17 @@ import type { ReactNode } from 'react';
 import { api } from '../api.js';
 import { DESK_URL } from '../apply.js';
 import { ccd2 } from '../format.js';
+import { railTokenOf, railView } from '../rail.js';
 import { State, useLoad } from './kit.js';
 
 export function Shell({ route, children }: { route: string; children: ReactNode }) {
   const health = useLoad('health', api.health, 10_000);
   const h = health.state === 'ready' ? health.data : undefined;
+  const status = useLoad('status', api.status, 10_000);
+  const st = status.state === 'ready' && status.data.served ? status.data.data : null;
+  // The rail as /kya/status reports it; /health's rail until the Desk serves /kya/status.
+  const rail = st?.rail ?? h?.rail;
+  const view = rail ? railView(rail, railTokenOf(st?.token)) : undefined;
   return (
     <div className="shell">
       <aside className="rail">
@@ -37,10 +43,30 @@ export function Shell({ route, children }: { route: string; children: ReactNode 
             <State tone="none">connecting</State>
           )}
           {h ? <span className="chip">{h.network}</span> : null}
-          {h ? (
-            <span className="chip" title="Which token rail the Desk runs on">
-              rail: {h.rail}
-              {h.rail === 'fake' ? ' · not on chain' : ''}
+          {view ? (
+            view.href ? (
+              <a
+                className="chip"
+                href={view.href}
+                target="_blank"
+                rel="noreferrer"
+                title="The token on CCDExplorer. Rail from GET /kya/status"
+              >
+                {view.label} ↗
+              </a>
+            ) : (
+              <span
+                className={`chip${view.tone === 'warn' ? ' chip-warn' : ''}`}
+                title="Which token rail the Desk runs on, from GET /kya/status"
+              >
+                {view.label}
+              </span>
+            )
+          ) : null}
+          {st ? (
+            <span className="chip mono dim" title={`Desk started ${st.startedAt}`}>
+              build {st.commit.slice(0, 7)}
+              {st.dirty ? ' · local changes' : ''}
             </span>
           ) : null}
           <span className="spacer" />

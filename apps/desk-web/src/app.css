@@ -868,3 +868,41 @@ button.link:hover {
   border-radius: 0 8px 8px 0;
   font-size: var(--fs-small);
 }
+/* A rail switch: a full-width divider in the evidence tables. */
+tr.divider td {
+  padding: 12px 10px;
+  border-top: 1px solid var(--line-3);
+  border-bottom: 1px solid var(--line-3);
+  background: var(--surface-2);
+  white-space: normal;
+}
+tr.divider .mono {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.divider-text {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-small);
+}
+.chip.chip-warn {
+  border-color: rgba(245, 181, 68, 0.4);
+  color: var(--warn);
+  /* The fake-rail note is long: let it wrap instead of widening a narrow screen. */
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  line-height: 1.4;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+a.chip {
+  text-decoration: none;
+}
+a.chip:hover {
+  border-color: var(--line-3);
+  color: var(--text);
+}

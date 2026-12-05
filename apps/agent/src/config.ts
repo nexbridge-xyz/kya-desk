@@ -2,7 +2,7 @@
  * Buyer agent settings. Only public values and paths are read here, never keys.
  *
  * The agent's own spending limits sit below anything the issuer allows: a per-payment cap and a
- * per-UTC-day cap, so an MCP client (an LLM) cannot be talked into paying more. KYAJPY is not
+ * per-day cap (days in the issuer's zone, Asia/Tokyo), so an MCP client (an LLM) cannot be talked into paying more. KYAJPY is not
  * issued yet, so the default asset is CCD, a placeholder (0.05 CCD per quote).
  */
 import path from 'node:path';
@@ -21,6 +21,8 @@ export interface AgentSettings {
   payTo: readonly string[];
   maxPerPayment: bigint;
   maxPerDay: bigint;
+  /** The zone the daily cap counts days in: kya-core dayTimeZone. */
+  dayTimeZone: string;
   mcp: { host: string; port: number };
   logFile: string;
 }
@@ -66,6 +68,7 @@ export function loadAgentSettings(
     // CCD placeholder: 0.05 CCD a payment, 0.5 CCD a day. KYAJPY: ¥5 a payment, ¥50 a day.
     maxPerPayment: isCcd ? 50_000n : yen(5, kya.token.decimals),
     maxPerDay: isCcd ? 500_000n : yen(50, kya.token.decimals),
+    dayTimeZone: kya.dayTimeZone,
     mcp: { host, port },
     logFile: path.resolve(REPO_ROOT, env.KYA_AGENT_LOG ?? `evidence/agent-log.${rail}.jsonl`),
   };

@@ -1,10 +1,15 @@
 /**
  * kya_apply against the running Desk (KYA_DESK_URL, default 127.0.0.1:8410). Opt-in:
- * `pnpm test:int`. Loads no key from ~/.kya-desk:
+ * `pnpm test:int`. The Desk's evidence log is shared and read by judges, so run this only when
+ * the apply path changes.
  * - an unknown agent number is refused at /kya/apply (nothing written);
- * - #1679, listed at Tier 2, is refused at /kya/apply as already listed (nothing written);
- * - #1697 signed with a throwaway key is rejected at wallet.challenge. This one writes a rejected
- *   decision for #1697 to the Desk's log; a rejection does not change the listing.
+ * - #1697, already listed, re-applies with agent-c's key (the only key this file loads): one
+ *   already_listed decision per run, no load, no change;
+ * - #1697 signed with a throwaway key is rejected at wallet.challenge: one rejected decision per
+ *   run, no listing change.
+ * Both writing tests first check GET /kya/status: clean, contained in main, and containing
+ * the already_listed fix 07ef066 (src/desk-commit.ts).
+ * Never #1679 on the live Desk: the Desk's own unit tests cover a Tier 2 listing.
  */
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
@@ -22,10 +27,17 @@ import { AccountAddress, buildBasicAccountSigner } from '@concordium/web-sdk';
 import { describe, expect, it } from 'vitest';
 import { BuyerAgent } from '../src/agent.js';
 import { loadAgentSettings } from '../src/config.js';
+import { assertDeskWritable } from '../src/desk-commit.js';
 import { HttpDeskReader } from '../src/desk.js';
+import { loadAgentKey } from '../src/keys.js';
 import { AGENT_WALLET, FakeScheme } from './fakes.js';
 
 const run = process.env.KYA_INTEGRATION === '1' ? describe : describe.skip;
+
+/** The tests that write to the Desk's log first check the running Desk (desk-commit.ts). */
+async function expectDeskCommit(): Promise<void> {
+  await assertDeskWritable(loadAgentSettings(TESTNET_DEFAULTS, process.env).deskUrl);
+}
 
 function agentFor(
   number: number,
@@ -59,14 +71,26 @@ run('kya_apply against the Desk', () => {
     expect(signed).toEqual([]);
   });
 
-  it('#1679, listed at Tier 2, is refused at /kya/apply as already listed', async () => {
-    const { agent, signed } = agentFor(1679);
+  it('#1697, already listed, re-applies with its own key: already_listed, nothing changed', async () => {
+    await expectDeskCommit();
+    const { number, wallet } = TESTNET_AGENTS.selfServe;
+    // agent-c only, one key in this test process; KYA_AGENT picks it as in the CLI.
+    const key = loadAgentKey({ ...process.env, KYA_AGENT: 'selfServe' });
+    const { agent, signed } = agentFor(number, wallet, (m) =>
+      signAccountMessage(key.address, m, key.signer),
+    );
     const r = await agent.apply();
-    expect(r).toMatchObject({ ok: false, step: 'apply', alreadyListed: { tier: 2 } });
-    expect(signed).toEqual([]);
+    expect(signed).toHaveLength(1);
+    expect(r).toMatchObject({
+      ok: true,
+      outcome: 'already_listed',
+      alreadyListed: { agentId: TESTNET_AGENTS.selfServe.agentId, tier: 1 },
+      txs: [],
+    });
   });
 
   it('a signature from the wrong key is rejected at wallet.challenge (#1697)', async () => {
+    await expectDeskCommit();
     const { number, wallet } = TESTNET_AGENTS.selfServe;
     const throwaway = buildBasicAccountSigner(randomBytes(32).toString('hex'));
     const { agent, signed } = agentFor(number, wallet, (m) =>
