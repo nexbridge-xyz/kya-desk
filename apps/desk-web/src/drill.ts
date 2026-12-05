@@ -8,8 +8,18 @@ import type { DrillRecord, DrillStep } from '@kya-desk/kya-core/drill';
 export { DRILL_STEPS };
 export type { DrillRecord };
 
+/**
+ * A step's badge, for display only (the record's stored values stay). A rejection names who
+ * refused it, from the recorded outcome: the token contract (RejectedReceive) or the chain.
+ */
 export type StepState =
-  'not_run' | 'running' | 'finalized' | 'rejected_by_chain' | 'done' | 'failed';
+  | 'not_run'
+  | 'running'
+  | 'finalized'
+  | 'rejected_by_contract'
+  | 'rejected_on_chain'
+  | 'done'
+  | 'failed';
 
 export type Latency =
   | { state: 'pending' }
@@ -36,7 +46,8 @@ function stepState(step: DrillStep): StepState {
   if (step.status === 'pending') return 'not_run';
   if (step.status === 'running') return 'running';
   if (step.status === 'failed') return 'failed';
-  if (step.tx?.outcome === 'rejected') return 'rejected_by_chain';
+  if (step.tx?.outcome === 'rejected')
+    return contractRejection(step.tx.rejectReason) ? 'rejected_by_contract' : 'rejected_on_chain';
   if (step.tx?.outcome === 'success') return 'finalized';
   return 'done';
 }
@@ -124,18 +135,30 @@ const CONTRACT_CODES: Partial<Record<string, string>> = {
  * rejected <entrypoint> with code <n> (...)") reads "Rejected by the token contract: <reason>";
  * any other rejection reads "Rejected on chain: <reason>".
  */
+/** A RejectedReceive as kya-core writes it: "contract <i,s> rejected <entrypoint> with code <n> (...)". */
+function contractRejection(
+  reason: string | undefined,
+): { code: string; named?: string } | undefined {
+  const m = reason
+    ? /^contract <\d+,\d+> rejected \S+ with code (-?\d+)(?: \((.*)\))?$/.exec(reason.trim())
+    : null;
+  if (!m) return undefined;
+  const named = /"reason":"([^"]+)"/.exec(m[2] ?? '')?.[1];
+  return { code: m[1]!, ...(named ? { named } : {}) };
+}
+
 export function rejectionLine(
   tx: Pick<NonNullable<DrillStep['tx']>, 'outcome' | 'rejectReason'>,
 ): string | undefined {
   if (tx.outcome !== 'rejected') return undefined;
+  const c = contractRejection(tx.rejectReason);
+  if (c)
+    return `Rejected by the token contract: ${CONTRACT_CODES[c.code] ?? c.named ?? `code ${c.code}`}.`;
   const raw = tx.rejectReason?.trim();
-  const m = raw
-    ? /^contract <\d+,\d+> rejected \S+ with code (-?\d+)(?: \((.*)\))?$/.exec(raw)
-    : null;
-  if (m) {
-    const named = /"reason":"([^"]+)"/.exec(m[2] ?? '')?.[1];
-    const reason = CONTRACT_CODES[m[1]!] ?? named ?? `code ${m[1]}`;
-    return `Rejected by the token contract: ${reason}.`;
-  }
   return raw ? `Rejected on chain: ${raw}.` : 'Rejected on chain.';
+}
+
+/** The line under a step's label: the recorded outcome when rejected, else the rail's copy. */
+export function stepLine(step: StepView, rail: string | undefined): string {
+  return (step.tx && rejectionLine(step.tx)) ?? drillCopy(rail).expect[step.id] ?? step.expect;
 }

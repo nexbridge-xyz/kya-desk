@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
 import { overviewCounts, registryRevocationFreeze } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
-import { drillCopy, drillView, rejectionLine } from '../drill.js';
+import { drillCopy, drillView, stepLine } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
 import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
@@ -234,7 +234,8 @@ const STEP_TONE: Record<StepState, Tone> = {
   running: 'info',
   done: 'info',
   finalized: 'ok',
-  rejected_by_chain: 'bad',
+  rejected_by_contract: 'bad',
+  rejected_on_chain: 'bad',
   failed: 'bad',
 };
 
@@ -270,7 +271,7 @@ function DrillPanel({
       <div className="drill-head">
         <div>
           <Eyebrow>The drill</Eyebrow>
-          <h2>Steal the key, still can&apos;t spend.</h2>
+          <h2>Steal the key, still can&apos;t spend KYAJPY.</h2>
           <p className="lede" style={{ marginTop: 6 }}>
             {copy.subtitle}
           </p>
@@ -297,9 +298,7 @@ function DrillPanel({
           <li key={step.id}>
             <div className="what">
               {step.label}
-              <small>
-                {(step.tx && rejectionLine(step.tx)) ?? copy.expect[step.id] ?? step.expect}
-              </small>
+              <small>{stepLine(step, rail)}</small>
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}

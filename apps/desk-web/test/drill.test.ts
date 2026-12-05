@@ -2,7 +2,7 @@
 import { DRILL_STEPS as CORE_STEPS } from '@kya-desk/kya-core';
 import type { DrillRecord, DrillStep } from '@kya-desk/kya-core';
 import { describe, expect, it } from 'vitest';
-import { DRILL_STEPS, drillView } from '../src/drill.js';
+import { DRILL_STEPS, drillView, stepLine } from '../src/drill.js';
 
 const REVOKED = '2026-12-05T03:00:00.000Z';
 const t = (ms: number) => Date.parse(REVOKED) + ms;
@@ -110,8 +110,63 @@ describe('drillView', () => {
       attackerPays: 'finalized',
       ownerRevokes: 'running',
       freeze: 'failed',
-      attackerRetries: 'rejected_by_chain',
+      attackerRetries: 'rejected_on_chain',
       unlisted: 'not_run',
     });
+  });
+});
+
+describe('on cis2 nothing says "by the chain", at any moment of a drill', () => {
+  const D6 =
+    'contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {"reason":"sender in deny list"})';
+  const D9 =
+    'contract <13260,0> rejected kyajpy_cis2.transfer with code -9 (operationNotPermitted {"reason":"recipient not in allow list"})';
+  const rej = (h: string, rejectReason: string) => ({
+    ...tx(h.repeat(32), 'rejected'),
+    rejectReason,
+  });
+  const moments: DrillRecord[] = [
+    record({}, { rail: 'cis2' }),
+    record({ leak: { status: 'done' }, attackerPays: { status: 'running' } }, { rail: 'cis2' }),
+    record(
+      {
+        leak: { status: 'done' },
+        attackerPays: { status: 'done', tx: tx('01'.repeat(32), 'success') },
+        ownerRevokes: { status: 'done', tx: tx('02'.repeat(32), 'success') },
+        freeze: { status: 'running' },
+      },
+      { rail: 'cis2' },
+    ),
+    record(
+      {
+        leak: { status: 'done' },
+        attackerPays: { status: 'done', tx: tx('01'.repeat(32), 'success') },
+        ownerRevokes: { status: 'done', tx: tx('02'.repeat(32), 'success') },
+        freeze: { status: 'done', tx: tx('03'.repeat(32), 'success') },
+        attackerRetries: { status: 'done', tx: rej('04', D6) },
+        unlisted: { status: 'done', tx: rej('05', D9) },
+      },
+      { rail: 'cis2', status: 'complete' },
+    ),
+  ];
+  it("in every line and badge, from main's DRILL_STEPS texts on", () => {
+    for (const r of [null, ...moments]) {
+      for (const step of drillView(r, t(0)).steps) {
+        const shown = `${stepLine(step, 'cis2')} ${step.state}`;
+        expect(shown).not.toMatch(/by the chain|by_chain/i);
+      }
+    }
+  });
+  it('names the token contract and its reason once the transfers are rejected', () => {
+    const steps = drillView(moments[3], t(0)).steps;
+    const byId = Object.fromEntries(steps.map((s) => [s.id, [s.state, stepLine(s, 'cis2')]]));
+    expect(byId.attackerRetries).toEqual([
+      'rejected_by_contract',
+      'Rejected by the token contract: sender in deny list.',
+    ]);
+    expect(byId.unlisted).toEqual([
+      'rejected_by_contract',
+      'Rejected by the token contract: recipient not in allow list.',
+    ]);
   });
 });
