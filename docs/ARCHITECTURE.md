@@ -16,7 +16,7 @@ phases.
 | Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
 | Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
-| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. A failed badge does not freeze: it blocks new applications and shows in the watch view, because a badge can fail for reasons outside the agent's control (its card host is down), while a freeze is a deny-list entry only the issuer lifts; freezes stay tied to revocation in the registry. Built and tested on FakeRail; the first run on chain is the drill, once KYAJPY is issued. | `apps/desk` |
+| Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. A failed badge does not freeze: it blocks new applications and shows in the watch view, because a badge can fail for reasons outside the agent's control (its card host is down), while a freeze is a deny-list entry only the issuer lifts; freezes stay tied to revocation in the registry. Run on chain in the 2026-12-05 drill on the KYAJPY contract token: the freeze followed the revocation by 8 seconds ([JUDGES.md, section 4](JUDGES.md#4-the-freeze-drill-on-chain-1-minute)). | `apps/desk` |
 
 ## How the pieces connect
 
@@ -154,8 +154,9 @@ mainnet the issuer's compliance team owns them.
 7. **The Desk runs its own proof checks.** It runs each verification step from the SDK itself
    (the request anchor, the proof, the credential's status) and checks that the proof is bound to
    this agent, wallet and challenge, so every check appears by name in the decision record.
-8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `FakeRail` follows the
-   same list rules in memory until KYAJPY is issued. FakeRail's transactions carry synthetic hashes
+8. **One token interface, two rails.** `PltRail` uses KYAJPY on chain; `Cis2Rail` (on the
+   `fallback-cis2` branch) uses the KYAJPY CIS-2 contract token until the PLT is issued; `FakeRail`
+   follows the same list rules in memory. FakeRail's transactions carry synthetic hashes
    and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
    hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
    move to another rail, names the token exactly (the PLT's token id, or the CIS-2 contract and

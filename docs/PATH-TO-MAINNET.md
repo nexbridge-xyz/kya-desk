@@ -50,7 +50,7 @@ The token rules, the watcher's triggers and the evidence format stay the same. K
 | Owner identity | Concordium ID proofs from the testnet identity provider, with invented attributes | Concordium ID from mainnet identity providers. Most owners are companies, so the owner proof becomes a business identity proof, the same check sellers pass. |
 | Agent Registry | The canonical testnet registry | The mainnet registry. Owners register production agents and keep their agent cards current for the badge. |
 | Limits | Prepaid caps: the Desk never loads more than the signed mandate allows. | The same caps, plus Protocol-Level Locks once Concordium ships them ([scheduled for 2027-01-27](https://www.concordium.com/article/agent-registry-update-october-2026)). |
-| Loads | From the issuer's treasury, on `FakeRail` until KYAJPY is issued | From the owner's own funds, within the signed mandate |
+| Loads | From the issuer's treasury, on testnet in the KYAJPY CIS-2 contract token until the PLT is issued | From the owner's own funds, within the signed mandate |
 | Payments | Being built (Phase 2): x402 with sponsored fees, through the official package's facilitator, which we run | A hosted facilitator, run by the issuer or a provider it appoints, with the same checks |
 | Watcher | One process: registry status and the allow and deny lists of every listed agent every 5 seconds; badge, card and balances every minute. The freeze is planned (Phase 3) | Two independent watchers that follow finalized blocks, with alerting and a freeze-time target agreed with the issuer |
 | Evidence | Hash-chained JSON lines. Anchoring the head hash on chain is planned (Phase 3). | The same format, fed into the issuer's record systems for its retention period. Still no personal data. |

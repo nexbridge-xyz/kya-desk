@@ -2,12 +2,14 @@
 
 KYA Desk: Know-Your-Agent controls for stablecoin issuers, enforced on chain.
 
-A testnet demo on Concordium, in progress (Phase 1 of 5, 2026-12-03). Judges: start with
+A testnet demo on Concordium, in progress (2026-12-05). Judges: start with
 [`docs/JUDGES.md`](docs/JUDGES.md).
 
-Today the registry, badge, Concordium ID and signature checks are live on testnet. The token
-controls are not on chain yet: they run on `FakeRail` until Concordium issues the KYAJPY test
-token.
+Today the registry, badge, Concordium ID and signature checks are live on testnet, and so are the
+token controls. The token is KYAJPY, a **CIS-2 contract token** we deployed on testnet
+(contract `<13260,0>`), not a Protocol-Level Token: the KYAJPY PLT has been requested from
+Concordium and is not issued yet. The contract checks an allow list and a deny list on every
+transfer, as the PLT would. The contract and its rail are on the `fallback-cis2` branch.
 
 ## What works today
 
@@ -21,9 +23,14 @@ token.
   hash-chained evidence log.
 - **Hashes on chain, not data.** Each proof request, and the audit record of each approved
   proof, is anchored on testnet as a hash. The Desk never holds an owner's key or seed phrase.
-- **Token rules.** The KYAJPY test token has been requested from Concordium. Until it is issued,
-  the token steps run on `FakeRail`, which follows the same allow-list and deny-list rules;
-  `PltRail` already reads live Protocol-Level Tokens.
+- **Token rules on chain.** Approved agents are added to the KYAJPY contract's allow list and
+  loaded from the issuer's treasury; a transfer to or from an account that is not on the allow
+  list, or that is on the deny list, is rejected by the contract. `PltRail` already reads live
+  Protocol-Level Tokens and takes over once the KYAJPY PLT is issued.
+- **The freeze drill.** On 2026-12-05 a drill agent's key was treated as stolen: the attacker paid
+  once, the owner revoked the agent in the registry, the Desk's watcher put the wallet on the deny
+  list 8 seconds later (finalized block times), and the attacker's next transfer was rejected by
+  the contract. The evidence log's head was then anchored on chain.
 
 ## Development
 

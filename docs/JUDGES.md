@@ -1,12 +1,15 @@
 # For judges: a five-minute path
 
-*Draft, updated daily. State on 2026-12-03: Phase 1 of 5.*
+*Draft, updated daily. State on 2026-12-05.*
 
 **Live on Concordium testnet today:** the Agent Registry and badges, Concordium ID proofs, account
-signatures, and the anchors that record proof requests and audit records. **Not on chain yet:**
-the token controls. The KYAJPY test token has been requested from Concordium and is not issued
-yet, so allow-list, deny-list and load steps run on `FakeRail`, an in-memory stand-in that follows
-the same list rules. Their links start with `fake://`.
+signatures, the anchors that record proof requests and audit records, and the token controls.
+**The token is a contract token.** KYAJPY runs as a CIS-2 contract we deployed on testnet,
+[`<13260,0>`](https://ccdexplorer.io/testnet/instance/13260/0), until the KYAJPY Protocol-Level
+Token requested from Concordium is issued. The contract checks an allow list and a deny list on
+every transfer, as the PLT would. Its code and the Desk's CIS-2 rail are on the `fallback-cis2`
+branch. Entries 0 to 19 of the evidence log ran on `FakeRail`, an in-memory stand-in whose links
+start with `fake://`; entry 20 records the switch to the contract token.
 
 ## 1. Two agents with valid badges (1 minute)
 
@@ -27,7 +30,7 @@ Tier 2 and was approved. Entries 5 to 9 come from the latest run of `pnpm demo:o
 - registry (2): the agent exists and is active;
 - badge (1): valid, checked fresh for this decision;
 - wallet (3): the registered wallet, its signature on the Desk's one-time challenge, and that it
-  is not on the token's deny list (FakeRail until KYAJPY is issued);
+  is not on the token's deny list;
 - self-serve cap (1): new agents approved today, counted from this log;
 - owner proof (4): a Concordium ID proof, checked against the chain, that the owner is 18 or over
   and lives in an allowed country, without revealing either value; bound to this agent, this
@@ -63,12 +66,33 @@ Every test named below passed in [`evidence/tests/unit-tests.json`](../evidence/
 | Proof bound to another agent | `packages/kya-core/test/identity.test.ts`: "refuses a proof made for another challenge or naming another block"; `desk.test.ts`: "refuses an owner proof bound to another agent, and a mandate outside the limits". Live: `evidence/phase1/owner-proofs.json`, six refusals (three attacks for each of the two agents) | Refused: `owner.binding` |
 | Expired mandate | `packages/kya-core/test/mandate.test.ts`: "refuses another agent or wallet, a reused nonce, limits above the tier and an expired mandate". Live: log entry 9 | Rejected: `mandate.notExpired` |
 | Load above the cap or the daily load | `packages/kya-core/test/rail-tiers.test.ts`: "refuses a load above the cap or the daily load" | Refused |
-| Revoked agent applying | `desk.test.ts`: "refuses a revoked agent at apply, and a revocation between apply and complete" | Refused; live in the Phase 3 drill |
-| Payee not on the allow list | `rail-tiers.test.ts`: "rejects transfers until sender and recipient are both on the allow list" | Rejected on FakeRail; on chain once KYAJPY is issued |
-| Deny-listed sender | `rail-tiers.test.ts`: "keeps money inside the listed circle and freezes a denied wallet"; `desk.test.ts`: "refuses a deny-listed wallet, an expired challenge and the self-serve cap" | Rejected on FakeRail; on chain once KYAJPY is issued |
+| Revoked agent applying | `desk.test.ts`: "refuses a revoked agent at apply, and a revocation between apply and complete" | Refused; in the 2026-12-05 drill the revoked agent's wallet was frozen on chain (section 4) |
+| Payee not on the allow list | `rail-tiers.test.ts`: "rejects transfers until sender and recipient are both on the allow list" | Rejected by the KYAJPY contract (section 4, last row) |
+| Deny-listed sender | `rail-tiers.test.ts`: "keeps money inside the listed circle and freezes a denied wallet"; `desk.test.ts`: "refuses a deny-listed wallet, an expired challenge and the self-serve cap" | Rejected by the KYAJPY contract (section 4, fourth row) |
 | Tampered evidence line | `packages/kya-core/test/evidence.test.ts`: "finds a tampered payload, a removed line, a reordering and a forged hash" | Detected at the changed line (`pnpm evidence:verify`) |
 
-## 4. Check it yourself, without keys
+## 4. The freeze drill on chain (1 minute)
+
+On 2026-12-05 the key of drill agent #1751 was treated as stolen. Record:
+[`evidence/drill-2026-12-05T05-07-55-377Z.json`](../evidence/drill-2026-12-05T05-07-55-377Z.json).
+
+| Step | Expected | Transaction |
+| --- | --- | --- |
+| The attacker signs with the leaked key and pays the seller ¥100 | Goes through | [606e8cfd…](https://ccdexplorer.io/testnet/transaction/606e8cfddcaeb3704e4f891695815353f83b35f15926b1d43266248198bad854) |
+| The owner revokes #1751 in the registry | Status Revoked | [18ea6ca2…](https://ccdexplorer.io/testnet/transaction/18ea6ca2c2a12b11b3e9a0a217d0248cbf6c1189ca7f0cd4510a73cd219184ca) |
+| The Desk's watcher puts the wallet on the deny list (log entry 32) | 8 s after the revocation, finalized block times | [6aa2e7b7…](https://ccdexplorer.io/testnet/transaction/6aa2e7b7a3899a8bb6b3e80b715e8ca337dbd0dfb44fac59a034120645b0097a) |
+| The attacker repeats the transfer | Rejected by the contract: sender in deny list | [02ba26b0…](https://ccdexplorer.io/testnet/transaction/02ba26b0f981afa458ebd0a0df9ca171faad844e9e06bf47f6962585804b5103) |
+| A listed wallet pays an account that is not listed | Rejected by the contract | [070e4274…](https://ccdexplorer.io/testnet/transaction/070e42741825bdabb7c7e4990d214a8b9c2b239029bcfa8d20d5abf94eb22568) |
+
+The evidence log's head after the drill (entry 32) is anchored on chain in entry 33:
+[f703a636…](https://ccdexplorer.io/testnet/transaction/f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed)
+(`pnpm anchor:show f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed`).
+
+Entry 29 shows the Desk failing closed when the badge service cannot be reached: agent #1697's
+application was refused on `badge.valid` alone, and the listings already in place were left as
+they were. Its retry a few minutes later was approved (entry 30).
+
+## 5. Check it yourself, without keys
 
 ```sh
 pnpm install
@@ -84,14 +108,13 @@ pnpm anchor:show a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e
 - Tier 3 accepts company attributes from the Concordium testnet IP, because the testnet verifier
   of Global FinReg, a business identity provider, cannot be scripted. In production, Tier 3
   accepts business identity providers only.
-- Anchoring the evidence log's head on chain is planned for the Phase 3 drill.
+- The evidence log's head is anchored on chain after a rail switch, after the drill and daily.
 
 ## Not live yet
 
-- KYAJPY on chain: requested from Concordium, not issued yet.
-- x402 payments between the agents (Phase 2).
-- The drill: a stolen agent key, revocation in the registry, the on-chain freeze and its measured
-  latency (Phase 3).
+- KYAJPY as a Protocol-Level Token: requested from Concordium, not issued yet. Until then the
+  contract token above stands in.
+- x402 payments in KYAJPY: the paid calls so far settle in CCD.
 - The web page, self-serve apply for any registry agent, the MCP endpoint and the video
   (Phases 4–5).
 
