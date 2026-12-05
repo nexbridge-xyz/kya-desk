@@ -2,7 +2,7 @@
 
 An issuer that lets AI agents hold its stablecoin must control who holds the token, freeze misuse and trace every wallet to an accountable owner. KYA Desk shows those controls on Concordium testnet, with NexBridge playing the issuer. In production a licensed bank or trust company issues the token, holds the governance key and sets the KYA policy. NexBridge supplies the Desk.
 
-The controls sit in the token, so no seller, wallet or agent framework has to install anything from us. The chain enforces the issuer's allow list and deny list for every wallet and every app. What changes on mainnet is who holds which key, which identities are real, and who operates each part.
+The controls sit in the token, so no seller, wallet or agent framework has to install anything from us. With the PLT, the chain enforces the issuer's allow list and deny list for every wallet and every app. On testnet today the KYAJPY contract token enforces them: the contract rejects a KYAJPY transfer from or to a wallet outside the lists, in any app. What changes on mainnet is who holds which key, which identities are real, and who operates each part.
 
 ## Who runs what
 
@@ -36,7 +36,7 @@ flowchart TB
 | KYA Desk | Software from NexBridge, run in the issuer's environment or as a managed service | Runs the tier checks, prepares governance transactions for signing, watches the Agent Registry and keeps the evidence log. |
 | Agent owner | A company onboarded by the issuer or its intermediary | Registers its agents, proves its identity with Concordium ID, signs one mandate per agent and revokes an agent when needed. |
 | Seller | A data or software API provider | Joins the allow list with a business identity, accepts payment over x402 and redeems through the issuer or its intermediary. |
-| Concordium | The chain and its identity layer | Enforces both lists on every transfer. A court order, not an app, starts its identity disclosure process, which leads from an account to a person. |
+| Concordium | The chain and its identity layer | Enforces both PLT lists on every token transfer. A court order, not an app, starts its identity disclosure process, which leads from an account to a person. |
 
 ## Testnet to mainnet
 

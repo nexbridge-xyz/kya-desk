@@ -75,7 +75,7 @@ transfers, mint and burn reserved to the issuer, pause) and the SHA-256 of the m
 | Proof bound to another agent | `packages/kya-core/test/identity.test.ts`: "refuses a proof made for another challenge or naming another block"; `desk.test.ts`: "refuses an owner proof bound to another agent, and a mandate outside the limits". Live: `evidence/phase1/owner-proofs.json`, six refusals (three attacks for each of the two agents) | Refused: `owner.binding` |
 | Expired mandate | `packages/kya-core/test/mandate.test.ts`: "refuses another agent or wallet, a reused nonce, limits above the tier and an expired mandate". Live: log entry 26 | Rejected: `mandate.notExpired` |
 | Load above the cap or the daily load | `packages/kya-core/test/rail-tiers.test.ts`: "refuses a load above the cap or the daily load" | Refused |
-| Revoked agent applying | `desk.test.ts`: "refuses a revoked agent at apply, and a revocation between apply and complete" | Refused; in the 2026-12-05 drill the revoked agent's wallet was frozen on chain (section 4) |
+| Revoked agent applying | `desk.test.ts`: "refuses a revoked agent at apply, and a revocation between apply and complete" | Refused; in the 2026-12-05 drill the revoked agent's wallet went on the deny list, and the token contract rejected its next KYAJPY transfer (section 4) |
 | Payee not on the allow list | `rail-tiers.test.ts`: "rejects transfers until sender and recipient are both on the allow list" | Rejected by the KYAJPY contract (section 4, last row) |
 | Deny-listed sender | `rail-tiers.test.ts`: "keeps money inside the listed circle and freezes a denied wallet"; `desk.test.ts`: "refuses a deny-listed wallet, an expired challenge and the self-serve cap" | Rejected by the KYAJPY contract (section 4, fourth row) |
 | Tampered evidence line | `packages/kya-core/test/evidence.test.ts`: "finds a tampered payload, a removed line, a reordering and a forged hash" | Detected at the changed line (`pnpm evidence:verify`) |
@@ -97,7 +97,7 @@ The evidence log's head after the drill (entry 32) is anchored on chain in entry
 [f703a636…](https://ccdexplorer.io/testnet/transaction/f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed)
 (`pnpm anchor:show f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed`).
 
-Entry 29 shows the Desk failing closed when the badge service cannot be reached: agent #1697's
+Entry 29 shows the Desk failing closed when it could not reach the badge service: agent #1697's
 application was refused on `badge.valid` alone, and the listings already in place were left as
 they were. Its retry a few minutes later was approved (entry 30).
 

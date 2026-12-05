@@ -156,7 +156,9 @@ mainnet the issuer's compliance team owns them.
    this agent, wallet and challenge, so every check appears by name in the decision record.
 8. **One token interface, three rails.** `PltRail` is for the KYAJPY PLT once it is issued;
    `Cis2Rail` uses the KYAJPY CIS-2 contract token on testnet today; `FakeRail` applies the same
-   list rules in memory, for tests and local runs. FakeRail's transactions carry synthetic hashes
+   list rules in memory, for tests and local runs. A freeze means different things per rail: on
+   the PLT the chain rejects the wallet's token transfers; on the contract token the KYAJPY
+   contract rejects them, in any app, and the wallet can still move CCD. FakeRail's transactions carry synthetic hashes
    and `fake://` links. Every rail writes to one evidence log, `evidence/desk-log.jsonl`, in one
    hash chain: a `rail.switch` entry (`pnpm evidence:switch-rail`) records where the token steps
    move to another rail, names the token exactly (the PLT's token id, or the CIS-2 contract and
