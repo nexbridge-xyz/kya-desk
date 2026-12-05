@@ -125,9 +125,19 @@ async function read(url: string): Promise<{ status: number; body: () => Promise<
   return { status: res.status, body: () => res.json() as Promise<unknown> };
 }
 
+/** A Desk answer that was not 2xx; `status` lets a page tell "not listed" (404) from a failure. */
+export class HttpError extends Error {
+  constructor(
+    readonly url: string,
+    readonly status: number,
+  ) {
+    super(`${url}: HTTP ${status}`);
+  }
+}
+
 async function get<T>(url: string): Promise<T> {
   const res = await read(url);
-  if (res.status < 200 || res.status >= 300) throw new Error(`${url}: HTTP ${res.status}`);
+  if (res.status < 200 || res.status >= 300) throw new HttpError(url, res.status);
   return (await res.body()) as T;
 }
 

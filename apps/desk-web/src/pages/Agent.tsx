@@ -6,7 +6,7 @@ import type { Load } from '../ui/kit.js';
 import { tokenLabel, watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
-import { loadRows } from '../evidence.js';
+import { decisionOf, loadRows } from '../evidence.js';
 
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
@@ -22,14 +22,64 @@ export function Agent({ agentId }: { agentId: string }) {
         <a className="back" href="#/">
           ← Overview
         </a>
-        <Problem
-          title={`Agent #${tokenNumber(agentId)} is not listed by this Desk.`}
-          error={view.error}
-        />
+        {view.status === 404 ? (
+          <NotListed agentId={agentId} log={log} />
+        ) : (
+          <Problem
+            title={`Agent #${tokenNumber(agentId)} could not be read from the Desk.`}
+            error={view.error}
+          />
+        )}
       </>
     );
 
   return <AgentBody agentId={agentId} data={view.data} log={log} rail={rail} />;
+}
+
+/**
+ * An agent the Desk does not list: says so, and links its latest decision in the evidence log
+ * (for example a refused application), if there is one.
+ */
+export function NotListed({ agentId, log }: { agentId: string; log: Load<EvidenceLog> }) {
+  const latest =
+    log.state === 'ready'
+      ? log.data.entries.filter((e) => e.kind === 'decision' && e.agentId === agentId).at(-1)
+      : undefined;
+  const record = latest ? decisionOf(latest) : undefined;
+  const applicationId = latest?.payload.applicationId;
+  const outcome =
+    record?.outcome === 'approved'
+      ? 'approved'
+      : record?.outcome === 'rejected'
+        ? 'refused'
+        : record?.outcome === 'already_listed'
+          ? 'already listed'
+          : (record?.outcome ?? 'decided');
+  const what = latest
+    ? `Decision #${latest.seq}, ${outcome} at Tier ${record?.tier ?? '?'}`
+    : undefined;
+  return (
+    <section className="panel not-listed">
+      <Eyebrow>Agent #{tokenNumber(agentId)}</Eyebrow>
+      <h1>Not listed by this Desk</h1>
+      {what ? (
+        <p className="lede">
+          Latest decision in the evidence log:{' '}
+          {typeof applicationId === 'string' ? (
+            <a className="ext" href={`#/apply/${applicationId}`}>
+              {what} →
+            </a>
+          ) : (
+            <a className="ext" href="#/">
+              {what} (see the evidence log on the overview) →
+            </a>
+          )}
+        </p>
+      ) : log.state === 'ready' ? (
+        <p className="lede">The evidence log has no decision for this agent.</p>
+      ) : null}
+    </section>
+  );
 }
 
 /**

@@ -314,8 +314,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
               <>
                 <p className="census-line">
                   <span className="mono big">{groupDigits(String(c.summary.passTier1))}</span> of{' '}
-                  {groupDigits(String(c.summary.registered))} registry agents would pass Tier 1
-                  today.
+                  {groupDigits(String(c.summary.registered))} registry agents would pass Tier 1.
                 </p>
                 <p className="help">
                   {c.summary.passWithDedicatedWallet !== undefined

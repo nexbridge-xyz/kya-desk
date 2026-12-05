@@ -26,8 +26,16 @@ export function Figure(props: { label: string; value: ReactNode; unit?: string; 
   );
 }
 
+/** `status` is the Desk's HTTP status when it answered with one (for example 404: not listed). */
 export type Load<T> =
-  { state: 'loading' } | { state: 'error'; error: string } | { state: 'ready'; data: T };
+  | { state: 'loading' }
+  | { state: 'error'; error: string; status?: number }
+  | { state: 'ready'; data: T };
+
+const statusOf = (err: unknown): number | undefined => {
+  const s = err && typeof err === 'object' ? (err as { status?: unknown }).status : undefined;
+  return typeof s === 'number' ? s : undefined;
+};
 
 /** Loads once per key; refreshes every `everyMs` if given, never with two reads in flight. */
 export function useLoad<T>(key: string, load: () => Promise<T>, everyMs?: number): Load<T> {
@@ -43,7 +51,11 @@ export function useLoad<T>(key: string, load: () => Promise<T>, everyMs?: number
           (data) => live && setValue({ state: 'ready', data }),
           (err: unknown) =>
             live &&
-            setValue({ state: 'error', error: err instanceof Error ? err.message : String(err) }),
+            setValue({
+              state: 'error',
+              error: err instanceof Error ? err.message : String(err),
+              ...(statusOf(err) !== undefined ? { status: statusOf(err) } : {}),
+            }),
         )
         .finally(() => {
           busy = false;
