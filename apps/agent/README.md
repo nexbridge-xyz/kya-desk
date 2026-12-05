@@ -75,7 +75,7 @@ localhost `Host` headers.
 When KYAJPY is issued, the switch is one setting: `KYA_X402_ASSET=KYAJPY` in `.env`. The agent,
 the seller and the facilitator all read it. Before the first paid call:
 
-1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (Session A).
+1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (through the Desk).
 2. `agent-a` holds at least ¥5 KYAJPY, loaded through the Desk.
 3. Start the facilitator and the seller with `KYA_X402_ASSET=KYAJPY`, then run the preflight:
    `KYA_X402_ASSET=KYAJPY pnpm --filter @kya-desk/agent preflight`. It loads no key and writes

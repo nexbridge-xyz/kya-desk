@@ -1,7 +1,6 @@
 /**
  * Deploys the KYAJPY CIS-2 fallback contract and runs the issuer's first steps on it (runbook,
- * route 2, steps 2 and 3). Only after Jack's explicit OK: nothing is deployed before the 12/5
- * decision.
+ * route 2, steps 2 and 3). Run with --execute only with the issuer's approval.
  *
  *   pnpm cis2:deploy --metadata-url <url>             # dry run: reads, prints the plan
  *   pnpm cis2:deploy --metadata-url <url> --execute   # deploys, inits, mints, allow-lists
@@ -95,7 +94,7 @@ async function main(): Promise<void> {
     `3. mint ${toDecimalString(supply, config.token.decimals)} to the issuer, then allow-list the issuer`,
   );
   if (!execute) {
-    console.log('Dry run: nothing sent. Only with Jack’s OK: add --execute.');
+    console.log('Dry run: nothing sent. With the issuer’s approval: add --execute.');
     return;
   }
 

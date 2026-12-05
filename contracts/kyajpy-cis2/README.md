@@ -53,8 +53,9 @@ The tests run the built module on the local test chain of `concordium-smart-cont
 
 The issuer is the account that sends `init`, fixed for the contract's life. It is the only
 account that can mint, burn, change the lists and pause, as with the PLT. If we switch to this
-fallback, Session A deploys it with Jack's approval: desk-ops pays to deploy the module, and the
-issuer key signs `init` and every governance call. Nothing is deployed before the 12/5 decision.
+fallback, it is deployed only with the issuer's approval: desk-ops pays to deploy the module, and
+the issuer key signs `init` and every governance call. It was deployed on testnet on 2026-12-05
+as `<13260,0>`.
 `pnpm cis2:deploy --metadata-url <url>` prints the plan (module reference, init, mint, allow
 list); `--execute` sends it.
 

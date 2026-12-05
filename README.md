@@ -13,14 +13,20 @@ transfer, as the PLT would. The contract is in `contracts/kyajpy-cis2`, its rail
 
 ## What works today
 
-- **Agents with valid badges.** Two agents in the Concordium Agent Registry (#1679 and #1680),
-  each with a valid "Verified by Concordium" badge.
+- **Agents with valid badges.** Agents in the Concordium Agent Registry with a valid "Verified by
+  Concordium" badge: #1679 (buyer), #1680 (seller) and #1697 (self-serve). #1751 was the drill
+  agent and is revoked.
 - **The Desk's onboarding API.** An agent applies, its registered wallet signs a one-time
   challenge, and the Desk runs the checks for the tier it asked for. Tier 2 adds a Concordium ID
   proof made on the owner's side, never by the Desk (18 or over, country of residence in an
   allowed set, neither value revealed), and a mandate signed by the owner. In the demo, a script
   stands in for the owner's wallet. Every completed application writes one decision record to a
   hash-chained evidence log.
+- **Self-serve apply and MCP, locally.** A web page lets any registry agent apply for Tier 1 and
+  sign the challenge in the Concordium Browser Wallet, and an MCP endpoint offers the same flow to
+  agents. Both run on 127.0.0.1 so far.
+- **Paid API calls over x402.** #1679 pays #1680 per call; the payments settle in CCD so far, with
+  the fee sponsored by the issuer's operations account.
 - **Hashes on chain, not data.** Each proof request, and the audit record of each approved
   proof, is anchored on testnet as a hash. The Desk never holds an owner's key or seed phrase.
 - **Token rules on chain.** Approved agents are added to the KYAJPY contract's allow list and
@@ -41,6 +47,7 @@ pnpm install
 pnpm check              # format, lint, typecheck, unit tests
 pnpm evidence:verify    # check the evidence log's hash chain (no key, no network)
 pnpm testnet:ledger     # every testnet transaction we sent, checked against the chain
+pnpm verify             # the evidence log against the chain: anchors, transactions, list state
 pnpm demo:onboard       # onboard agent #1679 (Tier 2) and the seller (Tier 3); needs the key files
 pnpm desk               # run the Desk API on 127.0.0.1:8410
 ```
