@@ -166,6 +166,11 @@ async function main(): Promise<void> {
     evidence,
     store,
     anchorData: async (data) => (await registerData(client, links, deskOps, data)).ref,
+    ...(token.rail === 'cis2'
+      ? {
+          denyListName: `the deny list of the KYAJPY contract token <${token.contract.index},${token.contract.subindex}>`,
+        }
+      : {}),
   });
 
   // Warn below KYA_SPONSOR_MIN_CCD (default 2,000 CCD); checked every minute.

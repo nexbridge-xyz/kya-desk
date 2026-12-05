@@ -103,6 +103,8 @@ export interface DeskDeps {
   sleep?: (ms: number) => Promise<void>;
   /** How long a challenge stays open. Default 30 minutes (the owner may need to open a wallet). */
   challengeTtlMs?: number;
+  /** The deny list's name in wallet.notDenied. Default "the KYAJPY deny list". */
+  denyListName?: string;
   /** Sends a RegisterData anchor paid by desk-ops; without it the Desk cannot anchor its head. */
   anchorData?: (data: Uint8Array) => Promise<TxRef>;
 }
@@ -566,7 +568,7 @@ export class Desk {
       input.walletSignature,
     );
     checks.push(walletChallengeCheck('open', signature, wallet));
-    checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet)));
+    checks.push(notDeniedCheck(wallet, await this.d.rail.isDenied(wallet), this.d.denyListName));
     const today = this.dayOf(now);
     checks.push(
       dailyCapCheck(

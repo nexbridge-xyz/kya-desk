@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  notDeniedCheck,
   FakeRail,
   TESTNET_DEFAULTS,
   TIER_CHECKS,
@@ -253,5 +254,17 @@ describe('limits and loads', () => {
         requested: yen(1_000),
       }).ok,
     ).toBe(true);
+  });
+});
+
+describe('wallet.notDenied', () => {
+  it('names the deny list the rail reads', () => {
+    expect(notDeniedCheck('3abc', false).detail).toBe('3abc is not on the KYAJPY deny list.');
+    expect(
+      notDeniedCheck('3abc', true, 'the deny list of the KYAJPY contract token <13260,0>'),
+    ).toMatchObject({
+      passed: false,
+      detail: '3abc is on the deny list of the KYAJPY contract token <13260,0>.',
+    });
   });
 });
