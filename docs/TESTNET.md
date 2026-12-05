@@ -72,7 +72,12 @@ fee 23.182423 CCD. The `metadata_hash` written at registration,
 `4483a07419be754903fecf1e86699918c74c5c952152d38f0b1613f40638c79f`, is not the SHA-256 of its card
 (`evidence/phase1/cards/demo-browser-wallet-agent-d.json`),
 `089c39749c8b56018cb91891ffbf648e5e225ad01c584637c774b482afc7ad32`, so its badge check fails
-(`badge_valid: false`). Fix pending.
+(`badge_valid: false`). Fix pending. On 2026-12-05 #1720 applied once from the apply page,
+signed in the Concordium Browser Wallet; the Desk refused it on `badge.valid` alone and
+`wallet.challenge` passed (decision 34, no chain transaction;
+[sign in](screenshots/12-5/step10-1720-sign-in-browser-wallet.png),
+[signature request](screenshots/12-5/step10-1720-wallet-signature-request.png),
+[decision](screenshots/12-5/step10-1720-refused-1440.png)).
 
 ## KYAJPY
 

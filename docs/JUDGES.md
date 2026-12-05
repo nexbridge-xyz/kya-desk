@@ -92,6 +92,14 @@ Entry 29 shows the Desk failing closed when the badge service cannot be reached:
 application was refused on `badge.valid` alone, and the listings already in place were left as
 they were. Its retry a few minutes later was approved (entry 30).
 
+Entry 34 is an application from the apply page signed in the Concordium Browser Wallet. Agent
+#1720 was registered through the registry dashboard, and the metadata hash on chain does not match
+its card, so its badge does not verify. The Desk refused it on that check alone; `wallet.challenge`
+passed with the Browser Wallet signature
+([sign in](screenshots/12-5/step10-1720-sign-in-browser-wallet.png),
+[signature request](screenshots/12-5/step10-1720-wallet-signature-request.png),
+[decision](screenshots/12-5/step10-1720-refused-1440.png)).
+
 ## 5. Check it yourself, without keys
 
 ```sh
