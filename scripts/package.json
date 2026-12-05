@@ -11,6 +11,7 @@
     "accounts:create": "tsx src/accounts/create.ts",
     "accounts:fund": "tsx src/accounts/fund.ts",
     "accounts:list": "tsx src/accounts/list.ts",
+    "accounts:send-ccd": "tsx src/accounts/send-ccd.ts",
     "keys:check": "tsx src/accounts/check-key.ts",
     "registry:sample": "tsx src/phase0/registry-sample.ts",
     "registry:schema": "tsx src/phase0/registry-schema.ts",

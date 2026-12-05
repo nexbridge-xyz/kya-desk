@@ -68,7 +68,13 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
 
   const accountsFile = evidenceDir('accounts.json');
   const accounts = readJson<{
-    accounts: Array<{ role: string; address: string; creationTx?: string; faucetTx?: string }>;
+    accounts: Array<{
+      role: string;
+      address: string;
+      creationTx?: string;
+      faucetTx?: string;
+      fundingTxs?: string[];
+    }>;
   }>(accountsFile).accounts;
   for (const a of accounts) {
     roles.set(a.address, a.role);
@@ -85,6 +91,14 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
         group: 'Accounts',
         what: `${a.role}: testnet faucet drop`,
         hash: a.faucetTx,
+        source: rel(accountsFile),
+      });
+    }
+    for (const hash of a.fundingTxs ?? []) {
+      entries.push({
+        group: 'Accounts',
+        what: `${a.role}: CCD from its owner for its own fees`,
+        hash,
         source: rel(accountsFile),
       });
     }

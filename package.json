@@ -23,6 +23,7 @@
     "accounts:create": "pnpm --filter @kya-desk/scripts run accounts:create",
     "accounts:fund": "pnpm --filter @kya-desk/scripts run accounts:fund",
     "accounts:list": "pnpm --filter @kya-desk/scripts run accounts:list",
+    "accounts:send-ccd": "pnpm --filter @kya-desk/scripts run accounts:send-ccd",
     "keys:check": "pnpm --filter @kya-desk/scripts run keys:check",
     "registry:sample": "pnpm --filter @kya-desk/scripts run registry:sample",
     "registry:schema": "pnpm --filter @kya-desk/scripts run registry:schema",
