@@ -1,17 +1,579 @@
 {
-  "ranAt": "2026-12-03T02:39:53.988Z",
-  "commit": "32b5fc98d2cb0ff4ec3f521d95316b0972d4622c",
+  "ranAt": "2026-12-05T07:24:35.144Z",
+  "commit": "a0fad5f4c4ffb2f9bb37031b5f9df4234a74b967",
   "uncommittedChanges": false,
   "vitest": "vitest/5.1.2 darwin-arm64 node-v22.23.4",
   "passed": true,
   "totals": {
-    "files": 13,
-    "tests": 76,
-    "passed": 76,
+    "files": 50,
+    "tests": 345,
+    "passed": 345,
     "failed": 0,
     "skipped": 0
   },
   "files": [
+    {
+      "file": "apps/agent/test/agent.test.ts",
+      "tests": [
+        {
+          "name": "guard: Desk listing > pays only while listed, active, with this wallet and unexpired",
+          "status": "passed"
+        },
+        {
+          "name": "guard: the seller offer > accepts the seller offer at 0.05 CCD",
+          "status": "passed"
+        },
+        {
+          "name": "guard: the seller offer > refuses another recipient, asset, network or scheme",
+          "status": "passed"
+        },
+        {
+          "name": "guard: the seller offer > refuses a price above the per-payment cap, or a payment past the daily cap",
+          "status": "passed"
+        },
+        {
+          "name": "guard: the seller offer > refuses an offer without a separate fee payer or without a nonce",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > reports its status from the Desk, its balance and its caps",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > pays the 402 offer it checked, and records the payment",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > does not even ask the seller when the Desk does not list it as active",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > signs nothing when the offer breaks its rules",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > stops at the daily cap: ten payments of 0.05 CCD, then no more that JST day",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > records a payment that moved money but was not served",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > records nothing when the seller refused before any money moved",
+          "status": "passed"
+        },
+        {
+          "name": "buyer agent > runs payments one at a time",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY mode: a config change > pays ¥5 a call and ¥50 a JST day, in KYAJPY only, logged to agent-log.plt.jsonl",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY mode: a config change > shows KYAJPY amounts with two decimals and no placeholder note",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/desk-commit.test.ts",
+      "tests": [
+        {
+          "name": "deskWritable > accepts a clean Desk on any main commit at or after the fix",
+          "status": "passed"
+        },
+        {
+          "name": "deskWritable > refuses local changes, a commit outside main and a missing commit",
+          "status": "passed"
+        },
+        {
+          "name": "deskWritable > accepts a clean Desk on fallback-cis2 after the fix",
+          "status": "passed"
+        },
+        {
+          "name": "deskWritable > refuses a main commit before the already_listed fix",
+          "status": "passed"
+        },
+        {
+          "name": "deskWritable > checks real history with git merge-base",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/keys.test.ts",
+      "tests": [
+        {
+          "name": "agent identity > is #1679 with agent-a by default, or #1697 with agent-c",
+          "status": "passed"
+        },
+        {
+          "name": "agent identity > never names agent-b or any other role",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/kyajpy-loop.test.ts",
+      "tests": [
+        {
+          "name": "KYAJPY loop: agent, seller and facilitator together, FakeRail as the chain > pays ¥5 with the nonce as CborMemo; the seller serves after checking the chain",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY loop: agent, seller and facilitator together, FakeRail as the chain > refuses a denied payer before the scheme runs: no transaction, no fee, nothing served",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY loop: agent, seller and facilitator together, FakeRail as the chain > refuses a payer removed from the allow list",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY loop: agent, seller and facilitator together, FakeRail as the chain > when the list changes after the pre-check, the chain still rejects; the seller does not serve",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/mcp.test.ts",
+      "tests": [
+        {
+          "name": "MCP tools > lists the four tools",
+          "status": "passed"
+        },
+        {
+          "name": "MCP tools > kya_status returns tier, limits, balance and caps",
+          "status": "passed"
+        },
+        {
+          "name": "MCP tools > get_fx_quote pays and returns the data with the explorer link; list_my_payments shows it",
+          "status": "passed"
+        },
+        {
+          "name": "MCP tools > get_fx_quote reports a refusal as a tool error, with nothing paid",
+          "status": "passed"
+        },
+        {
+          "name": "MCP tools > list_my_payments validates its input",
+          "status": "passed"
+        },
+        {
+          "name": "MCP over HTTP > answers on localhost and refuses a foreign Host header",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > applies for Tier 1, signs the challenge itself and returns the decision",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > returns a rejection with the first failed check",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > reports a refusal at /kya/apply as a tool error, without signing",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > does not sign a challenge for a wallet it does not hold",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > reports a 409 at /kya/apply for a stopped wallet, without signing",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > reports the Desk's already_listed decision, with no transactions",
+          "status": "passed"
+        },
+        {
+          "name": "kya_apply > signs only a KYA Desk challenge for this agent and its own wallet",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/preflight.test.ts",
+      "tests": [
+        {
+          "name": "KYAJPY preflight > passes when the Desk, the token lists, the balances and the local services are ready",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY preflight > fails while the Desk still runs the fake rail and the seller is not listed on chain",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY preflight > fails on a denied buyer, an empty wallet, a paused token and an expired listing",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY preflight > fails when the token is not on chain or the local services run with CCD",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY preflight > CCD mode (fallback route) > passes on a cis2 Desk with CCD services, without any token check",
+          "status": "passed"
+        },
+        {
+          "name": "KYAJPY preflight > CCD mode (fallback route) > fails on the fake rail, a buyer without CCD and KYAJPY services",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/agent/test/scheme.test.ts",
+      "tests": [
+        {
+          "name": "exact client with memo > builds a sponsored CCD transferWithMemo that carries the nonce, signed by the sender only",
+          "status": "passed"
+        },
+        {
+          "name": "exact client with memo > builds a KYAJPY transfer with the nonce as CborMemo, decimals from the chain",
+          "status": "passed"
+        },
+        {
+          "name": "exact client with memo > refuses to sign without a nonce or a fee payer",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/census/test/census.test.ts",
+      "tests": [
+        {
+          "name": "judgeAgent > passes an active agent whose wallet is an account and whose badge verifies",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > uses the Desk check wording from kya-core",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > stops at a revoked agent without asking the node or the badge service",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > fails an agent with no agentWallet at wallet.registered, as the Desk does",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > fails a wallet that is not an account",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > records which badge checks failed, by name, and treats no answer as a failure",
+          "status": "passed"
+        },
+        {
+          "name": "judgeAgent > asks once more when the card was not fetched; the second answer counts",
+          "status": "passed"
+        },
+        {
+          "name": "findNewest > finds the highest token number from zero and from a known one",
+          "status": "passed"
+        },
+        {
+          "name": "findNewest > starts again from zero if the known number no longer answers",
+          "status": "passed"
+        },
+        {
+          "name": "summarize > counts the funnel, dedicated wallets among passes, and card fetch retries",
+          "status": "passed"
+        },
+        {
+          "name": "FileCache > keeps forever values past the TTL, drops others, skips failures, and survives a reload",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/agent-page.test.ts",
+      "tests": [
+        {
+          "name": "agent page > renders a Tier 1 agent, which has no daily load",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > renders a Tier 2 agent with its daily load",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > renders the Tier 3 seller as receive only, never as a ¥0 cap",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > renders Tier 1 with every optional part missing",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > renders Tier 2 with every optional part missing",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > renders Tier 3 with every optional part missing",
+          "status": "passed"
+        },
+        {
+          "name": "agent page > names the contract token on the cis2 rail and KYAJPY on plt; page titles stay",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/agents.test.ts",
+      "tests": [
+        {
+          "name": "agentTitle > reads \"#1679 · Demo Buyer Agent A\" from a verified card",
+          "status": "passed"
+        },
+        {
+          "name": "agentTitle > marks the name unverified when the card hash did not match",
+          "status": "passed"
+        },
+        {
+          "name": "agentTitle > shows the number only when the card gives no name",
+          "status": "passed"
+        },
+        {
+          "name": "loadedFromLog > sums load entries only, without floating point",
+          "status": "passed"
+        },
+        {
+          "name": "figures for the list > turns token ids into registry numbers",
+          "status": "passed"
+        },
+        {
+          "name": "figures for the list > formats and sums amounts without floating point",
+          "status": "passed"
+        },
+        {
+          "name": "figures for the list > gives the balance share of the cap for the meter, clamped to 0..1",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/apply.test.ts",
+      "tests": [
+        {
+          "name": "apply page > reads the limits from kya-core TESTNET_DEFAULTS",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > accepts the agent forms the Desk accepts",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > finds the decision and first load for one application",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > names the allow-list and load transactions of a Tier 1 approval",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > shows the flow as curl with the real ids once known, and never a key",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > reads already listed from the Desk's decision, not from the page's own check",
+          "status": "passed"
+        },
+        {
+          "name": "apply page > names the SDK call that makes walletSignature, and shows the MCP call",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/drill.test.ts",
+      "tests": [
+        {
+          "name": "drillView > shows six steps not run, and no clock, before any drill",
+          "status": "passed"
+        },
+        {
+          "name": "drillView > runs the elapsed clock from the revocation block time while the freeze is pending",
+          "status": "passed"
+        },
+        {
+          "name": "drillView > falls back to when the revocation step finished if the block time is missing",
+          "status": "passed"
+        },
+        {
+          "name": "drillView > replaces the elapsed clock with the measured value from block times, even if lower",
+          "status": "passed"
+        },
+        {
+          "name": "drillView > stops the clock when the freeze is done but not yet measured, or the drill failed",
+          "status": "passed"
+        },
+        {
+          "name": "drillView > maps each step to its state",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/evidence.test.ts",
+      "tests": [
+        {
+          "name": "entrySummary > says what each kind of entry did",
+          "status": "passed"
+        },
+        {
+          "name": "entrySummary > takes the first sentence without splitting decimals",
+          "status": "passed"
+        },
+        {
+          "name": "loadRows > marks the load that takes the day above the daily load, links its annotation, newest first",
+          "status": "passed"
+        },
+        {
+          "name": "loadRows > marks nothing for a receive-only account with no daily load",
+          "status": "passed"
+        },
+        {
+          "name": "overviewCounts > counts listed, refused and frozen, and finds the last anchor",
+          "status": "passed"
+        },
+        {
+          "name": "number formats > shows whole yen without decimals, and CCD to two places, rounded half up",
+          "status": "passed"
+        },
+        {
+          "name": "rail.switch > reads the new rail's token from the entry when it names one",
+          "status": "passed"
+        },
+        {
+          "name": "rail.switch > says which rail the Desk moved to and how many listings ended",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/rail.test.ts",
+      "tests": [
+        {
+          "name": "rail view > warns only for the test double",
+          "status": "passed"
+        },
+        {
+          "name": "rail view > names KYAJPY on Concordium testnet and links its CCDExplorer token page",
+          "status": "passed"
+        },
+        {
+          "name": "rail view > names the fallback contract token and links its contract when known",
+          "status": "passed"
+        },
+        {
+          "name": "rail view > links only a testnet token",
+          "status": "passed"
+        },
+        {
+          "name": "rail view > reads a token only when it has the expected shape",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/replay.test.ts",
+      "tests": [
+        {
+          "name": "replayDecision > rebuilds the decided state of that one application with GETs only",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/wallet-sign.test.ts",
+      "tests": [
+        {
+          "name": "Browser Wallet signing > hands the wallet the exact challenge, forwards the signature, and passes wallet.challenge",
+          "status": "passed"
+        },
+        {
+          "name": "Browser Wallet signing > uses the standard account-message prefix: sha256(address ‖ 8 zero bytes ‖ message)",
+          "status": "passed"
+        },
+        {
+          "name": "Browser Wallet signing > refuses a signature made without the prefix, or over another challenge",
+          "status": "passed"
+        },
+        {
+          "name": "Browser Wallet signing > signs nothing when the wallet has another account selected, and says which to select",
+          "status": "passed"
+        },
+        {
+          "name": "Browser Wallet signing > accepts upper-case hex (same bytes) and refuses any other shape before the Desk sees it",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/watch.test.ts",
+      "tests": [
+        {
+          "name": "watchRows > shows \"checking\" for every row while watch is null",
+          "status": "passed"
+        },
+        {
+          "name": "watchRows > shows what the watcher read",
+          "status": "passed"
+        },
+        {
+          "name": "watchRows > shows \"cannot read\" for each field named in errors, and for the cap when the balance failed",
+          "status": "passed"
+        },
+        {
+          "name": "watchRows > does not show a stale value next to an error for the same field",
+          "status": "passed"
+        },
+        {
+          "name": "watchRows > marks a revoked agent, a frozen wallet and a balance above cap",
+          "status": "passed"
+        },
+        {
+          "name": "watchRows > has no cap row for a receive-only seller",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk/test/anchoring.test.ts",
+      "tests": [
+        {
+          "name": "head anchor bytes > round-trips seq and hash in 45 bytes, and rejects anything else",
+          "status": "passed"
+        },
+        {
+          "name": "anchorDue: after each drill, and once a day > anchors a log that was never anchored, once it has entries",
+          "status": "passed"
+        },
+        {
+          "name": "anchorDue: after each drill, and once a day > anchors after a drill that ended after the last anchor, not while it runs",
+          "status": "passed"
+        },
+        {
+          "name": "anchorDue: after each drill, and once a day > anchors daily only when the log grew since the last anchor",
+          "status": "passed"
+        },
+        {
+          "name": "the log stays verifiable with anchor entries > an anchor entry is an ordinary entry in the hash chain",
+          "status": "passed"
+        },
+        {
+          "name": "AnchorScheduler: a failed anchor never stops the Desk > keeps the failure, backs off, retries, and clears it once an anchor goes through",
+          "status": "passed"
+        },
+        {
+          "name": "AnchorScheduler: a failed anchor never stops the Desk > caps the backoff at 30 minutes",
+          "status": "passed"
+        }
+      ]
+    },
     {
       "file": "apps/desk/test/desk.test.ts",
       "tests": [
@@ -28,6 +590,10 @@
           "status": "passed"
         },
         {
+          "name": "Tier 1 onboarding > with an invalid badge: a challenge at apply, the signature still verified, a refusal naming the badge",
+          "status": "passed"
+        },
+        {
           "name": "Tier 1 onboarding > refuses a revoked agent at apply, and a revocation between apply and complete",
           "status": "passed"
         },
@@ -36,7 +602,7 @@
           "status": "passed"
         },
         {
-          "name": "Tier 1 onboarding > counts the self-serve cap as distinct agents approved today, from the evidence log",
+          "name": "Tier 1 onboarding > counts new Tier 1 agents approved today, from the evidence log",
           "status": "passed"
         },
         {
@@ -60,7 +626,184 @@
           "status": "passed"
         },
         {
+          "name": "HTTP API > shows the card's name and the watcher's view when a watcher runs",
+          "status": "passed"
+        },
+        {
           "name": "HTTP API > serves apply, complete, the agent and the evidence",
+          "status": "passed"
+        },
+        {
+          "name": "restart > rebuilds the same state from the evidence log after a restart",
+          "status": "passed"
+        },
+        {
+          "name": "red team: loads across a restart > refuses a second load on the same day above the daily load, after a restart",
+          "status": "passed"
+        },
+        {
+          "name": "red team: loads across a restart > does not load again when onboarding reruns for a listed, loaded wallet",
+          "status": "passed"
+        },
+        {
+          "name": "red team: loads across a restart > allows a top-up within the limits on the next day",
+          "status": "passed"
+        },
+        {
+          "name": "daily load: the day is counted in config.dayTimeZone (Asia/Tokyo) > defaults to Asia/Tokyo for KYAJPY",
+          "status": "passed"
+        },
+        {
+          "name": "daily load: the day is counted in config.dayTimeZone (Asia/Tokyo) > starts a new day at midnight JST: a load at 00:30 JST counts apart from one at 23:30",
+          "status": "passed"
+        },
+        {
+          "name": "daily load: the day is counted in config.dayTimeZone (Asia/Tokyo) > with the day in UTC, the same two loads fall on one day and the second is refused",
+          "status": "passed"
+        },
+        {
+          "name": "red team: Tier 2 needs a dedicated agent wallet > refuses a mandate whose agent wallet is the owner account",
+          "status": "passed"
+        },
+        {
+          "name": "red team: Tier 2 needs a dedicated agent wallet > still approves Tier 1 and notes that the wallet is the owner account",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > Tier 1 self-serve on #1679 at Tier 2: already_listed, tier, cap, balance and expiry unchanged",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > lists an agent once when two applications complete at the same time",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet frozen for registry.revoked and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet frozen for badge.invalid and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet frozen for issuer.incident and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet frozen for no recorded trigger and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet frozen between apply and complete",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet offboarded for registry.revoked and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet offboarded for badge.invalid and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet offboarded for issuer.incident and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet offboarded for no recorded trigger and points to the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > refuses a wallet offboarded between apply and complete",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > lets a Tier 1 listing that simply expired apply again",
+          "status": "passed"
+        },
+        {
+          "name": "red team: self-serve never changes a listing > counts only new Tier 1 agents toward the self-serve cap",
+          "status": "passed"
+        },
+        {
+          "name": "the committed FakeRail log, rebuilt > rebuilds #1697 as #13 and #16 left it, and counts one self-serve agent on 2026-12-03",
+          "status": "passed"
+        },
+        {
+          "name": "restart on a chain rail: listings and loads come only from the log > rebuilds the same state with the state file kept, and with it deleted",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > ends every earlier listing, carries no balance and counts self-serve from the switch",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > refuses after the switch a mandate nonce used before it, with the state file deleted",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > refuses after the switch a mandate accepted before nonces were logged, by its hash",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > drops applications opened before the switch, so a FakeRail challenge never completes on chain",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > refuses a Desk whose rail or token is not the one the last switch names",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > reads fake from a log without a switch",
+          "status": "passed"
+        },
+        {
+          "name": "rail switch > GET /kya/status gives the running commit and the rail",
+          "status": "passed"
+        },
+        {
+          "name": "evidence log path > refuses a public log under evidence/local/",
+          "status": "passed"
+        },
+        {
+          "name": "GET /kya/evidence?agentId= > gives the agent's entries, every rail.switch and the annotations about them",
+          "status": "passed"
+        },
+        {
+          "name": "GET /kya/evidence?agentId= > gives #1697 its decisions and annotations 17 and 18 from the committed log",
+          "status": "passed"
+        },
+        {
+          "name": "watcher triggers: freeze and offboard > freezes a revoked agent: deny list, a freeze entry, refused at every tier, kept across a restart",
+          "status": "passed"
+        },
+        {
+          "name": "watcher triggers: freeze and offboard > freezes an agent gone from the registry, and records no tx when the wallet is already denied",
+          "status": "passed"
+        },
+        {
+          "name": "watcher triggers: freeze and offboard > offboards an expired approval: off the allow list, not denied, and it may apply again",
+          "status": "passed"
+        },
+        {
+          "name": "head anchoring > anchors the head it read, records an anchor entry, and /kya/anchor reports it",
+          "status": "passed"
+        },
+        {
+          "name": "head anchoring > refuses without an anchor account, and on a rejected anchor writes nothing",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk/test/evidence-files.test.ts",
+      "tests": [
+        {
+          "name": "GET /kya/drill and /kya/census > answers null before any drill or census",
+          "status": "passed"
+        },
+        {
+          "name": "GET /kya/drill and /kya/census > serves the latest drill and census, and never reads evidence/local/",
           "status": "passed"
         }
       ]
@@ -82,6 +825,338 @@
         },
         {
           "name": "the Desk never loads owner secrets > loadAccountKey is called only by the restricted loader",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk/test/watcher.test.ts",
+      "tests": [
+        {
+          "name": "watcher: sponsor budget > warns when desk-ops falls below 2,000 CCD, and only then",
+          "status": "passed"
+        },
+        {
+          "name": "watcher: sponsor budget > keeps each agent's view: lists, registry, badge, cap and card",
+          "status": "passed"
+        },
+        {
+          "name": "watcher: sponsor budget > reports a failed read and keeps going",
+          "status": "passed"
+        },
+        {
+          "name": "watcher: sponsor budget > reads registry status and the lists every round, badge and balance only in the slow one",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/facilitator/test/policy.test.ts",
+      "tests": [
+        {
+          "name": "sponsor policy, CCD > passes a payment to the seller and says the list check does not apply",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, CCD > refuses another network, another asset and an unknown recipient",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, CCD > refuses a missing or malformed sender, and the sponsor as sender",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, CCD > refuses the sponsor as recipient, which the official scheme does not check",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > needs a rail for a PLT",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > passes when payer and recipient are both allow-listed",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > refuses a payer that is not on the allow list",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > refuses a recipient that is not on the allow list",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > refuses a denied payer or recipient even when allow-listed",
+          "status": "passed"
+        },
+        {
+          "name": "sponsor policy, KYAJPY on FakeRail > agrees with the chain rule FakeRail mirrors: a refused payer could not transfer anyway",
+          "status": "passed"
+        },
+        {
+          "name": "per-payer settle limit > allows max settles per window, then tells when to retry",
+          "status": "passed"
+        },
+        {
+          "name": "per-payer settle limit > rejects nonsense settings",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/facilitator/test/server.test.ts",
+      "tests": [
+        {
+          "name": "facilitator HTTP API > announces desk-ops as fee payer on /supported",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator HTTP API > verifies and settles a CCD payment to the seller",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator HTTP API > refuses a KYAJPY payer off the allow list before the scheme runs: no fee spent",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator HTTP API > re-reads the lists at settle time",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator HTTP API > limits sponsored settles per payer",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator HTTP API > answers 400 to malformed bodies and to x402 version 1",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator settings > defaults to localhost:8412, CCD, the seller as the only recipient",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator settings > refuses to listen beyond localhost while there is no authentication",
+          "status": "passed"
+        },
+        {
+          "name": "facilitator settings > accepts KYAJPY and refuses other assets",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/seller/test/payment.test.ts",
+      "tests": [
+        {
+          "name": "nonce and memo > makes distinct nonces in the expected format, well under the memo limit",
+          "status": "passed"
+        },
+        {
+          "name": "nonce and memo > round-trips the memo as CBOR text, and rejects non-text CBOR",
+          "status": "passed"
+        },
+        {
+          "name": "nonce and memo > uses the same bytes as a PLT CborMemo",
+          "status": "passed"
+        },
+        {
+          "name": "nonce and memo > reads a chain memo with or without the DataBlob length prefix",
+          "status": "passed"
+        },
+        {
+          "name": "nonce store > takes a nonce once, and refuses unknown, used and expired nonces",
+          "status": "passed"
+        },
+        {
+          "name": "nonce store > caps open nonces",
+          "status": "passed"
+        },
+        {
+          "name": "memo precheck on the signed transaction > passes a CCD transferWithMemo carrying the nonce",
+          "status": "passed"
+        },
+        {
+          "name": "memo precheck on the signed transaction > refuses a plain CCD transfer, as the official client builds it",
+          "status": "passed"
+        },
+        {
+          "name": "memo precheck on the signed transaction > refuses a CCD memo with another nonce",
+          "status": "passed"
+        },
+        {
+          "name": "memo precheck on the signed transaction > passes a KYAJPY transfer with the nonce, refuses one without a memo or with two operations",
+          "status": "passed"
+        },
+        {
+          "name": "memo precheck on the signed transaction > refuses the wrong transaction type for the asset, and junk",
+          "status": "passed"
+        },
+        {
+          "name": "reading the finalized transaction > reads a sponsored CCD transfer with memo",
+          "status": "passed"
+        },
+        {
+          "name": "reading the finalized transaction > reads a KYAJPY token transfer event with memo",
+          "status": "passed"
+        },
+        {
+          "name": "payment checks > passes the right payment",
+          "status": "passed"
+        },
+        {
+          "name": "payment checks > fails on a missing or wrong memo",
+          "status": "passed"
+        },
+        {
+          "name": "payment checks > fails on amount, recipient, sender and sponsor",
+          "status": "passed"
+        },
+        {
+          "name": "payment checks > fails when a CCD payment arrives for a KYAJPY price, and on a rejected transaction",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/seller/test/seller.test.ts",
+      "tests": [
+        {
+          "name": "seller: 402 > asks for 0.05 CCD to the seller, sponsored by desk-ops, with a nonce for the memo",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > settles, reads the chain, logs the sale and serves labelled demo data",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > refuses a replay of the same payment: the nonce is used",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > refuses an expired nonce and a nonce it never issued",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > refuses a payment without the memo before anything is settled",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > refuses changed requirements, such as a lower price",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > does not serve when the chain disagrees, and records the paid attempt",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > records a settle that failed on chain (the sponsor paid the fee) and does not serve",
+          "status": "passed"
+        },
+        {
+          "name": "seller: paid request > does not serve a transaction that is not finalized in time",
+          "status": "passed"
+        },
+        {
+          "name": "seller settings > prices ¥5 in KYAJPY when switched, and stays on localhost",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/cis2-rail/test/codec.test.ts",
+      "tests": [
+        {
+          "name": "parameters: same bytes as the contract > transfer with the nonce as memo (CBOR text, as the PLT memo)",
+          "status": "passed"
+        },
+        {
+          "name": "parameters: same bytes as the contract > transfer without memo, with a multi-byte amount",
+          "status": "passed"
+        },
+        {
+          "name": "parameters: same bytes as the contract > list updates for accounts and contracts",
+          "status": "passed"
+        },
+        {
+          "name": "parameters: same bytes as the contract > mint and burn amounts, pause, and the queries",
+          "status": "passed"
+        },
+        {
+          "name": "parameters: same bytes as the contract > refuses a memo over 256 bytes, a contract recipient and amounts outside u64",
+          "status": "passed"
+        },
+        {
+          "name": "return values and events: decoded from the contract bytes > balanceOf, listStatus and viewInfo",
+          "status": "passed"
+        },
+        {
+          "name": "return values and events: decoded from the contract bytes > the Transfer event and the Memo event carrying the nonce",
+          "status": "passed"
+        },
+        {
+          "name": "return values and events: decoded from the contract bytes > refuses short or overlong data",
+          "status": "passed"
+        },
+        {
+          "name": "init parameters > encodes the metadata URL as the contract does (test-vectors.json: initParams)",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/cis2-rail/test/rail.test.ts",
+      "tests": [
+        {
+          "name": "Cis2Rail reads > reads info, balance and list status from the contract views, open to anyone",
+          "status": "passed"
+        },
+        {
+          "name": "Cis2Rail reads > a read-only rail refuses every write",
+          "status": "passed"
+        },
+        {
+          "name": "Cis2Rail writes, signed by the issuer > dry-runs, sizes the energy from it, and sends the list update as the issuer",
+          "status": "passed"
+        },
+        {
+          "name": "Cis2Rail writes, signed by the issuer > maps every TokenRail write to its entrypoint",
+          "status": "passed"
+        },
+        {
+          "name": "Cis2Rail writes, signed by the issuer > a treasury transfer carries the memo as CBOR text, as on the PLT",
+          "status": "passed"
+        },
+        {
+          "name": "rejections stay on record > sends a transfer the contract will refuse, and reports the reason in the PLT words",
+          "status": "passed"
+        },
+        {
+          "name": "rejections stay on record > names every contract error code",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/agent-checks.test.ts",
+      "tests": [
+        {
+          "name": "agentTier1Checks > runs the Desk's order: registry, wallet, badge",
+          "status": "passed"
+        },
+        {
+          "name": "agentTier1Checks > asks once more, 3 s later with a 45 s timeout, when the card was not fetched",
+          "status": "passed"
+        },
+        {
+          "name": "agentTier1Checks > does not retry a badge that fails for another reason",
+          "status": "passed"
+        },
+        {
+          "name": "agentTier1Checks > fails wallet.registered when the registry names no agent wallet",
+          "status": "passed"
+        },
+        {
+          "name": "agentTier1Checks > runs every check for the Desk, and stops at the first failure for the census",
           "status": "passed"
         }
       ]
@@ -112,6 +1187,44 @@
       ]
     },
     {
+      "file": "packages/kya-core/test/browser-modules.test.ts",
+      "tests": [
+        {
+          "name": "browser modules > cover config, day, amount and drill-record",
+          "status": "passed"
+        },
+        {
+          "name": "browser modules > drill-record.ts imports only other browser modules, or types",
+          "status": "passed"
+        },
+        {
+          "name": "browser modules > config.ts imports only other browser modules, or types",
+          "status": "passed"
+        },
+        {
+          "name": "browser modules > day.ts imports only other browser modules, or types",
+          "status": "passed"
+        },
+        {
+          "name": "browser modules > amount.ts imports only other browser modules, or types",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/card-display.test.ts",
+      "tests": [
+        {
+          "name": "agent card for display > returns the name and whether the bytes match the pinned hash",
+          "status": "passed"
+        },
+        {
+          "name": "agent card for display > has no name for a card without one, or one it could not fetch",
+          "status": "passed"
+        }
+      ]
+    },
+    {
       "file": "packages/kya-core/test/card.test.ts",
       "tests": [
         {
@@ -128,6 +1241,44 @@
         },
         {
           "name": "agent cards and badges > names CIS-8004 error codes from the standard",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/day.test.ts",
+      "tests": [
+        {
+          "name": "dayOf > puts 14:59 UTC on the same JST day and 15:00 UTC on the next",
+          "status": "passed"
+        },
+        {
+          "name": "config.dayTimeZone > defaults to Asia/Tokyo and takes a valid KYA_DAY_TIME_ZONE",
+          "status": "passed"
+        },
+        {
+          "name": "config.dayTimeZone > refuses a name that is not a time zone",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/drill.test.ts",
+      "tests": [
+        {
+          "name": "drill record > is written after every step, so a reader can follow the drill live",
+          "status": "passed"
+        },
+        {
+          "name": "drill record > needs both block times to measure the freeze",
+          "status": "passed"
+        },
+        {
+          "name": "drill record > names the file after the start time",
+          "status": "passed"
+        },
+        {
+          "name": "drill-record module > has no Node imports, so desk-web can import it",
           "status": "passed"
         }
       ]
@@ -318,6 +1469,10 @@
           "status": "passed"
         },
         {
+          "name": "FakeRail follows the chain rules > records the recipient, amount and memo of each transfer, and the target of list updates",
+          "status": "passed"
+        },
+        {
           "name": "FakeRail follows the chain rules > gives every instance its own synthetic hashes, marked fake://",
           "status": "passed"
         },
@@ -344,6 +1499,10 @@
         {
           "name": "limits and loads > refuses a load above the cap or the daily load",
           "status": "passed"
+        },
+        {
+          "name": "wallet.notDenied > names the deny list the rail reads",
+          "status": "passed"
         }
       ]
     },
@@ -365,6 +1524,23 @@
       ]
     },
     {
+      "file": "packages/kya-core/test/shared.test.ts",
+      "tests": [
+        {
+          "name": "shared helpers > round-trips a 402 nonce through its CBOR memo",
+          "status": "passed"
+        },
+        {
+          "name": "shared helpers > refuses a key directory inside the repository",
+          "status": "passed"
+        },
+        {
+          "name": "shared helpers > names the agents by their registered wallets",
+          "status": "passed"
+        }
+      ]
+    },
+    {
       "file": "packages/kya-core/test/signatures.test.ts",
       "tests": [
         {
@@ -380,6 +1556,169 @@
           "status": "passed"
         }
       ]
+    },
+    {
+      "file": "scripts/test/desk-guard.test.ts",
+      "tests": [
+        {
+          "name": "deskGuard: may a tool append to this log? > says a running Desk writes the live log, from /kya/status",
+          "status": "passed"
+        },
+        {
+          "name": "deskGuard: may a tool append to this log? > lets a rehearsal on a copy run beside the Desk",
+          "status": "passed"
+        },
+        {
+          "name": "deskGuard: may a tool append to this log? > says none only when the port refuses connections",
+          "status": "passed"
+        },
+        {
+          "name": "deskGuard: may a tool append to this log? > cannot tell when something listens but /kya/status fails or names no log",
+          "status": "passed"
+        },
+        {
+          "name": "deskGuard: may a tool append to this log? > cannot tell when something accepts connections but /kya/status never answers",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/drill-run.test.ts",
+      "tests": [
+        {
+          "name": "the freeze drill > passes all six steps: paid, revoked, frozen, retry rejected, unlisted rejected",
+          "status": "passed"
+        },
+        {
+          "name": "the freeze drill > fails and stops when the retry goes through (no freeze)",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/ledger-labels.test.ts",
+      "tests": [
+        {
+          "name": "decisionTxLabels > labels an approved Tier 2 decision: two anchors, the allow list, the first load",
+          "status": "passed"
+        },
+        {
+          "name": "decisionTxLabels > labels a Tier 1 approval (no anchors) and a rejected Tier 2 (request anchor only)",
+          "status": "passed"
+        },
+        {
+          "name": "contractReason > reads the contract's reason from a drill step's reject text",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/token-rail.test.ts",
+      "tests": [
+        {
+          "name": "the token a rail.switch names, as a rail the scripts read > reads a PLT by id and the CIS-2 fallback by contract",
+          "status": "passed"
+        },
+        {
+          "name": "the token a rail.switch names, as a rail the scripts read > has nothing on chain for FakeRail or a switch entry without a token",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/verify-chain.test.ts",
+      "tests": [
+        {
+          "name": "pnpm verify: the log against the token lists > builds listings only after the last switch, with freezes and offboards",
+          "status": "passed"
+        },
+        {
+          "name": "pnpm verify: the log against the token lists > reports a wallet allow-listed with no decision, a missing freeze and an unlisted issuer",
+          "status": "passed"
+        },
+        {
+          "name": "pnpm verify: the log against the token lists > finds nothing when the chain matches the log",
+          "status": "passed"
+        }
+      ]
     }
-  ]
+  ],
+  "contract": {
+    "dir": "contracts/kyajpy-cis2",
+    "command": "cargo concordium test --out concordium-out/module.wasm.v1",
+    "rustc": "rustc 1.89.0 (29483883e 2025-08-04)",
+    "cargoConcordium": "cargo-concordium 5.0.0",
+    "passed": true,
+    "tests": [
+      {
+        "name": "only_the_issuer_changes_the_lists_and_each_change_is_logged",
+        "status": "passed"
+      },
+      {
+        "name": "init_sets_the_sender_as_issuer_and_supports_cis2",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_issuer_mints_and_burns_and_both_use_the_issuer_balance",
+        "status": "passed"
+      },
+      {
+        "name": "a_zero_transfer_still_obeys_the_lists",
+        "status": "passed"
+      },
+      {
+        "name": "a_memo_over_256_bytes_is_refused_as_on_the_plt",
+        "status": "passed"
+      },
+      {
+        "name": "a_rejected_transfer_changes_nothing",
+        "status": "passed"
+      },
+      {
+        "name": "a_transfer_logs_the_cis2_event_then_the_memo",
+        "status": "passed"
+      },
+      {
+        "name": "a_batch_is_all_or_nothing",
+        "status": "passed"
+      },
+      {
+        "name": "pause_stops_transfers_mint_and_burn_but_not_list_updates",
+        "status": "passed"
+      },
+      {
+        "name": "a_transfer_needs_both_parties_on_the_allow_list",
+        "status": "passed"
+      },
+      {
+        "name": "an_operator_can_be_removed",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_owner_or_its_operator_moves_tokens",
+        "status": "passed"
+      },
+      {
+        "name": "insufficient_funds_and_unknown_token_ids_are_refused",
+        "status": "passed"
+      },
+      {
+        "name": "a_contract_recipient_must_be_allowed_and_its_hook_must_accept",
+        "status": "passed"
+      },
+      {
+        "name": "views_report_metadata_and_list_status_for_several_addresses",
+        "status": "passed"
+      },
+      {
+        "name": "the_deny_list_wins_over_the_allow_list",
+        "status": "passed"
+      },
+      {
+        "name": "vectors_file_is_up_to_date",
+        "status": "passed"
+      }
+    ],
+    "moduleSha256": "c06d6210084596ca0247f83ca2113ef3f6ffcc9adb2f500a052a5d2ecfed47c3"
+  }
 }
