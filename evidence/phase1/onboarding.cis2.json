@@ -1,0 +1,875 @@
+{
+  "demo": "onboard",
+  "rail": "cis2",
+  "network": "testnet",
+  "note": "All operations are live on testnet.",
+  "ranAt": "2026-12-05T02:39:17.639Z",
+  "totalMs": 71770,
+  "steps": {
+    "agentA": {
+      "apply": {
+        "ok": true,
+        "applicationId": "app-321a6956fb1c2b6e",
+        "agentId": "8f06000000000000",
+        "tier": 2,
+        "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+        "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+        "challenge": {
+          "message": "{\"agentId\":\"8f06000000000000\",\"agentWallet\":\"36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63\",\"deskNonce\":\"60767e30cfa8db30129aa048e41ab39969de9a504638c1d778f36b751f984543\",\"expiresAt\":\"2026-12-05T03:09:19.003Z\",\"type\":\"kya-desk-challenge/v1\"}",
+          "expiresAt": "2026-12-05T03:09:19.003Z"
+        },
+        "proofRequest": {
+          "type": "ConcordiumVerificationRequestV1",
+          "context": {
+            "type": "ConcordiumUnfilledContextInformationV1",
+            "given": [
+              {
+                "label": "Nonce",
+                "context": "a93832bd982afec4c16778f4366acc027fda57d8b21bb5f2e0f87871bf88140c"
+              },
+              {
+                "label": "ConnectionID",
+                "context": "app-321a6956fb1c2b6e"
+              },
+              {
+                "label": "ResourceID",
+                "context": "kya-desk-testnet"
+              },
+              {
+                "label": "ContextString",
+                "context": "Owner check for agent #1679 (wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63)"
+              }
+            ],
+            "requested": [
+              "BlockHash"
+            ]
+          },
+          "subjectClaims": [
+            {
+              "type": "identity",
+              "source": [
+                "accountCredential"
+              ],
+              "statements": [
+                {
+                  "type": "AttributeInRange",
+                  "attributeTag": "dob",
+                  "lower": "18000101",
+                  "upper": "20081206"
+                },
+                {
+                  "type": "AttributeInSet",
+                  "attributeTag": "countryOfResidence",
+                  "set": [
+                    "JP",
+                    "SG",
+                    "DE",
+                    "FR",
+                    "NL",
+                    "CH",
+                    "GB"
+                  ]
+                }
+              ],
+              "issuers": [
+                "did:ccd:testnet:idp:0",
+                "did:ccd:testnet:idp:1",
+                "did:ccd:testnet:idp:3",
+                "did:ccd:testnet:idp:5"
+              ]
+            }
+          ],
+          "transactionRef": "d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207"
+        },
+        "proofRequestTx": {
+          "hash": "d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207",
+          "blockHash": "8b87d5e36f810c4ca4be604904dadc78a8e703608e20f738de5d0095e7f84382",
+          "finalizedAt": "2026-12-05T02:39:21.341Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207",
+          "outcome": "success"
+        },
+        "mandate": {
+          "fields": {
+            "version": 1,
+            "agentId": "8f06000000000000",
+            "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+            "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+            "token": "KYAJPY"
+          },
+          "bounds": {
+            "balanceCap": "50000.00",
+            "dailyLoad": "20000.00",
+            "latestExpiry": "2027-03-05T02:39:19.003Z"
+          }
+        }
+      },
+      "signedMandate": {
+        "mandate": {
+          "version": 1,
+          "agentId": "8f06000000000000",
+          "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+          "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+          "token": "KYAJPY",
+          "balanceCap": "30000.00",
+          "dailyLoad": "10000.00",
+          "expiresAt": "2027-01-04T02:39:00.000Z",
+          "purpose": "Pay registered sellers for FX quotes",
+          "nonce": "b7342e72495af13577e8d545acbf187109bcf85253a3ea873fa488fb6fe39cbf"
+        },
+        "signature": {
+          "0": {
+            "0": "1378253cf960f49e06a2c52590d6b1a3282fd7287202a9b94ffbb2bb2660b5cf5d4dfecd11cb14e63cb8cb232dd79a1fc04b18d62cf04f2ee416084eb2514009"
+          }
+        }
+      },
+      "complete": {
+        "ok": true,
+        "outcome": "approved",
+        "failed": [],
+        "record": {
+          "agentId": "8f06000000000000",
+          "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+          "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+          "tier": 2,
+          "outcome": "approved",
+          "checks": [
+            {
+              "id": "registry.found",
+              "passed": true,
+              "detail": "Agent #1679 is in the CIS-8004 registry, owned by 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+            },
+            {
+              "id": "registry.active",
+              "passed": true,
+              "detail": "The agent is active in the registry."
+            },
+            {
+              "id": "badge.valid",
+              "passed": true,
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:39:26.786Z).",
+              "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
+            },
+            {
+              "id": "wallet.registered",
+              "passed": true,
+              "detail": "The registered agent wallet is 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63."
+            },
+            {
+              "id": "wallet.challenge",
+              "passed": true,
+              "detail": "The registered wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 signed the one-time challenge."
+            },
+            {
+              "id": "wallet.notDenied",
+              "passed": true,
+              "detail": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not on the KYAJPY deny list."
+            },
+            {
+              "id": "selfServe.dailyCap",
+              "passed": true,
+              "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+            },
+            {
+              "id": "owner.proof",
+              "passed": true,
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction d41adf4e4a09…, credential 94912e016aea… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207"
+            },
+            {
+              "id": "owner.binding",
+              "passed": true,
+              "detail": "The proof is bound to this agent, wallet and challenge (a93832bd982a…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
+            },
+            {
+              "id": "owner.age",
+              "passed": true,
+              "detail": "The owner proved a date of birth before 2008-12-06, so 18 or over; the date itself stays hidden."
+            },
+            {
+              "id": "owner.residence",
+              "passed": true,
+              "detail": "The owner proved a country of residence in {CH, DE, FR, GB, JP, NL, SG}; the country itself stays hidden."
+            },
+            {
+              "id": "mandate.signature",
+              "passed": true,
+              "detail": "Signed with the on-chain keys of the registered owner account 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+            },
+            {
+              "id": "mandate.matches",
+              "passed": true,
+              "detail": "The mandate names this agent, its registered wallet and owner, and a nonce not seen before."
+            },
+            {
+              "id": "mandate.limits",
+              "passed": true,
+              "detail": "Balance cap ¥30,000.00 and daily load ¥10,000.00 are within the tier limits (¥50,000.00 and ¥20,000.00)."
+            },
+            {
+              "id": "mandate.notExpired",
+              "passed": true,
+              "detail": "The mandate is valid until 2027-01-04T02:39:00.000Z."
+            },
+            {
+              "id": "wallet.dedicated",
+              "passed": true,
+              "detail": "The agent wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not the owner's account."
+            }
+          ],
+          "limits": {
+            "balanceCap": "30000.00",
+            "dailyLoad": "10000.00",
+            "expiresAt": "2027-01-04T02:39:00.000Z"
+          },
+          "mandateHash": "fc853ac654fdb38a51a7cde9f7d69ef6984d2ff2c9c6d7d5aa0b2153e3f0cff7",
+          "proofBinding": "a93832bd982afec4c16778f4366acc027fda57d8b21bb5f2e0f87871bf88140c",
+          "txs": [
+            {
+              "hash": "d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207",
+              "blockHash": "8b87d5e36f810c4ca4be604904dadc78a8e703608e20f738de5d0095e7f84382",
+              "finalizedAt": "2026-12-05T02:39:21.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207",
+              "outcome": "success"
+            },
+            {
+              "hash": "5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c",
+              "blockHash": "7e29dc8c07dbe7cac049f145a83d0e3943e0501c0750982b90fc8973a5aa0fef",
+              "finalizedAt": "2026-12-05T02:39:33.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c",
+              "outcome": "success"
+            },
+            {
+              "hash": "2288a3b59fd3ae3f7a356def717e2efbe13d6e0c5334832a804f439c5d3655c1",
+              "blockHash": "d48456394fd7c6818e524c5889c502171959ae58247ed8bd179ae90d3e5dcb51",
+              "finalizedAt": "2026-12-05T02:39:39.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/2288a3b59fd3ae3f7a356def717e2efbe13d6e0c5334832a804f439c5d3655c1",
+              "outcome": "success"
+            },
+            {
+              "hash": "c425b8d715fe326e15581449e99dcefb506d3e0c28e4732715ac821482ad7b5d",
+              "blockHash": "4548bcd2736cd3458fb8f8e2c5f792d1caf617fad2f60c6804a3991d6802f085",
+              "finalizedAt": "2026-12-05T02:39:45.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/c425b8d715fe326e15581449e99dcefb506d3e0c28e4732715ac821482ad7b5d",
+              "outcome": "success"
+            }
+          ],
+          "decidedAt": "2026-12-05T02:39:29.131Z"
+        },
+        "evidence": {
+          "seq": 22,
+          "hash": "a77c52946e7403e46dc62956c8edf49d9a2c77fbd33c888a66f97e7fd2d0c64c"
+        }
+      },
+      "ms": 30662
+    },
+    "replayedChallenge": {
+      "status": 409,
+      "body": {
+        "ok": false,
+        "status": 409,
+        "error": "This challenge has already been used; a challenge is accepted once.",
+        "checks": [
+          {
+            "id": "wallet.challenge",
+            "passed": false,
+            "detail": "This challenge has already been used; a challenge is accepted once."
+          }
+        ]
+      }
+    },
+    "seller": {
+      "apply": {
+        "ok": true,
+        "applicationId": "app-0204fd22d55ed792",
+        "agentId": "9006000000000000",
+        "tier": 3,
+        "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+        "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+        "challenge": {
+          "message": "{\"agentId\":\"9006000000000000\",\"agentWallet\":\"41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2\",\"deskNonce\":\"c1ca22ba184af2f33d3b236db84fa89a0f86fdcad2fdb77d2455661693cd5671\",\"expiresAt\":\"2026-12-05T03:09:48.580Z\",\"type\":\"kya-desk-challenge/v1\"}",
+          "expiresAt": "2026-12-05T03:09:48.580Z"
+        },
+        "proofRequest": {
+          "type": "ConcordiumVerificationRequestV1",
+          "context": {
+            "type": "ConcordiumUnfilledContextInformationV1",
+            "given": [
+              {
+                "label": "Nonce",
+                "context": "9b8d7e78dfb8fd572bb66b09fa749b55c1a6262ef9e6c48fe65c6c44bba42ff9"
+              },
+              {
+                "label": "ConnectionID",
+                "context": "app-0204fd22d55ed792"
+              },
+              {
+                "label": "ResourceID",
+                "context": "kya-desk-testnet"
+              },
+              {
+                "label": "ContextString",
+                "context": "Business check for agent #1680 (wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2)"
+              }
+            ],
+            "requested": [
+              "BlockHash"
+            ]
+          },
+          "subjectClaims": [
+            {
+              "type": "identity",
+              "source": [
+                "accountCredential"
+              ],
+              "statements": [
+                {
+                  "type": "RevealAttribute",
+                  "attributeTag": "legalName"
+                }
+              ],
+              "issuers": [
+                "did:ccd:testnet:idp:4",
+                "did:ccd:testnet:idp:0"
+              ]
+            }
+          ],
+          "transactionRef": "0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107"
+        },
+        "proofRequestTx": {
+          "hash": "0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+          "blockHash": "bfe84cc31a36cd939ada15ac5f7fc0ae00c72124bc164e4ec6e5e85c6c12e4eb",
+          "finalizedAt": "2026-12-05T02:39:51.341Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+          "outcome": "success"
+        }
+      },
+      "complete": {
+        "ok": true,
+        "outcome": "approved",
+        "failed": [],
+        "record": {
+          "agentId": "9006000000000000",
+          "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+          "ownerAccount": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+          "tier": 3,
+          "outcome": "approved",
+          "checks": [
+            {
+              "id": "registry.found",
+              "passed": true,
+              "detail": "Agent #1680 is in the CIS-8004 registry, owned by 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+            },
+            {
+              "id": "registry.active",
+              "passed": true,
+              "detail": "The agent is active in the registry."
+            },
+            {
+              "id": "badge.valid",
+              "passed": true,
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:39:57.026Z).",
+              "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Wc32U8JZWAXCPbBpy?network=testnet"
+            },
+            {
+              "id": "wallet.registered",
+              "passed": true,
+              "detail": "The registered agent wallet is 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2."
+            },
+            {
+              "id": "wallet.challenge",
+              "passed": true,
+              "detail": "The registered wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 signed the one-time challenge."
+            },
+            {
+              "id": "wallet.notDenied",
+              "passed": true,
+              "detail": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 is not on the KYAJPY deny list."
+            },
+            {
+              "id": "selfServe.dailyCap",
+              "passed": true,
+              "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+            },
+            {
+              "id": "owner.proof",
+              "passed": true,
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction 0fd6f9620479…, credential 849416cc388d… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107"
+            },
+            {
+              "id": "owner.binding",
+              "passed": true,
+              "detail": "The proof is bound to this agent, wallet and challenge (9b8d7e78dfb8…) and was made with a credential of the registered owner account 41ydFbjscuto…."
+            },
+            {
+              "id": "business.identity",
+              "passed": true,
+              "detail": "The credential comes from identity provider 0, which this issuer accepts for business identities."
+            },
+            {
+              "id": "business.legalName",
+              "passed": true,
+              "detail": "The business identity revealed its legal name: \"Example FX Data K.K.\"."
+            },
+            {
+              "id": "wallet.dedicated",
+              "passed": true,
+              "detail": "Noted: the agent wallet 41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2 is the owner's own account, so it may hold funds the Desk did not load."
+            }
+          ],
+          "limits": {
+            "balanceCap": "0.00",
+            "expiresAt": "2027-03-05T02:39:59.051Z"
+          },
+          "proofBinding": "9b8d7e78dfb8fd572bb66b09fa749b55c1a6262ef9e6c48fe65c6c44bba42ff9",
+          "txs": [
+            {
+              "hash": "0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+              "blockHash": "bfe84cc31a36cd939ada15ac5f7fc0ae00c72124bc164e4ec6e5e85c6c12e4eb",
+              "finalizedAt": "2026-12-05T02:39:51.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+              "outcome": "success"
+            },
+            {
+              "hash": "de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b",
+              "blockHash": "2c96f1a371fb048ef8d221cf8d3bb4a9394a0129ea9f5724c8d3f9fef36ac6ff",
+              "finalizedAt": "2026-12-05T02:40:01.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b",
+              "outcome": "success"
+            },
+            {
+              "hash": "702dadf0cbe4f8d16d0e5b240c7efbf47a55c023b6ce04fdb21ae01c1f1452f0",
+              "blockHash": "8b9aee392bfaca7d205f570609bf1da66b216019c7c18f99614c7ffea65c7270",
+              "finalizedAt": "2026-12-05T02:40:07.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/702dadf0cbe4f8d16d0e5b240c7efbf47a55c023b6ce04fdb21ae01c1f1452f0",
+              "outcome": "success"
+            }
+          ],
+          "decidedAt": "2026-12-05T02:39:59.051Z"
+        },
+        "evidence": {
+          "seq": 24,
+          "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
+        }
+      },
+      "ms": 21858
+    },
+    "wrongWallet": {
+      "ok": true,
+      "outcome": "rejected",
+      "failed": [
+        {
+          "id": "wallet.challenge",
+          "passed": false,
+          "detail": "The registered wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 did not sign this challenge: it does not verify against the account's on-chain keys."
+        }
+      ],
+      "record": {
+        "agentId": "8f06000000000000",
+        "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+        "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+        "tier": 1,
+        "outcome": "rejected",
+        "checks": [
+          {
+            "id": "registry.found",
+            "passed": true,
+            "detail": "Agent #1679 is in the CIS-8004 registry, owned by 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+          },
+          {
+            "id": "registry.active",
+            "passed": true,
+            "detail": "The agent is active in the registry."
+          },
+          {
+            "id": "badge.valid",
+            "passed": true,
+            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:40:11.897Z).",
+            "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
+          },
+          {
+            "id": "wallet.registered",
+            "passed": true,
+            "detail": "The registered agent wallet is 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63."
+          },
+          {
+            "id": "wallet.challenge",
+            "passed": false,
+            "detail": "The registered wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 did not sign this challenge: it does not verify against the account's on-chain keys."
+          },
+          {
+            "id": "wallet.notDenied",
+            "passed": true,
+            "detail": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not on the KYAJPY deny list."
+          },
+          {
+            "id": "selfServe.dailyCap",
+            "passed": true,
+            "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+          },
+          {
+            "id": "wallet.dedicated",
+            "passed": true,
+            "detail": "The agent wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not the owner's account."
+          }
+        ],
+        "txs": [],
+        "decidedAt": "2026-12-05T02:40:12.392Z"
+      },
+      "evidence": {
+        "seq": 25,
+        "hash": "5bda49c67fd84bd1a222a80e9aff0d45db2be854fd2e2f03e0148e4ae8f1505b"
+      }
+    },
+    "expiredMandate": {
+      "ok": true,
+      "outcome": "rejected",
+      "failed": [
+        {
+          "id": "mandate.notExpired",
+          "passed": false,
+          "detail": "The mandate expired at 2026-12-04T02:40:00.000Z."
+        }
+      ],
+      "record": {
+        "agentId": "8f06000000000000",
+        "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+        "ownerAccount": "46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR",
+        "tier": 2,
+        "outcome": "rejected",
+        "checks": [
+          {
+            "id": "registry.found",
+            "passed": true,
+            "detail": "Agent #1679 is in the CIS-8004 registry, owned by 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+          },
+          {
+            "id": "registry.active",
+            "passed": true,
+            "detail": "The agent is active in the registry."
+          },
+          {
+            "id": "badge.valid",
+            "passed": true,
+            "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:40:20.873Z).",
+            "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WawYY6odg3HPwkBkW?network=testnet"
+          },
+          {
+            "id": "wallet.registered",
+            "passed": true,
+            "detail": "The registered agent wallet is 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63."
+          },
+          {
+            "id": "wallet.challenge",
+            "passed": true,
+            "detail": "The registered wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 signed the one-time challenge."
+          },
+          {
+            "id": "wallet.notDenied",
+            "passed": true,
+            "detail": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not on the KYAJPY deny list."
+          },
+          {
+            "id": "selfServe.dailyCap",
+            "passed": true,
+            "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+          },
+          {
+            "id": "owner.proof",
+            "passed": true,
+            "detail": "Verify and Access proof checked against chain data: request anchored in transaction e1d1a3d1db9e…, credential 94912e016aea… active, identity provider 0 accepted.",
+            "ref": "https://ccdexplorer.io/testnet/transaction/e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9"
+          },
+          {
+            "id": "owner.binding",
+            "passed": true,
+            "detail": "The proof is bound to this agent, wallet and challenge (35a43006d7b7…) and was made with a credential of the registered owner account 46bS4LCWy1Qn…."
+          },
+          {
+            "id": "owner.age",
+            "passed": true,
+            "detail": "The owner proved a date of birth before 2008-12-06, so 18 or over; the date itself stays hidden."
+          },
+          {
+            "id": "owner.residence",
+            "passed": true,
+            "detail": "The owner proved a country of residence in {CH, DE, FR, GB, JP, NL, SG}; the country itself stays hidden."
+          },
+          {
+            "id": "mandate.signature",
+            "passed": true,
+            "detail": "Signed with the on-chain keys of the registered owner account 46bS4LCWy1QnQ7jghwKwqF8ndFB7E4J5U1iyce4ssFGcH8sUUR."
+          },
+          {
+            "id": "mandate.matches",
+            "passed": true,
+            "detail": "The mandate names this agent, its registered wallet and owner, and a nonce not seen before."
+          },
+          {
+            "id": "mandate.limits",
+            "passed": true,
+            "detail": "Balance cap ¥30,000.00 and daily load ¥10,000.00 are within the tier limits (¥50,000.00 and ¥20,000.00)."
+          },
+          {
+            "id": "mandate.notExpired",
+            "passed": false,
+            "detail": "The mandate expired at 2026-12-04T02:40:00.000Z."
+          },
+          {
+            "id": "wallet.dedicated",
+            "passed": true,
+            "detail": "The agent wallet 36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63 is not the owner's account."
+          }
+        ],
+        "mandateHash": "6046405e622b17a678cafd81d3c37849aba05b52375de8f255913daa2071d02e",
+        "proofBinding": "35a43006d7b7675a5275cd4c84eef0faa1c54cd59e2e6a1081184b69d380bed2",
+        "txs": [
+          {
+            "hash": "e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9",
+            "blockHash": "5f0ca3f0c2c70d5286337d5ed7804d8d321c39c316c4794b167b8cdd1c005564",
+            "finalizedAt": "2026-12-05T02:40:15.341Z",
+            "explorerUrl": "https://ccdexplorer.io/testnet/transaction/e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9",
+            "outcome": "success"
+          }
+        ],
+        "decidedAt": "2026-12-05T02:40:23.080Z"
+      },
+      "evidence": {
+        "seq": 26,
+        "hash": "9eb236ed92c67f75e03f06982a8cf4d62be47de1d4898287db9e5fd07c3464a9"
+      }
+    }
+  },
+  "anchors": [
+    {
+      "tx": "d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "556de98f57ce0315d13eb2c354d39e4bfd28c35ae55129afb7fa0c543e8ea954",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207"
+    },
+    {
+      "tx": "5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVAA",
+        "version": 1,
+        "hash": "6c03b10d7076be3947edb04d2863540e6696626da6e1d49b3f879d4bf4667e0a",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c"
+    },
+    "not a RegisterData transaction",
+    "not a RegisterData transaction",
+    {
+      "tx": "0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "e0db06792e3a80cfe36e1fbbca633b2bb10717dbd2e7114c4d6c5a6b6e8928e8",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/0fd6f962047941df21bf6dfd704207c8a3dd4b9e311e8df40df6dd608d0d9107"
+    },
+    {
+      "tx": "de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVAA",
+        "version": 1,
+        "hash": "dd4250b6a3b7dbd1c06c5c87520d31622a320e7a4dc07e57524227f775b8d342",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/de28b532399d15db52b8d42522527ad13b55d8cdbab2fa9ea4365613a1c2540b"
+    },
+    "not a RegisterData transaction",
+    {
+      "tx": "e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9",
+      "sender": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "bytes": 61,
+      "anchor": {
+        "type": "CCDVRA",
+        "version": 1,
+        "hash": "e91d47aa4699ede26cf533aae4ee9f7267d8533f26048caa4081447f122df484",
+        "fields": [
+          "hash",
+          "type",
+          "version"
+        ],
+        "publicInfo": null
+      },
+      "explorer": "https://ccdexplorer.io/testnet/transaction/e1d1a3d1db9e83c091c3d64e08ca0beb792bb989eb9ab07da427917d1e55b9d9"
+    }
+  ],
+  "evidenceChain": {
+    "ok": true,
+    "count": 27,
+    "head": "9eb236ed92c67f75e03f06982a8cf4d62be47de1d4898287db9e5fd07c3464a9"
+  },
+  "evidenceEntries": [
+    {
+      "seq": 0,
+      "kind": "decision",
+      "hash": "673935ab83266c58df65dac357d60b47ff6c759a2fd2d7cd82eb4bd57b09e923"
+    },
+    {
+      "seq": 1,
+      "kind": "load",
+      "hash": "acdd3e37afe8fb3376fac0b1943834057f19b9c0e917a082a3c5f7c780df5ba4"
+    },
+    {
+      "seq": 2,
+      "kind": "decision",
+      "hash": "038e5f0d08a0568a8d62e9bb4576210bb840395e251c6cdfa3bd1f27f3084305"
+    },
+    {
+      "seq": 3,
+      "kind": "decision",
+      "hash": "a2b4f43fa6b2718a9e837cac25f5977d7fed31f805abbecb59b0851d3376513b"
+    },
+    {
+      "seq": 4,
+      "kind": "decision",
+      "hash": "2bbc7ee84de7e8b0e7a206ce3b7c375be8ab0e95b7ec486dd396160ab2e62bee"
+    },
+    {
+      "seq": 5,
+      "kind": "decision",
+      "hash": "49dae7c2fdf4563a9cf9c7b7ee2636312289bf19b0026804cca4bb4c1c271f20"
+    },
+    {
+      "seq": 6,
+      "kind": "load",
+      "hash": "7e4ecf6eacf447e3f8ada0bacca41c24f75a83b96cf21e6c1924cea2c66802ec"
+    },
+    {
+      "seq": 7,
+      "kind": "decision",
+      "hash": "b2bcfa027b552a1b91f44082bbf6a4a2a6b51e77c39cbc49d11398a975922c0f"
+    },
+    {
+      "seq": 8,
+      "kind": "decision",
+      "hash": "5c0a5282075db4bb89aa9c05b9676d7ea6e02fa8d17e91b8762a16f783024a19"
+    },
+    {
+      "seq": 9,
+      "kind": "decision",
+      "hash": "2fa63bf5c1ab22f092bb5e3d9456ece53cc0afb852e395ef3da2b5797bc1526e"
+    },
+    {
+      "seq": 10,
+      "kind": "annotation",
+      "hash": "e072c9d3e2dbde87f5bcc41eef76090552bf26df0b14c175a3567d566953e655"
+    },
+    {
+      "seq": 11,
+      "kind": "decision",
+      "hash": "5b79b9878151b38a794ddaf85c4f550f26c62ff004f21743ec256ad6e50d5841"
+    },
+    {
+      "seq": 12,
+      "kind": "load",
+      "hash": "75f2bf9ad05b84c37dcd4a035aa6f3ef5c50abd75c907a2301464198b5c37fbf"
+    },
+    {
+      "seq": 13,
+      "kind": "decision",
+      "hash": "4e0ed23a3b1198b0a9990903e285e8dce0da3c3fb52b644bdeb8565cf0f54554"
+    },
+    {
+      "seq": 14,
+      "kind": "decision",
+      "hash": "116fee33707e2fe37b1a9fb891e57cb6598ebc18a5a3b98c8e7841a34909ec1c"
+    },
+    {
+      "seq": 15,
+      "kind": "decision",
+      "hash": "8615708c4f7cfb0cfea751f4394bafa250ade87af7ee8b1807e7e5e266132ead"
+    },
+    {
+      "seq": 16,
+      "kind": "decision",
+      "hash": "a189bb07a51471ff00061ac1384a6ec55277b7c9c5f9c42c9a06f2d6ca320b60"
+    },
+    {
+      "seq": 17,
+      "kind": "annotation",
+      "hash": "3d723bc3746202f20885f86c2e77dea1a880f1b4c9f30c186ab2bcfa482803d5"
+    },
+    {
+      "seq": 18,
+      "kind": "annotation",
+      "hash": "60622b599a72b6fd29a76b5f435c44e3b96cfead976eaf837085c6816c7fefe5"
+    },
+    {
+      "seq": 19,
+      "kind": "decision",
+      "hash": "09927b3e552c7461f05b9ef2a412f16d615bd92bef02afe03496cb1a4a2595b7"
+    },
+    {
+      "seq": 20,
+      "kind": "rail.switch",
+      "hash": "ea624c46022a7798f2fa1f0a29e8d946c2453a2c903ef71cbf402fce495fa1f2"
+    },
+    {
+      "seq": 21,
+      "kind": "anchor",
+      "hash": "a8586b631ebd554fa05f453d7f660c4d64b11ee2b53796e6779c0e374185e732"
+    },
+    {
+      "seq": 22,
+      "kind": "decision",
+      "hash": "a77c52946e7403e46dc62956c8edf49d9a2c77fbd33c888a66f97e7fd2d0c64c"
+    },
+    {
+      "seq": 23,
+      "kind": "load",
+      "hash": "f7cc0148a05447343215402f9fcc32fb2340525632ed6689a50be7347795fcdb"
+    },
+    {
+      "seq": 24,
+      "kind": "decision",
+      "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
+    },
+    {
+      "seq": 25,
+      "kind": "decision",
+      "hash": "5bda49c67fd84bd1a222a80e9aff0d45db2be854fd2e2f03e0148e4ae8f1505b"
+    },
+    {
+      "seq": 26,
+      "kind": "decision",
+      "hash": "9eb236ed92c67f75e03f06982a8cf4d62be47de1d4898287db9e5fd07c3464a9"
+    }
+  ]
+}

@@ -9,3 +9,6 @@ metadata
 
 # Markdown is written by hand; Prettier would pad every table row to the widest cell.
 *.md
+# Rust build output of the CIS-2 fallback (branch fallback-cis2).
+contracts/*/target
+contracts/*/concordium-out

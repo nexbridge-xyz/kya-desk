@@ -2,8 +2,9 @@
  * KYA Desk issuer API. Start: `pnpm desk` (listens on 127.0.0.1:8410, or KYA_DESK_PORT; 0 picks a
  * free port and prints it).
  *
- * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt (governance and treasury).
- * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token.
+ * Keys: desk-ops always (anchors); issuer only with KYA_RAIL=plt or cis2 (governance and treasury).
+ * Rail: FakeRail by default until KYAJPY is issued; KYA_RAIL=plt switches to the live token, and
+ * KYA_RAIL=cis2 (with KYA_CIS2_CONTRACT="<index>,<subindex>") to the CIS-2 fallback contract.
  * The Desk never loads an owner's or agent's key or seed: see keys.ts.
  */
 import { execFileSync } from 'node:child_process';
@@ -27,6 +28,7 @@ import {
   yen,
 } from '@kya-desk/kya-core';
 import type { RailToken, TokenRail } from '@kya-desk/kya-core';
+import { Cis2Rail } from '@kya-desk/cis2-rail';
 import { AnchorScheduler } from './anchoring.js';
 import { Desk } from './desk.js';
 import { latestDrill } from './evidence-files.js';
@@ -66,16 +68,43 @@ function buildInfo(): { commit: string; dirty: boolean; startedAt: string } {
   return { commit, dirty, startedAt: new Date().toISOString() };
 }
 
+/** KYA_CIS2_CONTRACT="<index>,<subindex>": the KYAJPY CIS-2 fallback contract instance. */
+function cis2Contract(value: string | undefined): ContractAddress.Type {
+  const m = /^(\d+),(\d+)$/.exec(value ?? '');
+  if (!m) throw new Error('KYA_RAIL=cis2 needs KYA_CIS2_CONTRACT="<index>,<subindex>"');
+  return ContractAddress.create(BigInt(m[1]!), BigInt(m[2]!));
+}
+
+/** The same contract as rail.switch and /kya/status name it: decimal strings. */
+function cis2ContractJson(value: string | undefined): { index: string; subindex: string } {
+  const c = cis2Contract(value);
+  return { index: c.index.toString(), subindex: c.subindex.toString() };
+}
+
 async function main(): Promise<void> {
   loadDotEnv();
   const config = loadConfig();
   const client = createGrpcClient(config.grpc);
   const links = explorerLinks(config.explorer.ccdExplorer);
   const deskOps = loadDeskKey('desk-ops');
-  const usePlt = process.env.KYA_RAIL === 'plt';
-  const rail: TokenRail = usePlt
-    ? new PltRail({ client, links, tokenId: config.token.id, account: loadDeskKey('issuer') })
-    : await fakeTreasury(config.token.governanceAccount);
+  const railKind = process.env.KYA_RAIL ?? 'fake';
+  if (!['fake', 'plt', 'cis2'].includes(railKind)) {
+    throw new Error(`KYA_RAIL must be fake, plt or cis2, got ${railKind}`);
+  }
+  // The chain rails keep the Desk's state file; FakeRail lives in memory.
+  const onChain = railKind !== 'fake';
+  const rail: TokenRail =
+    railKind === 'plt'
+      ? new PltRail({ client, links, tokenId: config.token.id, account: loadDeskKey('issuer') })
+      : railKind === 'cis2'
+        ? new Cis2Rail({
+            client,
+            links,
+            contract: cis2Contract(process.env.KYA_CIS2_CONTRACT),
+            tokenId: config.token.id,
+            account: loadDeskKey('issuer'),
+          })
+        : await fakeTreasury(config.token.governanceAccount);
 
   const reader = RegistryReader.fromIndex(
     client,
@@ -95,12 +124,23 @@ async function main(): Promise<void> {
   const dataDir = deskDataDir();
   // Listed agents are rebuilt from the evidence log, which outlives restarts. On FakeRail the
   // token effects (allow list, loads) are replayed too, since that rail lives in memory.
-  const store = new DeskStore(usePlt ? path.join(dataDir, 'desk-state.plt.json') : undefined);
+  const store = new DeskStore(
+    onChain ? path.join(dataDir, `desk-state.${railKind}.json`) : undefined,
+  );
   const evidence = new EvidenceLog(evidenceLogPath());
   // One log for every rail: refuse to write this rail's steps after another rail's or token's.
-  const token: RailToken = usePlt
-    ? { rail: 'plt', network: config.network, tokenId: config.token.id }
-    : { rail: 'fake' };
+  const token: RailToken =
+    railKind === 'plt'
+      ? { rail: 'plt', network: config.network, tokenId: config.token.id }
+      : railKind === 'cis2'
+        ? {
+            rail: 'cis2',
+            network: config.network,
+            contract: cis2ContractJson(process.env.KYA_CIS2_CONTRACT),
+            // The fallback contract has one token, with the empty token id.
+            tokenId: '',
+          }
+        : { rail: 'fake' };
   const mismatch = logMismatch(evidence.entries(), token);
   if (mismatch) throw new Error(mismatch);
   const restored = await restoreFromEvidence(

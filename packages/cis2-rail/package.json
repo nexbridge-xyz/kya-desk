@@ -1,0 +1,19 @@
+{
+  "name": "@kya-desk/cis2-rail",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TokenRail for the KYAJPY CIS-2 fallback contract (contracts/kyajpy-cis2). Testnet fallback only.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "deploy": "tsx src/deploy-cli.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@kya-desk/kya-core": "workspace:*"
+  }
+}

@@ -21,12 +21,13 @@ import {
   TransactionStatusEnum,
   isKnown,
 } from '@concordium/web-sdk';
-import { EvidenceLog, PltRail, TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
+import { EvidenceLog, TESTNET_ACCOUNTS } from '@kya-desk/kya-core';
 import type { EvidenceEntry, RailSwitchPayload, TxRef } from '@kya-desk/kya-core';
 import { readAnchor } from '../lib/anchors.js';
 import { scriptContext } from '../lib/context.js';
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { compareWithChain, expectedListings, sinceSwitch } from '../lib/verify-chain.js';
+import { isChainToken, readRail, tokenLabel } from '../lib/token-rail.js';
 import type { Finding } from '../lib/verify-chain.js';
 
 function arg(name: string): string | undefined {
@@ -150,14 +151,16 @@ async function main(): Promise<void> {
       }
       console.log(`transactions since the switch: ${refs.length} checked`);
     }
-    if (since.rail !== 'plt' || token?.rail !== 'plt') {
-      console.log(`list state: ${since.rail} is not compared by this tool yet`);
+    if (!isChainToken(token) || token.rail !== since.rail) {
+      console.log(
+        `list state: the switch entry names no ${since.rail} token; not compared (entries before 2026-12-04 lack it)`,
+      );
     } else {
-      const rail = new PltRail({ client, links, tokenId: token.tokenId });
+      const rail = readRail(token, client, links);
       // A token that does not exist reads as "on no list": say so instead of listing mismatches.
       const info = await publicLimiter.schedule(() => rail.info()).catch((e: unknown) => e);
       if (info instanceof Error) {
-        error('', `token ${token.tokenId} cannot be read on chain: ${info.message}`);
+        error('', `token ${tokenLabel(token)} cannot be read on chain: ${info.message}`);
         for (const f of findings)
           console.log(`${f.severity.toUpperCase()} ${f.account}: ${f.message}`);
         process.exitCode = 1;
@@ -175,7 +178,9 @@ async function main(): Promise<void> {
         config.token.governanceAccount,
       );
       findings.push(...r.findings);
-      console.log(`list state: ${r.checked} accounts compared, ${expected.size} listed in the log`);
+      console.log(
+        `list state (${tokenLabel(token)}): ${r.checked} accounts compared, ${expected.size} listed in the log`,
+      );
     }
   }
 

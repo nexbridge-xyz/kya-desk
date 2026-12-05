@@ -235,6 +235,9 @@ importers:
       '@concordium/web-sdk':
         specifier: 12.1.0
         version: 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
+      '@kya-desk/cis2-rail':
+        specifier: workspace:*
+        version: link:../../packages/cis2-rail
       '@kya-desk/kya-core':
         specifier: workspace:*
         version: link:../../packages/kya-core
@@ -312,6 +315,15 @@ importers:
         specifier: 5.12.8
         version: 5.12.8
 
+  packages/cis2-rail:
+    dependencies:
+      '@concordium/web-sdk':
+        specifier: 12.1.0
+        version: 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
+      '@kya-desk/kya-core':
+        specifier: workspace:*
+        version: link:../kya-core
+
   packages/kya-core:
     dependencies:
       '@concordium/web-sdk':
@@ -326,6 +338,9 @@ importers:
       '@concordium/web-sdk':
         specifier: 12.1.0
         version: 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
+      '@kya-desk/cis2-rail':
+        specifier: workspace:*
+        version: link:../packages/cis2-rail
       '@kya-desk/kya-core':
         specifier: workspace:*
         version: link:../packages/kya-core
