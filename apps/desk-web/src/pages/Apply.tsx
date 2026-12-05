@@ -20,6 +20,8 @@ import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
 import { Checks } from '../ui/Checks.js';
 import { Eyebrow, State, useLoad } from '../ui/kit.js';
 import { SNAPSHOT } from '../snapshot.js';
+import { loadChecker } from '../checker.js';
+import { CheckAgent } from '../ui/CheckAgent.js';
 
 type Open = Extract<Applied, { ok: true }>;
 type Decided = {
@@ -284,6 +286,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
             )}
           </form>
 
+          {SNAPSHOT && !replay && loadChecker ? <CheckAgent load={loadChecker} /> : null}
           {phase.at === 'refused' ? (
             <RefusalView refusal={phase.refusal} step={phase.step} />
           ) : null}

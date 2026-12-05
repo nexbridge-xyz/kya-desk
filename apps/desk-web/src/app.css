@@ -944,3 +944,37 @@ a.chip:hover {
   gap: 6px;
   font-size: 0.875rem;
 }
+
+/* Check an agent (snapshot mode): read-only checks from public testnet. */
+.check-agent {
+  margin-top: 26px;
+}
+.check-agent h2 {
+  margin: 4px 0 8px;
+}
+.check-agent label {
+  display: block;
+  margin: 14px 0 8px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.check-result {
+  margin-top: 20px;
+}
+.check-result h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.not-checked {
+  margin: 4px 0 14px;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .check-agent .field-row {
+    flex-direction: column;
+  }
+}
