@@ -3,7 +3,7 @@ import type { AgentView, Check, EvidenceLog } from '../api.js';
 import { TIER_NAME, jst, share, tokenNumber, yen } from '../format.js';
 import { Eyebrow, Problem, State, useLoad } from '../ui/kit.js';
 import type { Load } from '../ui/kit.js';
-import { watchRows } from '../watch.js';
+import { tokenLabel, watchRows } from '../watch.js';
 import { Checks } from '../ui/Checks.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { loadRows } from '../evidence.js';
@@ -11,6 +11,8 @@ import { loadRows } from '../evidence.js';
 export function Agent({ agentId }: { agentId: string }) {
   const view = useLoad(`agent:${agentId}`, () => api.agent(agentId), 10_000);
   const log = useLoad(`log:${agentId}`, () => api.evidence(agentId), 10_000);
+  const status = useLoad('status', api.status, 10_000);
+  const rail = status.state === 'ready' && status.data.served ? status.data.data?.rail : undefined;
 
   if (view.state === 'loading')
     return <p className="skeleton">Reading agent #{tokenNumber(agentId)}…</p>;
@@ -27,7 +29,7 @@ export function Agent({ agentId }: { agentId: string }) {
       </>
     );
 
-  return <AgentBody agentId={agentId} data={view.data} log={log} />;
+  return <AgentBody agentId={agentId} data={view.data} log={log} rail={rail} />;
 }
 
 /**
@@ -38,12 +40,17 @@ export function AgentBody({
   agentId,
   data,
   log,
+  rail,
 }: {
   agentId: string;
   data: AgentView;
   log: Load<EvidenceLog>;
+  /** The Desk's rail (GET /kya/status); the balance read's rail when absent. */
+  rail?: string;
 }) {
   const { agent, balance, decision, watch } = data;
+  const railKind = rail ?? ('amount' in balance ? balance.rail : undefined);
+  const token = tokenLabel(railKind);
   const title = agentTitle(data);
   const record = (
     decision?.payload as { record?: { checks?: Check[]; outcome?: string } } | undefined
@@ -87,7 +94,7 @@ export function AgentBody({
 
       <section className="grid-2">
         <div className="panel">
-          <Eyebrow>KYAJPY balance</Eyebrow>
+          <Eyebrow>{token} balance</Eyebrow>
           {'amount' in balance ? (
             <>
               <div className="balance">
@@ -165,7 +172,7 @@ export function AgentBody({
           </span>
         </div>
         <dl className="live">
-          {watchRows(watch, receiveOnly).map((r) => (
+          {watchRows(watch, receiveOnly, railKind).map((r) => (
             <div key={r.label}>
               <dt>{r.label}</dt>
               <dd>

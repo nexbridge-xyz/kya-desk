@@ -110,4 +110,46 @@ describe('agent page', () => {
     expect(html).toContain(`Tier ${tier}`);
     expect(html).toContain('The balance could not be read.');
   });
+
+  it('names the contract token on the cis2 rail and KYAJPY on plt; page titles stay', () => {
+    const watch = {
+      agentId: 'a106000000000000',
+      checkedAt: AT,
+      allowListed: true,
+      denyListed: false,
+      cap: '¥1,000.00',
+    };
+    const cis2 = render(
+      view(1, {
+        watch,
+        balance: { amount: '500.00', tokenId: '', rail: 'cis2', readAt: AT },
+      }),
+    );
+    expect(cis2).toContain('Contract token balance');
+    expect(cis2).toContain('Contract token allow list');
+    expect(cis2).toContain('Contract token deny list');
+    expect(cis2).not.toContain('KYAJPY');
+
+    const plt = render(
+      view(1, {
+        watch,
+        balance: { amount: '500.00', tokenId: 'KYAJPY', rail: 'plt', readAt: AT },
+      }),
+    );
+    expect(plt).toContain('KYAJPY balance');
+    expect(plt).toContain('KYAJPY allow list');
+    expect(plt).toContain('KYAJPY deny list');
+    expect(plt).not.toContain('Contract token');
+
+    // The Desk's rail from /kya/status wins, so the labels hold when the balance cannot be read.
+    const unread = renderToStaticMarkup(
+      createElement(AgentBody, {
+        agentId: 'a106000000000000',
+        data: view(1, { watch, balance: { error: 'x' } as AgentView['balance'] }),
+        log: ready(),
+        rail: 'cis2',
+      }),
+    );
+    expect(unread).toContain('Contract token allow list');
+  });
 });
