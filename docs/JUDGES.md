@@ -7,8 +7,9 @@ signatures, the anchors that record proof requests and audit records, and the to
 **The token is a contract token.** KYAJPY runs as a CIS-2 contract we deployed on testnet,
 [`<13260,0>`](https://ccdexplorer.io/testnet/instance/13260/0), until the KYAJPY Protocol-Level
 Token requested from Concordium is issued. The contract checks an allow list and a deny list on
-every transfer, as the PLT would. Its code and the Desk's CIS-2 rail are on the `fallback-cis2`
-branch. Entries 0 to 19 of the evidence log ran on `FakeRail`, an in-memory stand-in whose links
+every transfer, as the PLT would. Its code is in
+[`contracts/kyajpy-cis2`](../contracts/kyajpy-cis2) and the Desk's rail in
+[`packages/cis2-rail`](../packages/cis2-rail). Entries 0 to 19 of the evidence log ran on `FakeRail`, an in-memory stand-in whose links
 start with `fake://`; entry 20 records the switch to the contract token.
 
 ## 1. Two agents with valid badges (1 minute)
@@ -116,7 +117,7 @@ pnpm anchor:show a1139595fa2f9e218c7f180bb1d52952e505b2d910276f9f16a6ee4aa0ce56e
 - Tier 3 accepts company attributes from the Concordium testnet IP, because the testnet verifier
   of Global FinReg, a business identity provider, cannot be scripted. In production, Tier 3
   accepts business identity providers only.
-- The evidence log's head is anchored on chain after a rail switch, after the drill and daily.
+- The Desk anchors the evidence log's head on chain after a drill, and otherwise once 24 hours have passed since the last anchor and the log has grown. A restart or a rail switch alone does not anchor.
 
 ## Not live yet
 

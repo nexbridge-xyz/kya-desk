@@ -9,7 +9,7 @@ Today the registry, badge, Concordium ID and signature checks are live on testne
 token controls. The token is KYAJPY, a **CIS-2 contract token** we deployed on testnet
 (contract `<13260,0>`), not a Protocol-Level Token: the KYAJPY PLT has been requested from
 Concordium and is not issued yet. The contract checks an allow list and a deny list on every
-transfer, as the PLT would. The contract and its rail are on the `fallback-cis2` branch.
+transfer, as the PLT would. The contract is in `contracts/kyajpy-cis2`, its rail in `packages/cis2-rail`.
 
 ## What works today
 

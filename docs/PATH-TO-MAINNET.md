@@ -44,16 +44,16 @@ The token rules, the watcher's triggers and the evidence format stay the same. K
 
 | | Testnet today | Mainnet |
 |---|---|---|
-| Token | KYAJPY, a testnet PLT requested from Concordium and not issued yet. Until it is, the token steps run on `FakeRail`, an in-memory stand-in that follows the same list rules. The request names NexBridge's test account as its governance account. | The issuer's own PLT, requested from Concordium by the issuer, with the allow list and deny list switched on at creation. |
+| Token | KYAJPY as a testnet PLT is requested from Concordium and not issued yet. Until it is, the token steps run on the KYAJPY CIS-2 contract token `<13260,0>`, which checks the same allow list and deny list on every transfer. The PLT request names NexBridge's test account as its governance account. | The issuer's own PLT, requested from Concordium by the issuer, with the allow list and deny list switched on at creation. |
 | Governance key | A wallet export in a local file (mode 600), used only for governance and treasury transfers | In the issuer's HSM, behind the signing policy below. The Desk never sees it. |
-| Routine fees | A separate desk-ops account pays for anchoring. It will also pay the sponsored x402 fees once payments are built (Phase 2). | The same split. The ops key has no governance rights, a fee budget and alerts. |
+| Routine fees | A separate desk-ops account pays for anchoring and the sponsored x402 fees. | The same split. The ops key has no governance rights, a fee budget and alerts. |
 | Owner identity | Concordium ID proofs from the testnet identity provider, with invented attributes | Concordium ID from mainnet identity providers. Most owners are companies, so the owner proof becomes a business identity proof, the same check sellers pass. |
 | Agent Registry | The canonical testnet registry | The mainnet registry. Owners register production agents and keep their agent cards current for the badge. |
 | Limits | Prepaid caps: the Desk never loads more than the signed mandate allows. | The same caps, plus Protocol-Level Locks once Concordium ships them ([scheduled for 2027-01-27](https://www.concordium.com/article/agent-registry-update-october-2026)). |
 | Loads | From the issuer's treasury, on testnet in the KYAJPY CIS-2 contract token until the PLT is issued | From the owner's own funds, within the signed mandate |
-| Payments | Being built (Phase 2): x402 with sponsored fees, through the official package's facilitator, which we run | A hosted facilitator, run by the issuer or a provider it appoints, with the same checks |
-| Watcher | One process: registry status and the allow and deny lists of every listed agent every 5 seconds; badge, card and balances every minute. The freeze is planned (Phase 3) | Two independent watchers that follow finalized blocks, with alerting and a freeze-time target agreed with the issuer |
-| Evidence | Hash-chained JSON lines. Anchoring the head hash on chain is planned (Phase 3). | The same format, fed into the issuer's record systems for its retention period. Still no personal data. |
+| Payments | x402 with fees sponsored by desk-ops, through the official package's facilitator, which we run. The paid calls on testnet so far settle in CCD. | A hosted facilitator, run by the issuer or a provider it appoints, with the same checks |
+| Watcher | One process: registry status and the allow and deny lists of every listed agent every 5 seconds; badge, card and balances every minute. The freeze ran on chain in the 2026-12-05 drill: the deny-list entry followed the revocation by 8 seconds | Two independent watchers that follow finalized blocks, with alerting and a freeze-time target agreed with the issuer |
+| Evidence | Hash-chained JSON lines. The Desk anchors the head hash on chain after a drill, and otherwise once 24 hours have passed since the last anchor and the log has grown. | The same format, fed into the issuer's record systems for its retention period. Still no personal data. |
 | Hosting | A developer machine | The issuer's environment, or a managed service under the issuer's outsourcing controls |
 
 ## Keys and dual control
