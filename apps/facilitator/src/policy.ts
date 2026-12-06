@@ -1,12 +1,16 @@
 /**
  * Sponsor policy: what the facilitator checks before desk-ops spends a fee.
  *
- * This guards the sponsor's fee budget. It is NOT the KYA control. The control is the KYAJPY
- * token itself: the chain refuses any transfer where the sender or recipient is not on the allow
- * list, or is on the deny list, whatever app or key sends it. A transfer the chain refuses is
- * still included in a block, and its fee is charged to the sponsor (the official facilitator
- * reports it as `finalization_failed`). So we look at the lists first, only to avoid paying for
- * transfers that are bound to fail. A payer who skips this facilitator and sends a transfer
+ * This guards the sponsor's fee budget. It is NOT the KYA control. In this build x402 payments
+ * are in CCD, which has no lists, so the list check reports "not applicable"; this facilitator
+ * never moves KYAJPY. The KYA control is the KYAJPY contract token (CIS-2): its contract rejects
+ * any KYAJPY transfer where the sender or recipient is not on the allow list, or is on the deny
+ * list, whatever app or key sends it.
+ *
+ * PLT case: for a PLT asset the chain itself refuses such a transfer, but still includes it in a
+ * block and charges its fee to the sponsor (the official facilitator reports it as
+ * `finalization_failed`). So the policy reads a PLT's lists first, only to avoid paying for
+ * transfers that are bound to fail. A payer who skips this facilitator and sends a PLT transfer
  * directly with the SDK meets the same lists on chain.
  */
 import { AccountAddress } from '@concordium/web-sdk';

@@ -20,20 +20,23 @@ facilitator that ships in the official `@x402/concordium` package (2.33.0,
 Two hooks run before any fee is spent:
 
 1. **Sponsor policy** (`src/policy.ts`). The sponsor pays fees only for the configured network,
-   asset and recipients (the seller), never for itself as sender or recipient. For KYAJPY it also
-   reads the token's lists: sender and recipient must both be on the allow list, and neither on
-   the deny list. The lists are read at verify and again at settle.
+   asset and recipients (the seller), never for itself as sender or recipient. In this build the
+   asset is CCD, which has no lists, so the list check is reported as "not applicable". PLT case:
+   with a PLT as the asset, it also reads that token's lists: sender and recipient must both be on
+   the allow list, and neither on the deny list, at verify and again at settle.
 2. **Per-payer settle limit** (`src/limiter.ts`). By default 10 sponsored settles per payer per
-   hour. An attempt counts when it starts, because a transfer the chain rejects costs a fee too.
+   hour. An attempt counts when it starts, because a transaction rejected on chain is still
+   charged its fee.
 
-**The list check protects the sponsor's fee budget. It is not the control.** The control is the
-KYAJPY token: the chain refuses a transfer if the sender or recipient is not on the allow list or
-is on the deny list, whatever app or key sends it. A refused transfer still goes into a block and
-its fee is charged, to the sponsor when there is one. That is the only reason we look at the lists
-first. The drill shows the control itself with a direct SDK transfer that bypasses every app in
-this repository, this facilitator included.
+**x402 payments in this build are in CCD.** This facilitator never moves KYAJPY, and the KYAJPY
+allow and deny lists do not govern these payments. The KYA control is the KYAJPY contract token
+(CIS-2): its contract rejects any KYAJPY transfer where the sender or recipient is not on the
+allow list or is on the deny list, whatever app or key sends it. The drill shows it with a direct
+SDK transfer that bypasses every app in this repository, this facilitator included.
 
-With CCD there are no lists, so the list check is reported as "not applicable".
+PLT case: a PLT's lists are enforced by the chain itself. A transfer the chain refuses still goes
+into a block and its fee is charged, to the sponsor when there is one. That is the only reason the
+policy reads a PLT's lists first: it protects the sponsor's fee budget, it is not the control.
 
 ## API
 
@@ -57,7 +60,7 @@ Public values only; `.env` holds paths, never keys.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `KYA_X402_ASSET` | `CCD` | `CCD`, or `KYAJPY` once Concordium issues it. CCD is a placeholder. |
+| `KYA_X402_ASSET` | `CCD` | `CCD`, or a PLT id (PLT case: a KYAJPY PLT, if Concordium issues one). The KYAJPY contract token cannot be an x402 asset. |
 | `KYA_X402_PAY_TO` | the seller's account | Recipients the sponsor pays fees for (comma-separated). |
 | `KYA_FACILITATOR_PORT` | `8412` | `0` picks a free port. |
 | `KYA_FACILITATOR_SETTLES_PER_PAYER` | `10` | Sponsored settles per payer per window. |

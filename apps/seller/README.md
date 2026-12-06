@@ -13,9 +13,10 @@ pnpm --filter @kya-desk/seller start        # http://127.0.0.1:8411
 
 ## Price
 
-¥5 in KYAJPY (500 in the token's smallest unit). KYAJPY is requested from Concordium but not
-issued yet. Until it is, the price is **0.05 CCD, a placeholder** that lets the x402 loop run live
-on testnet. `KYA_X402_ASSET=KYAJPY` switches the seller and the facilitator to KYAJPY.
+**0.05 CCD.** x402 payments in this build are in CCD. A KYAJPY PLT could replace CCD as the x402
+asset; the CIS-2 contract token cannot. The PLT is requested from Concordium but not issued. If it
+is issued, the price is ¥5 (500 in the token's smallest unit), and `KYA_X402_ASSET=KYAJPY` switches
+the seller and the facilitator to it.
 
 ## How a sale works
 
@@ -47,8 +48,8 @@ and the chain check.
 ## Evidence log
 
 Every attempt that reached settlement writes one entry (kind `payment`) to the seller's own
-hash-chained log, `evidence/seller-log.<rail>.jsonl` (`ccd` for the placeholder, `plt` for
-KYAJPY), served or not, because money may have moved. An entry holds the nonce, payer, recipient,
+hash-chained log, `evidence/seller-log.<rail>.jsonl` (`ccd` for CCD, `plt` for a KYAJPY PLT),
+served or not, because money may have moved. An entry holds the nonce, payer, recipient,
 asset, amount, the transaction with its explorer link, the sponsor and the fee it paid, and every
 check. Attempts refused before settlement move no money and write nothing. `GET /sales` returns
 the log and its hash-chain check.
@@ -57,7 +58,7 @@ the log and its hash-chain check.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `KYA_X402_ASSET` | `CCD` | `CCD` (placeholder) or `KYAJPY`. |
+| `KYA_X402_ASSET` | `CCD` | `CCD`: x402 payments in this build are in CCD. `KYAJPY` for a KYAJPY PLT, which could replace CCD as the x402 asset; the CIS-2 contract token cannot. |
 | `KYA_SELLER_PORT` | `8411` | `0` picks a free port. |
 | `KYA_FACILITATOR_URL` | `http://127.0.0.1:8412` | Localhost only for now. |
 | `KYA_SELLER_LOG` | `evidence/seller-log.<rail>.jsonl` | The evidence log. |

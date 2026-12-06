@@ -273,6 +273,13 @@ describe('seller: paid request', () => {
 });
 
 describe('seller settings', () => {
+  it('prices 0.05 CCD by default and never calls CCD a placeholder', () => {
+    const s = loadSellerSettings(TESTNET_DEFAULTS, {});
+    expect(s).toMatchObject({ asset: 'CCD', price: 50_000n, rail: 'ccd' });
+    expect(s.priceLabel).toBe('0.05 CCD (x402 payments in this build are in CCD)');
+    expect(s.priceLabel).not.toMatch(/placeholder|until KYAJPY/i);
+  });
+
   it('prices ¥5 in KYAJPY when switched, and stays on localhost', () => {
     const s = loadSellerSettings(TESTNET_DEFAULTS, { KYA_X402_ASSET: 'KYAJPY' });
     expect(s).toMatchObject({

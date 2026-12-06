@@ -24,7 +24,7 @@ import { NonceStore } from './nonces.js';
 import { Seller } from './seller.js';
 import { buildSellerServer } from './server.js';
 
-/** evidence/seller-log.<rail>.jsonl: one log per rail, so CCD placeholder sales never mix with KYAJPY. */
+/** evidence/seller-log.<rail>.jsonl: one log per rail, so CCD sales never mix with KYAJPY PLT sales. */
 export const sellerLogPath = (rail: string, env: NodeJS.ProcessEnv = process.env): string =>
   path.resolve(REPO_ROOT, env.KYA_SELLER_LOG ?? `evidence/seller-log.${rail}.jsonl`);
 

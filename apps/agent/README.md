@@ -32,8 +32,8 @@ It needs the Desk (127.0.0.1:8410), the seller (8411) and the facilitator (8412)
    wallet, and the approval has not expired. If the Desk is not reachable, it does not pay.
 2. **The offer passes its own rules** (`src/guard.ts`): scheme `exact` on testnet, the configured
    asset, the known seller as recipient, a separate fee payer, a nonce for the memo, and an amount
-   within the caps: 0.05 CCD a payment and 0.5 CCD a day (JST, the issuer's day) for the CCD placeholder (¥5 and ¥50
-   for KYAJPY).
+   within the caps: 0.05 CCD a payment and 0.5 CCD a day (JST, the issuer's day). x402 payments
+   in this build are in CCD; with a KYAJPY PLT as the asset, the caps would be ¥5 and ¥50.
 3. Payments run one at a time, so two calls never race for the account's next nonce.
 
 These are the agent's own limits. The issuer's controls are elsewhere: the Desk decides who is
@@ -60,7 +60,7 @@ both kinds. A request the seller refused before settling moved no money and is n
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `KYA_X402_ASSET` | `CCD` | `CCD` (placeholder until KYAJPY is issued) or `KYAJPY`. |
+| `KYA_X402_ASSET` | `CCD` | `CCD`: x402 payments in this build are in CCD. `KYAJPY` for a KYAJPY PLT, which could replace CCD as the x402 asset; the CIS-2 contract token cannot. |
 | `KYA_DESK_URL` | `http://127.0.0.1:8410` | Localhost only for now. |
 | `KYA_SELLER_URL` | `http://127.0.0.1:8411` | Localhost only for now. |
 | `KYA_AGENT_MCP_PORT` | `8413` | MCP over HTTP. |
@@ -71,10 +71,11 @@ both kinds. A request the seller refused before settling moved no money and is n
 on 127.0.0.1 only, refuses any other host, and the MCP SDK's DNS-rebinding protection accepts only
 localhost `Host` headers.
 
-## Switching to KYAJPY
+## Switching to a KYAJPY PLT
 
-When KYAJPY is issued, the switch is one setting: `KYA_X402_ASSET=KYAJPY` in `.env`. The agent,
-the seller and the facilitator all read it. Before the first paid call:
+A KYAJPY PLT could replace CCD as the x402 asset; the CIS-2 contract token cannot. If Concordium
+issues the PLT, the switch is one setting: `KYA_X402_ASSET=KYAJPY` in `.env`. The agent, the
+seller and the facilitator all read it. Before the first paid call:
 
 1. The issuer allow-lists `agent-a` and `seller` on KYAJPY (through the Desk).
 2. `agent-a` holds at least ¥5 KYAJPY, loaded through the Desk.

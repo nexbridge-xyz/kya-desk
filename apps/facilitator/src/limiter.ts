@@ -1,6 +1,7 @@
 /**
  * Per-payer limit on sponsored settles, so one payer cannot drain the sponsor's fee budget.
- * A settle attempt counts when it starts, because a transfer the chain rejects costs a fee too.
+ * A settle attempt counts when it starts, because a transaction rejected on chain is still charged
+ * its fee.
  */
 export interface SettleLimitOptions {
   max: number;
