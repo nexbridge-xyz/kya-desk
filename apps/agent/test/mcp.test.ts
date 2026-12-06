@@ -52,7 +52,7 @@ describe('MCP tools', () => {
       spending: {
         perPaymentCap: expect.stringMatching(/ CCD$/) as unknown,
         dailyCap: expect.stringMatching(/ CCD$/) as unknown,
-        spentTodayUtc: expect.stringMatching(/ CCD$/) as unknown,
+        spentTodayJst: expect.stringMatching(/ CCD$/) as unknown,
       },
     });
   });
@@ -67,6 +67,31 @@ describe('MCP tools', () => {
       count: 1,
       chain: { ok: true },
       payments: [{ tx: TX, outcome: 'served' }],
+    });
+  });
+
+  it('get_fx_quote and list_my_payments: units, demo label, testnet link, no placeholder or path', async () => {
+    const { client } = await connect();
+    const quote = (await client.callTool({ name: 'get_fx_quote', arguments: {} })) as {
+      content: Array<{ text: string }>;
+    };
+    const list = (await client.callTool({ name: 'list_my_payments', arguments: {} })) as {
+      content: Array<{ text: string }>;
+    };
+    for (const t of [quote.content[0]!.text, list.content[0]!.text]) {
+      expect(t).not.toMatch(/placeholder|\/Users\/|\/home\/|[A-Z]:\\/i);
+    }
+    expect(text(quote)).toMatchObject({
+      data: { label: 'demo data, not a market quote' },
+      payment: {
+        amount: '0.050000 CCD',
+        explorerUrl: `https://ccdexplorer.io/testnet/transaction/${TX}`,
+      },
+    });
+    expect(text(list)).toMatchObject({
+      payments: [
+        { amount: '0.050000 CCD', explorerUrl: `https://ccdexplorer.io/testnet/transaction/${TX}` },
+      ],
     });
   });
 

@@ -40,8 +40,12 @@ describe('guard: the seller offer', () => {
   });
 
   it('refuses a price above the per-payment cap, or a payment past the daily cap', () => {
-    expect(refused(offer({ amount: '50001' }))).toMatch(/per-payment cap/);
-    expect(refused(offer(), 450_001n)).toMatch(/daily cap/);
+    expect(refused(offer({ amount: '50001' }))).toBe(
+      'the price 0.050001 CCD is above the per-payment cap 0.050000 CCD',
+    );
+    expect(refused(offer(), 450_001n)).toBe(
+      'paying 0.050000 CCD would pass the daily cap 0.500000 CCD (spent today, JST: 0.450001 CCD)',
+    );
     expect(refused(offer(), 450_000n)).toBeUndefined();
     expect(refused(offer({ amount: '0' }))).toMatch(/zero/);
     expect(refused(offer({ amount: '1.5' }))).toMatch(/whole number/);
@@ -65,7 +69,7 @@ describe('buyer agent', () => {
       spending: {
         perPaymentCap: '0.050000 CCD',
         dailyCap: '0.500000 CCD',
-        spentTodayUtc: '0.000000 CCD',
+        spentTodayJst: '0.000000 CCD',
       },
     });
   });
@@ -197,7 +201,7 @@ describe('KYAJPY mode: a config change', () => {
     expect(status.spending).toEqual({
       perPaymentCap: '5.00 KYAJPY',
       dailyCap: '50.00 KYAJPY',
-      spentTodayUtc: '0.00 KYAJPY',
+      spentTodayJst: '0.00 KYAJPY',
     });
   });
 });
