@@ -162,8 +162,9 @@ describe('MCP over HTTP', () => {
       const ok = await post(port, `127.0.0.1:${port}`, init);
       expect(ok.status).toBe(200);
       expect(ok.body).toMatch(/kya-desk-buyer-agent/);
-      // No idle connection stays open for a client to reuse after the server dropped it.
-      expect(ok.connection).toBe('close');
+      // The server never closes an idle connection, so a client can keep one across idle spells.
+      expect(ok.connection).toBe('keep-alive');
+      expect(server.keepAliveTimeout).toBe(0);
       const rebind = await post(port, `attacker.example:${port}`, init);
       expect(rebind.status).toBe(403);
     } finally {

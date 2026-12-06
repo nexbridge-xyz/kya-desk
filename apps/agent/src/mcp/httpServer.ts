@@ -2,9 +2,10 @@
  * Streamable HTTP transport for the agent's MCP server. Stateless: each request gets its own
  * transport and server. DNS-rebinding protection accepts only localhost Host headers.
  *
- * Every response says `Connection: close`, so no idle connection is left open. With Node's
- * default keep-alive the server closed an idle connection after 5 s, and an MCP client that sent
- * its next call on it a minute later got ECONNRESET (2026-12-06 preflight).
+ * The server never closes an idle connection: `keepAliveTimeout` is 0 and no response says
+ * `Connection: close`, so an MCP client can keep one connection across idle spells and closes it
+ * when it is done. (The `read ECONNRESET` of 2026-12-06 was not on this connection: it was the
+ * agent's own gRPC call to the node; see `createGrpcClient` in kya-core.)
  */
 import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
@@ -40,7 +41,6 @@ function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function startMcpHttp(agent: BuyerAgent, host: string, port: number) {
   const server = createServer((req, res) => {
-    res.setHeader('connection', 'close');
     const address = server.address();
     const bound = typeof address === 'object' && address ? address.port : port;
     const allowedHosts = [`127.0.0.1:${bound}`, `localhost:${bound}`, `[::1]:${bound}`];
@@ -70,5 +70,6 @@ export function startMcpHttp(agent: BuyerAgent, host: string, port: number) {
         if (!res.headersSent) reply(400, error instanceof Error ? error.message : String(error));
       });
   });
+  server.keepAliveTimeout = 0;
   return new Promise<typeof server>((resolve) => server.listen(port, host, () => resolve(server)));
 }
