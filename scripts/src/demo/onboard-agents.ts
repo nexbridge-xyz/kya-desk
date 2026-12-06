@@ -30,6 +30,26 @@ export const DRILL_AGENTS: Readonly<Record<string, DrillAgentSpec>> = {
 export const ONBOARD_AGENTS: readonly string[] = ['buyer', 'seller', ...Object.keys(DRILL_AGENTS)];
 
 /**
+ * What a run does. Without --agents: the buyer and the seller, then the three refusal demos.
+ * With --agents <list>: only the listed agents, and no refusal demos.
+ */
+export function onboardPlan(argv: readonly string[]): { agents: string[]; refusals: boolean } {
+  if (argv.includes('--no-refusals')) {
+    throw new Error('--no-refusals is gone: --agents <list> onboards only the listed agents');
+  }
+  const i = argv.indexOf('--agents');
+  if (i < 0) return { agents: ['buyer', 'seller'], refusals: true };
+  const list = argv[i + 1];
+  if (!list || list.startsWith('--'))
+    throw new Error('--agents needs a list, e.g. --agents agent-e');
+  const agents = [...new Set(list.split(','))];
+  for (const a of agents) {
+    if (!ONBOARD_AGENTS.includes(a)) throw new Error(`unknown agent ${a}`);
+  }
+  return { agents, refusals: false };
+}
+
+/**
  * onboarding.<rail>.json for the first run on a rail; after that a new name per run, so an
  * earlier run's evidence file is never overwritten.
  */

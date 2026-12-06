@@ -40,6 +40,23 @@ describe('MCP tools', () => {
     expect(text(r)).toMatchObject({ desk: { tier: 2, canPay: true }, balance: { asset: 'CCD' } });
   });
 
+  it('kya_status names the unit of every amount', async () => {
+    const { client } = await connect();
+    const r = await client.callTool({ name: 'kya_status', arguments: {} });
+    expect(text(r)).toMatchObject({
+      desk: { limits: { balanceCap: '5000.00 KYAJPY', dailyLoad: '2000.00 KYAJPY' } },
+      balance: {
+        amount: expect.stringMatching(/ CCD$/) as unknown,
+        note: 'x402 payments in this build are in CCD.',
+      },
+      spending: {
+        perPaymentCap: expect.stringMatching(/ CCD$/) as unknown,
+        dailyCap: expect.stringMatching(/ CCD$/) as unknown,
+        spentTodayJst: expect.stringMatching(/ CCD$/) as unknown,
+      },
+    });
+  });
+
   it('get_fx_quote pays and returns the data with the explorer link; list_my_payments shows it', async () => {
     const { client } = await connect();
     const r = await client.callTool({ name: 'get_fx_quote', arguments: {} });
@@ -50,6 +67,31 @@ describe('MCP tools', () => {
       count: 1,
       chain: { ok: true },
       payments: [{ tx: TX, outcome: 'served' }],
+    });
+  });
+
+  it('get_fx_quote and list_my_payments: units, demo label, testnet link, no placeholder or path', async () => {
+    const { client } = await connect();
+    const quote = (await client.callTool({ name: 'get_fx_quote', arguments: {} })) as {
+      content: Array<{ text: string }>;
+    };
+    const list = (await client.callTool({ name: 'list_my_payments', arguments: {} })) as {
+      content: Array<{ text: string }>;
+    };
+    for (const t of [quote.content[0]!.text, list.content[0]!.text]) {
+      expect(t).not.toMatch(/placeholder|\/Users\/|\/home\/|[A-Z]:\\/i);
+    }
+    expect(text(quote)).toMatchObject({
+      data: { label: 'demo data, not a market quote' },
+      payment: {
+        amount: '0.050000 CCD',
+        explorerUrl: `https://ccdexplorer.io/testnet/transaction/${TX}`,
+      },
+    });
+    expect(text(list)).toMatchObject({
+      payments: [
+        { amount: '0.050000 CCD', explorerUrl: `https://ccdexplorer.io/testnet/transaction/${TX}` },
+      ],
     });
   });
 
@@ -73,7 +115,7 @@ function post(
   port: number,
   host: string,
   body: unknown,
-): Promise<{ status: number; body: string }> {
+): Promise<{ status: number; body: string; connection?: string }> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -90,7 +132,9 @@ function post(
       (res) => {
         let data = '';
         res.on('data', (c: Buffer) => (data += c.toString()));
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: data }));
+        res.on('end', () =>
+          resolve({ status: res.statusCode ?? 0, body: data, connection: res.headers.connection }),
+        );
       },
     );
     req.on('error', reject);
@@ -118,6 +162,8 @@ describe('MCP over HTTP', () => {
       const ok = await post(port, `127.0.0.1:${port}`, init);
       expect(ok.status).toBe(200);
       expect(ok.body).toMatch(/kya-desk-buyer-agent/);
+      // No idle connection stays open for a client to reuse after the server dropped it.
+      expect(ok.connection).toBe('close');
       const rebind = await post(port, `attacker.example:${port}`, init);
       expect(rebind.status).toBe(403);
     } finally {

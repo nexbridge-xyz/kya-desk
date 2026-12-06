@@ -3,7 +3,9 @@
  * lists) and in the Desk; these are the agent's own limits on top, so that an MCP client cannot
  * talk it into paying another recipient, another asset or more than its caps.
  */
+import { toDecimalString } from '@kya-desk/kya-core';
 import type { PaymentRequirements } from '@x402/core/types';
+import { dayName } from './config.js';
 import type { AgentSettings } from './config.js';
 import { NONCE_PATTERN } from './scheme.js';
 
@@ -57,14 +59,15 @@ export function checkOffer(
   if (!/^\d+$/.test(offer.amount)) return refuse('the amount is not a whole number of units');
   const amount = BigInt(offer.amount);
   if (amount <= 0n) return refuse('the amount is zero');
+  const unit = (v: bigint) => `${toDecimalString(v, settings.decimals)} ${settings.asset}`;
   if (amount > settings.maxPerPayment) {
     return refuse(
-      `the price ${offer.amount} is above the per-payment cap ${settings.maxPerPayment}`,
+      `the price ${unit(amount)} is above the per-payment cap ${unit(settings.maxPerPayment)}`,
     );
   }
   if (spentToday + amount > settings.maxPerDay) {
     return refuse(
-      `paying ${offer.amount} would pass the daily cap ${settings.maxPerDay} (spent today: ${spentToday})`,
+      `paying ${unit(amount)} would pass the daily cap ${unit(settings.maxPerDay)} (spent today, ${dayName(settings.dayTimeZone)}: ${unit(spentToday)})`,
     );
   }
   const feePayer: unknown = offer.extra?.feePayer;

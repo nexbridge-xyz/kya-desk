@@ -14,6 +14,7 @@ import { TESTNET_AGENTS, toDecimalString } from '@kya-desk/kya-core';
 import type { EvidenceLog, ExplorerLinks } from '@kya-desk/kya-core';
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { PaymentPayload, SchemeNetworkClient } from '@x402/core/types';
+import { dayName } from './config.js';
 import type { AgentSettings } from './config.js';
 import type { DeskReader } from './desk.js';
 import { checkListing, checkOffer } from './guard.js';
@@ -83,6 +84,12 @@ export type QuoteResult =
   | { ok: false; paid: boolean; reason: string; tx?: string; explorerUrl?: string };
 
 const PAID_REQUEST_TIMEOUT_MS = 120_000;
+
+/** kya_status's key for what the agent spent today, named for the day the cap counts. */
+function daySpentKey(timeZone: string): string {
+  const day = dayName(timeZone);
+  return day === 'JST' ? 'spentTodayJst' : `spentToday (${day})`;
+}
 
 export class BuyerAgent {
   private queue: Promise<unknown> = Promise.resolve();
@@ -224,7 +231,13 @@ export class BuyerAgent {
         ? {
             tier: desk.listing.tier,
             status: desk.listing.status,
-            limits: desk.listing.limits,
+            limits: {
+              ...desk.listing.limits,
+              balanceCap: `${desk.listing.limits.balanceCap} KYAJPY`,
+              ...(desk.listing.limits.dailyLoad
+                ? { dailyLoad: `${desk.listing.limits.dailyLoad} KYAJPY` }
+                : {}),
+            },
             canPay: listing.ok,
             ...(listing.ok ? {} : { reason: listing.reason }),
           }
@@ -232,12 +245,12 @@ export class BuyerAgent {
       balance: {
         asset: s.asset,
         amount: this.display(balance),
-        ...(s.asset === 'CCD' ? { note: 'CCD is a placeholder until KYAJPY is issued' } : {}),
+        ...(s.asset === 'CCD' ? { note: 'x402 payments in this build are in CCD.' } : {}),
       },
       spending: {
         perPaymentCap: this.display(s.maxPerPayment),
         dailyCap: this.display(s.maxPerDay),
-        spentTodayUtc: this.display(spent),
+        [daySpentKey(s.dayTimeZone)]: this.display(spent),
       },
     };
   }

@@ -73,3 +73,8 @@ export function loadAgentSettings(
     logFile: path.resolve(REPO_ROOT, env.KYA_AGENT_LOG ?? `evidence/agent-log.${rail}.jsonl`),
   };
 }
+
+/** How tool texts name the day the daily cap counts: "JST" for Asia/Tokyo, else the zone itself. */
+export function dayName(timeZone: string): string {
+  return timeZone === 'Asia/Tokyo' ? 'JST' : timeZone;
+}
