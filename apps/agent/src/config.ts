@@ -2,8 +2,10 @@
  * Buyer agent settings. Only public values and paths are read here, never keys.
  *
  * The agent's own spending limits sit below anything the issuer allows: a per-payment cap and a
- * per-day cap (days in the issuer's zone, Asia/Tokyo), so an MCP client (an LLM) cannot be talked into paying more. KYAJPY is not
- * issued yet, so the default asset is CCD, a placeholder (0.05 CCD per quote).
+ * per-day cap (days in the issuer's zone, Asia/Tokyo), so an MCP client (an LLM) cannot be talked into paying more.
+ *
+ * x402 payments in this build are in CCD (0.05 CCD per quote). A KYAJPY PLT could replace CCD as
+ * the x402 asset; the CIS-2 contract token cannot.
  */
 import path from 'node:path';
 import { REPO_ROOT, TESTNET_ACCOUNTS, yen } from '@kya-desk/kya-core';
@@ -65,7 +67,8 @@ export function loadAgentSettings(
       localUrl('KYA_SELLER_URL', env.KYA_SELLER_URL ?? 'http://127.0.0.1:8411') + '/fx/usdjpy',
     // The demo seller is the only recipient this agent pays.
     payTo: [TESTNET_ACCOUNTS.seller],
-    // CCD placeholder: 0.05 CCD a payment, 0.5 CCD a day. KYAJPY: ¥5 a payment, ¥50 a day.
+    // CCD, the x402 asset in this build: 0.05 CCD a payment, 0.5 CCD a day. A KYAJPY PLT: ¥5 a
+    // payment, ¥50 a day.
     maxPerPayment: isCcd ? 50_000n : yen(5, kya.token.decimals),
     maxPerDay: isCcd ? 500_000n : yen(50, kya.token.decimals),
     dayTimeZone: kya.dayTimeZone,

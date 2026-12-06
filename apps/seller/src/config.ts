@@ -2,16 +2,16 @@
  * Seller settings. The seller loads no key: it only receives payments, so it needs its address,
  * which is public. Only public values and paths are read here.
  *
- * Price: ¥5 in KYAJPY (2 decimals: 500 in the smallest unit). KYAJPY is requested from
- * Concordium but not issued yet, so until it is the price is 0.05 CCD (50,000 microCCD), a
- * placeholder that lets the x402 loop run live. `KYA_X402_ASSET=KYAJPY` switches.
+ * Price: 0.05 CCD (50,000 microCCD). x402 payments in this build are in CCD. A KYAJPY PLT could
+ * replace CCD as the x402 asset; the CIS-2 contract token cannot. With a KYAJPY PLT
+ * (`KYA_X402_ASSET=KYAJPY`) the price is ¥5 (2 decimals: 500 in the smallest unit).
  */
 import { TESTNET_ACCOUNTS, yen } from '@kya-desk/kya-core';
 import type { KyaConfig } from '@kya-desk/kya-core';
 
 export const CCD = 'CCD';
-/** 0.05 CCD in microCCD. Placeholder until KYAJPY exists. */
-export const CCD_PLACEHOLDER_PRICE = 50_000n;
+/** 0.05 CCD in microCCD: the price in this build. */
+export const CCD_PRICE = 50_000n;
 
 export interface SellerSettings {
   host: string;
@@ -60,8 +60,8 @@ export function loadSellerSettings(
     port,
     network: kya.chainId,
     asset: isCcd ? CCD : asset,
-    price: isCcd ? CCD_PLACEHOLDER_PRICE : yen(5, kya.token.decimals),
-    priceLabel: isCcd ? '0.05 CCD (placeholder until KYAJPY is issued)' : '¥5.00 KYAJPY',
+    price: isCcd ? CCD_PRICE : yen(5, kya.token.decimals),
+    priceLabel: isCcd ? '0.05 CCD (x402 payments in this build are in CCD)' : '¥5.00 KYAJPY',
     payTo: TESTNET_ACCOUNTS.seller,
     facilitatorUrl,
     maxTimeoutSeconds: 120,

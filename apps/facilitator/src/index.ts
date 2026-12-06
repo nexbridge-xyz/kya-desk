@@ -81,7 +81,7 @@ async function main(): Promise<void> {
   const address = await app.listen({ host: settings.host, port: settings.port });
   console.log(
     `facilitator listening on ${address} | ${settings.network} | asset ${settings.asset}` +
-      `${settings.asset === CCD ? ' (x402 pays in CCD or a PLT, not in the KYAJPY contract token)' : ''}` +
+      `${settings.asset === CCD ? ' (x402 payments in this build are in CCD)' : ''}` +
       ` | sponsor desk-ops ${sponsor} (${ccd} CCD available) | pays fees for ${settings.payTo.join(', ')}`,
   );
 }
