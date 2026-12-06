@@ -3,10 +3,9 @@
  * transport and server. DNS-rebinding protection accepts only localhost Host headers.
  *
  * The server never closes an idle connection: `keepAliveTimeout` is 0 and no response says
- * `Connection: close`; the client closes a connection when it is done with it. On 2026-12-06 an
- * MCP client's first call after an idle spell got ECONNRESET twice, once with Node's default 5 s
- * idle timeout and once with `Connection: close` on every response: its HTTP layer reused a socket
- * the server had closed.
+ * `Connection: close`, so an MCP client can keep one connection across idle spells and closes it
+ * when it is done. (The `read ECONNRESET` of 2026-12-06 was not on this connection: it was the
+ * agent's own gRPC call to the node; see `createGrpcClient` in kya-core.)
  */
 import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
