@@ -40,6 +40,23 @@ describe('MCP tools', () => {
     expect(text(r)).toMatchObject({ desk: { tier: 2, canPay: true }, balance: { asset: 'CCD' } });
   });
 
+  it('kya_status names the unit of every amount', async () => {
+    const { client } = await connect();
+    const r = await client.callTool({ name: 'kya_status', arguments: {} });
+    expect(text(r)).toMatchObject({
+      desk: { limits: { balanceCap: '5000.00 KYAJPY', dailyLoad: '2000.00 KYAJPY' } },
+      balance: {
+        amount: expect.stringMatching(/ CCD$/) as unknown,
+        note: 'x402 payments in this build are in CCD.',
+      },
+      spending: {
+        perPaymentCap: expect.stringMatching(/ CCD$/) as unknown,
+        dailyCap: expect.stringMatching(/ CCD$/) as unknown,
+        spentTodayUtc: expect.stringMatching(/ CCD$/) as unknown,
+      },
+    });
+  });
+
   it('get_fx_quote pays and returns the data with the explorer link; list_my_payments shows it', async () => {
     const { client } = await connect();
     const r = await client.callTool({ name: 'get_fx_quote', arguments: {} });
@@ -73,7 +90,7 @@ function post(
   port: number,
   host: string,
   body: unknown,
-): Promise<{ status: number; body: string }> {
+): Promise<{ status: number; body: string; connection?: string }> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -90,7 +107,9 @@ function post(
       (res) => {
         let data = '';
         res.on('data', (c: Buffer) => (data += c.toString()));
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: data }));
+        res.on('end', () =>
+          resolve({ status: res.statusCode ?? 0, body: data, connection: res.headers.connection }),
+        );
       },
     );
     req.on('error', reject);
@@ -118,6 +137,8 @@ describe('MCP over HTTP', () => {
       const ok = await post(port, `127.0.0.1:${port}`, init);
       expect(ok.status).toBe(200);
       expect(ok.body).toMatch(/kya-desk-buyer-agent/);
+      // No idle connection stays open for a client to reuse after the server dropped it.
+      expect(ok.connection).toBe('close');
       const rebind = await post(port, `attacker.example:${port}`, init);
       expect(rebind.status).toBe(403);
     } finally {

@@ -224,7 +224,13 @@ export class BuyerAgent {
         ? {
             tier: desk.listing.tier,
             status: desk.listing.status,
-            limits: desk.listing.limits,
+            limits: {
+              ...desk.listing.limits,
+              balanceCap: `${desk.listing.limits.balanceCap} KYAJPY`,
+              ...(desk.listing.limits.dailyLoad
+                ? { dailyLoad: `${desk.listing.limits.dailyLoad} KYAJPY` }
+                : {}),
+            },
             canPay: listing.ok,
             ...(listing.ok ? {} : { reason: listing.reason }),
           }
@@ -232,7 +238,7 @@ export class BuyerAgent {
       balance: {
         asset: s.asset,
         amount: this.display(balance),
-        ...(s.asset === 'CCD' ? { note: 'CCD is a placeholder until KYAJPY is issued' } : {}),
+        ...(s.asset === 'CCD' ? { note: 'x402 payments in this build are in CCD.' } : {}),
       },
       spending: {
         perPaymentCap: this.display(s.maxPerPayment),
