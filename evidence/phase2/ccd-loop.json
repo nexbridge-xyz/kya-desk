@@ -2,7 +2,7 @@
   "network": "testnet",
   "chainId": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
   "date": "2026-12-03",
-  "note": "Live x402 loop on testnet. x402 payments in this build are in CCD. Agent #1679 (wallet agent-a) paid the seller 0.05 CCD per call; desk-ops sponsored the fee through the local facilitator. Each transfer carries the seller's one-time 402 nonce as its memo. The seller served the data only after it read the finalized transaction and all eight checks passed. Records: evidence/seller-log.ccd.jsonl and evidence/agent-log.ccd.jsonl.",
+  "note": "First live x402 loop with CCD, a placeholder until KYAJPY is issued. Agent #1679 (wallet agent-a) paid the seller 0.05 CCD per call; desk-ops sponsored the fee through the local facilitator. Each transfer carries the seller's one-time 402 nonce as its memo. The seller served the data only after it read the finalized transaction and all eight checks passed. Records: evidence/seller-log.ccd.jsonl and evidence/agent-log.ccd.jsonl.",
   "deskCheck": "The Desk keeps its fake-rail state in memory, so a fresh Desk did not list agent #1679. For this run the agent read its listing from a local stand-in on 127.0.0.1:8414 that replayed the approval in evidence/desk-log.fake.jsonl seq 5 (tier 2, expires 2027-01-02T02:40:00.000Z). The stand-in is not part of the repository. The payments, the sponsorship and the seller's checks did not depend on it.",
   "payments": [
     {
