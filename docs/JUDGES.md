@@ -154,12 +154,24 @@ pnpm anchor:show d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b20
 agent into a folder, read-only, from the evidence log alone (no keys, no network, no personal
 data): its entries with their hashes and the rail they ran on, the head anchors that cover them,
 the transactions they cite, a byte-for-byte copy of the log, and a README on checking it with
-`pnpm evidence:verify`, `pnpm anchor:show` and `pnpm verify`. The example for #1679 is in
-[`docs/examples/evidence-pack-1679`](examples/evidence-pack-1679/README.md); to check it:
+`pnpm evidence:verify`, `pnpm anchor:show` and `pnpm verify`. `--attach <file>` adds an evidence
+file the log does not hold, copied byte for byte; its README says that no hash chain or anchor
+covers it. Two examples:
+
+- [`docs/examples/evidence-pack-1679`](examples/evidence-pack-1679/README.md): #1679, the buyer
+  agent: its decisions and loads on FakeRail and on the contract token, the annotation about
+  them, and the rail switch that ended its FakeRail listing (14 entries).
+- [`docs/examples/evidence-pack-1766`](examples/evidence-pack-1766/README.md): #1766, the drill
+  agent of 2026-12-07: its decision, first load and freeze, with the record of the two transfers
+  sent by hand after that drill attached (section 4).
+
+To check them:
 
 ```sh
 pnpm evidence:verify docs/examples/evidence-pack-1679/desk-log.jsonl
 pnpm verify --log docs/examples/evidence-pack-1679/desk-log.jsonl
+pnpm evidence:verify docs/examples/evidence-pack-1766/desk-log.jsonl
+pnpm verify --log docs/examples/evidence-pack-1766/desk-log.jsonl
 ```
 
 ## Testnet settings to know

@@ -2,14 +2,14 @@
 
 Agent #1679 (`8f06000000000000`) in the CIS-8004 registry, as the KYA Desk recorded it on
 testnet. Made by `pnpm evidence:export --agent 1679` from `evidence/desk-log.jsonl` at its entry
-#34 (head `1b4405e7e8c736b8f991aedfb5f5065510ccc7d841977e66cd4684aaf514615f`). Read-only: no keys and no network were used,
+#40 (head `0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6`). Read-only: no keys and no network were used,
 and it holds no personal data (owner proofs are results, not attributes).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `desk-log.jsonl` | The Desk's evidence log, byte for byte, entries #0 to #34. The hash chain verifies only from entry #0, so the agent's entries come with the entries before them. |
+| `desk-log.jsonl` | The Desk's evidence log, byte for byte, entries #0 to #40. The hash chain verifies only from entry #0, so the agent's entries come with the entries before them. |
 | `pack.json` | The agent's 14 entries (9 decision, 3 load, 1 annotation, 1 rail.switch): each with its hash, the previous entry's hash, the rail it ran on, the head anchor that covers it and the transactions it cites; and the 2 head anchor(s) that cover them. |
 
 Entries #0, #1, #3, #4, #5, #6, #8, #9, #10 ran on FakeRail (`rail: "fake"`): token operations were simulated before KYAJPY was issued, and their links start with `fake://`. Registry reads, signatures, owner proofs and anchors were live on testnet.
@@ -25,7 +25,7 @@ From a checkout of the KYA Desk repository (`pnpm install` first), with this fol
    pnpm evidence:verify <pack>/desk-log.jsonl
    ```
 
-   Expect `OK` with 35 entries and head `1b4405e7e8c736b8f991aedfb5f5065510ccc7d841977e66cd4684aaf514615f`. Every hash in
+   Expect `OK` with 41 entries and head `0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6`. Every hash in
    `pack.json` must appear in this file at the same `seq`.
 
 2. The head anchors on chain: for each anchor in `pack.json`,
