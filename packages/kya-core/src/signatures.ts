@@ -47,10 +47,17 @@ export function parseSignatureMap(value: unknown): AccountSignatureMap | undefin
   return out;
 }
 
+/** The node's answer for an address with no account: gRPC status NOT_FOUND. */
+function isNotFound(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null | undefined)?.code;
+  return code === 'NOT_FOUND' || code === 5;
+}
+
 /**
  * Checks a message signature against the account's keys as they are on chain now.
  * Never throws for bad input: malformed signatures, unknown accounts and unknown key indexes are
- * all a plain `{ ok: false, reason }`.
+ * all a plain `{ ok: false, reason }`. So is a node read that fails: the reason then says the
+ * node could not be read, and "not found on chain" stays for an account the node says it has not.
  */
 export async function verifyAccountMessage(
   client: ConcordiumGRPCClient,
@@ -69,8 +76,12 @@ export async function verifyAccountMessage(
   let info;
   try {
     info = await client.getAccountInfo(account);
-  } catch {
-    return { ok: false, reason: 'the account was not found on chain' };
+  } catch (err) {
+    if (isNotFound(err)) return { ok: false, reason: 'the account was not found on chain' };
+    return {
+      ok: false,
+      reason: `the node read of the account failed, so the signature was not checked (${err instanceof Error ? err.message : String(err)})`,
+    };
   }
   try {
     const ok = await verifyMessageSignature(message, map, info);
