@@ -60,3 +60,46 @@ export function rejectedByPhrase(rejectedBy: string | undefined): string {
 export function contractReason(rejectText: string | undefined): string | undefined {
   return rejectText?.match(/"reason":"([^"]+)"/)?.[1];
 }
+
+/** A record of transfers sent by hand after a drill (evidence/after-drill-transfers-*.json). */
+export interface AfterDrillRecord {
+  /** The drill record they follow, e.g. evidence/drill-2026-12-07T05-41-26-544Z.json. */
+  drill: string;
+  /** The CCD that let the retry's sender cover its fee cap, if one was needed. */
+  topUp?: { hash: string };
+  steps: Array<{ what: string; expect: string; tx?: { hash: string; rejectReason?: string } }>;
+}
+
+/**
+ * Ledger rows for transfers sent by hand after a drill whose own steps did not reach the chain:
+ * the top-up first, then each transfer with the outcome the record expected and, for a
+ * rejection, the contract's reason. A step that sent nothing has no row.
+ */
+export function afterDrillRows(rec: AfterDrillRecord): Array<{
+  what: string;
+  hash: string;
+  expect: 'success' | 'rejected';
+  reason?: string;
+}> {
+  const day = /drill-(\d{4}-\d{2}-\d{2})T/.exec(rec.drill)?.[1] ?? rec.drill;
+  const by = `After the drill of ${day}, sent by hand`;
+  const rows: ReturnType<typeof afterDrillRows> = [];
+  if (rec.topUp) {
+    rows.push({
+      what: `${by}: CCD for the retry's sender, to cover its fee cap`,
+      hash: rec.topUp.hash,
+      expect: 'success',
+    });
+  }
+  for (const s of rec.steps) {
+    if (!s.tx) continue;
+    const reason = contractReason(s.tx.rejectReason);
+    rows.push({
+      what: `${by}: ${s.what}`,
+      hash: s.tx.hash,
+      expect: /^rejected\b/.test(s.expect) ? 'rejected' : 'success',
+      ...(reason ? { reason } : {}),
+    });
+  }
+  return rows;
+}

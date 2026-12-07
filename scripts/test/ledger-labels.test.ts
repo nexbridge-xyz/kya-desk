@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { contractReason, decisionTxLabels, rejectedByPhrase } from '../src/lib/ledger-labels.js';
+import {
+  afterDrillRows,
+  contractReason,
+  decisionTxLabels,
+  rejectedByPhrase,
+} from '../src/lib/ledger-labels.js';
 
 describe('decisionTxLabels', () => {
   const loads = new Map([['d4', '10000.00']]);
@@ -57,5 +62,54 @@ describe('contractReason', () => {
       ),
     ).toBe('sender in deny list');
     expect(contractReason(undefined)).toBeUndefined();
+  });
+});
+
+describe('afterDrillRows', () => {
+  const step = (what: string, expect: string, hash?: string, reason?: string) => ({
+    what,
+    expect,
+    ...(hash
+      ? {
+          tx: {
+            hash,
+            ...(reason
+              ? {
+                  rejectReason: `contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {"reason":"${reason}"})`,
+                }
+              : {}),
+          },
+        }
+      : {}),
+  });
+
+  it('lists the top-up, then each transfer sent with the outcome and reason its record expected', () => {
+    expect(
+      afterDrillRows({
+        drill: 'evidence/drill-2026-12-07T05-41-26-544Z.json',
+        topUp: { hash: 't0' },
+        steps: [
+          step(
+            'agent-e pays the seller ¥100',
+            'rejected by the KYAJPY contract, code -6',
+            't1',
+            'sender in deny list',
+          ),
+          step('agent-a pays desk-ops ¥1', 'rejected by the KYAJPY contract, code -9'),
+        ],
+      }),
+    ).toEqual([
+      {
+        what: "After the drill of 2026-12-07, sent by hand: CCD for the retry's sender, to cover its fee cap",
+        hash: 't0',
+        expect: 'success',
+      },
+      {
+        what: 'After the drill of 2026-12-07, sent by hand: agent-e pays the seller ¥100',
+        hash: 't1',
+        expect: 'rejected',
+        reason: 'sender in deny list',
+      },
+    ]);
   });
 });

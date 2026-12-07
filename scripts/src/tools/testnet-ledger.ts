@@ -15,11 +15,13 @@ import { AccountAddress, TransactionHash, TransactionStatusEnum } from '@concord
 import { REPO_ROOT, evidenceDir } from '../lib/env.js';
 import { scriptContext } from '../lib/context.js';
 import {
+  afterDrillRows,
   agentLabel,
   contractReason,
   decisionTxLabels,
   rejectedByPhrase,
 } from '../lib/ledger-labels.js';
+import type { AfterDrillRecord } from '../lib/ledger-labels.js';
 
 interface Entry {
   group: string;
@@ -321,6 +323,16 @@ function collect(): { entries: Entry[]; roles: Map<string, string> } {
       });
     }
   }
+  // Transfers sent by hand after a drill whose own steps did not reach the chain, each with the
+  // outcome its record expected; the chain must agree.
+  for (const f of readdirSync(evidenceDir())
+    .filter((f) => /^after-drill-transfers-.*\.json$/.test(f))
+    .sort()) {
+    const file = evidenceDir(f);
+    for (const row of afterDrillRows(readJson<AfterDrillRecord>(file))) {
+      entries.push({ group: 'Freeze drill', source: rel(file), ...row });
+    }
+  }
   // A freeze is in the drill record and in the log; list it once, from the drill.
   const known = new Set(entries.map((e) => e.hash));
   entries.push(...logEntries.filter((e) => !known.has(e.hash)));
@@ -393,7 +405,7 @@ function summary(rows: OnChain[]): string {
   if (rejected.length === 0) return 'all succeeded';
   const expected = rejected.filter((r) => r.expect === 'rejected').length;
   return expected === rejected.length
-    ? `all succeeded except the ${rejected.length} the drill expects the contract to reject`
+    ? `all succeeded except the ${rejected.length} the evidence expects the contract to reject`
     : `${rejected.length} rejected, ${rejected.length - expected} of them unexpected`;
 }
 
