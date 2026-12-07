@@ -85,7 +85,7 @@ Details in [docs/PATH-TO-MAINNET.md](docs/PATH-TO-MAINNET.md).
 
 ## Team
 
-NexBridge Inc., a Tokyo startup building payment infrastructure for licensed financial
+NexBridge Inc., a Tokyo startup building blockchain infrastructure for licensed financial
 institutions. [nexbridge.xyz](https://nexbridge.xyz) · [x.com/0xNexBridge](https://x.com/0xNexBridge)
 
 ## License
