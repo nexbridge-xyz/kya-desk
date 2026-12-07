@@ -1,0 +1,46 @@
+{
+  "kind": "after-drill-transfers",
+  "network": "testnet",
+  "token": "CIS-2 <13260,0>",
+  "drill": "evidence/drill-2026-12-07T05-41-26-544Z.json",
+  "why": "The drill's attackerRetries step failed before reaching the chain: agent-e could not cover the 10,000 NRG the CIS-2 rail sets for an update its dry run rejects. agent-e was topped up, then both transfers were sent by hand, once each, exactly as the drill sends them.",
+  "startedAt": "2026-12-07T06:16:32.226Z",
+  "topUp": {
+    "hash": "f3b8515e612b1d626d73969ea3529d70accff17185e35fcc03c7af972daa89a4",
+    "blockHash": "8e5b087764bad1d6b3b232907422f8336b73b8d638f02f762f8f39f0d85f7cb9",
+    "finalizedAt": "2026-12-07T06:13:05.033Z",
+    "explorerUrl": "https://ccdexplorer.io/testnet/transaction/f3b8515e612b1d626d73969ea3529d70accff17185e35fcc03c7af972daa89a4",
+    "outcome": "success"
+  },
+  "steps": [
+    {
+      "id": "attackerRetries",
+      "what": "agent-e (on the deny list) pays the seller ¥100, memo \"drill\"",
+      "expect": "rejected by the KYAJPY contract, code -6 (sender in deny list)",
+      "passed": true,
+      "tx": {
+        "hash": "b3c55a1264ecd573498311bf04edaa09c2bf6eb37b60d2432cbeb6542353e443",
+        "blockHash": "6872aa3d401aef94fb09e2126de3f9d4b4bdc56a7d025f1d9b038bed08088d65",
+        "finalizedAt": "2026-12-07T06:16:35.033Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b3c55a1264ecd573498311bf04edaa09c2bf6eb37b60d2432cbeb6542353e443",
+        "outcome": "rejected",
+        "rejectReason": "contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {\"reason\":\"sender in deny list\"})"
+      }
+    },
+    {
+      "id": "unlisted",
+      "what": "agent-a (listed) pays desk-ops (on no allow list) ¥1, memo \"drill\"",
+      "expect": "rejected by the KYAJPY contract, code -9 (recipient not in allow list)",
+      "passed": true,
+      "tx": {
+        "hash": "7b71bd47a1143390251e513bf2c68e6c74b66e1c798fb1b5fbc457303a8e2b5d",
+        "blockHash": "f59ba4539f425e1275ed5f433f0372822c508d7433d0f4d204ff573bb01914e8",
+        "finalizedAt": "2026-12-07T06:16:43.033Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/7b71bd47a1143390251e513bf2c68e6c74b66e1c798fb1b5fbc457303a8e2b5d",
+        "outcome": "rejected",
+        "rejectReason": "contract <13260,0> rejected kyajpy_cis2.transfer with code -9 (operationNotPermitted {\"reason\":\"recipient not in allow list\"})"
+      }
+    }
+  ],
+  "status": "complete"
+}

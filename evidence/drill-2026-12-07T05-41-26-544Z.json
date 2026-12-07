@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "network": "testnet",
+  "rail": "cis2",
+  "agentId": "e606000000000000",
+  "agentWallet": "3Ymxpw4kG8mYeGtwjoqVwpGQhXpn66rJDdGHtXYHhrSD2pNFnt",
+  "startedAt": "2026-12-07T05:41:26.544Z",
+  "updatedAt": "2026-12-07T05:41:48.785Z",
+  "status": "failed",
+  "steps": [
+    {
+      "id": "leak",
+      "label": "The agent key leaks",
+      "expect": "The attacker uses it straight from the SDK, not through our apps.",
+      "status": "done",
+      "startedAt": "2026-12-07T05:41:26.545Z",
+      "note": "The attacker script read agent-e's key file and signs with it directly through the SDK.",
+      "passed": true,
+      "at": "2026-12-07T05:41:26.545Z"
+    },
+    {
+      "id": "attackerPays",
+      "label": "Attacker pays the seller ¥100",
+      "expect": "Goes through: the key is live.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-07T05:41:26.546Z",
+      "tx": {
+        "hash": "1bcf43337a894a8b6e702787475e5ea17a10e25922dd74588dfcec71618bc27d",
+        "outcome": "success",
+        "blockHash": "883e1e411d97722b5c1c019ede5b0f4044ff086098c6d4f300f67d30d9e0f1b9",
+        "blockTime": "2026-12-07T05:41:29.033Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/1bcf43337a894a8b6e702787475e5ea17a10e25922dd74588dfcec71618bc27d"
+      },
+      "passed": true,
+      "at": "2026-12-07T05:41:32.580Z"
+    },
+    {
+      "id": "ownerRevokes",
+      "label": "Owner revokes the agent in the registry",
+      "expect": "CIS-8004 status becomes Revoked.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-07T05:41:32.581Z",
+      "tx": {
+        "hash": "555697815f3a851835aa135a461e70132f06f84be691d5188282bcf47a4d0705",
+        "outcome": "success",
+        "blockHash": "ea0112169495cac7008c99a2c3af61e006082872eb8f83fbb5ecebcc1f9a5c4e",
+        "blockTime": "2026-12-07T05:41:35.033Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/555697815f3a851835aa135a461e70132f06f84be691d5188282bcf47a4d0705"
+      },
+      "passed": true,
+      "at": "2026-12-07T05:41:42.024Z"
+    },
+    {
+      "id": "freeze",
+      "label": "Watcher freezes the wallet",
+      "expect": "Wallet added to the KYAJPY deny list.",
+      "expectOutcome": "success",
+      "status": "done",
+      "startedAt": "2026-12-07T05:41:42.024Z",
+      "tx": {
+        "hash": "bd993bf98a035b68c874bf52c9af58be26a1af90204c7205a31a82c094473cce",
+        "outcome": "success",
+        "blockHash": "c5a38dc44efa56844ae8fef27765e919ab3430aa1f6d355a2562d2cca4be0369",
+        "blockTime": "2026-12-07T05:41:45.033Z",
+        "explorerUrl": "https://ccdexplorer.io/testnet/transaction/bd993bf98a035b68c874bf52c9af58be26a1af90204c7205a31a82c094473cce"
+      },
+      "passed": true,
+      "at": "2026-12-07T05:41:48.050Z"
+    },
+    {
+      "id": "attackerRetries",
+      "label": "Attacker repeats the same transfer",
+      "expect": "Rejected by the token: the KYAJPY contract, or the chain for the PLT.",
+      "expectOutcome": "rejected",
+      "status": "failed",
+      "startedAt": "2026-12-07T05:41:48.051Z",
+      "passed": false,
+      "note": "The sender/sponsor did not have enough funds to cover the costs",
+      "at": "2026-12-07T05:41:48.785Z"
+    },
+    {
+      "id": "unlisted",
+      "label": "Listed wallet pays an unlisted account",
+      "expect": "Rejected by the token, even before any freeze.",
+      "expectOutcome": "rejected",
+      "status": "pending"
+    }
+  ],
+  "freezeTime": {
+    "ms": 10000,
+    "seconds": "10.000",
+    "revocation": {
+      "hash": "555697815f3a851835aa135a461e70132f06f84be691d5188282bcf47a4d0705",
+      "blockTime": "2026-12-07T05:41:35.033Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/555697815f3a851835aa135a461e70132f06f84be691d5188282bcf47a4d0705"
+    },
+    "freeze": {
+      "hash": "bd993bf98a035b68c874bf52c9af58be26a1af90204c7205a31a82c094473cce",
+      "blockTime": "2026-12-07T05:41:45.033Z",
+      "explorerUrl": "https://ccdexplorer.io/testnet/transaction/bd993bf98a035b68c874bf52c9af58be26a1af90204c7205a31a82c094473cce"
+    },
+    "method": "The freeze's finalized block time minus the revocation's finalized block time."
+  },
+  "freezeLatencyMs": 10000
+}
