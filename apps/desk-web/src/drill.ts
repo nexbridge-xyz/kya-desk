@@ -32,8 +32,12 @@ export interface StepView {
   id: string;
   label: string;
   expect: string;
+  /** The outcome the step needs on chain, from the record (or DRILL_STEPS before any drill). */
+  expectOutcome?: DrillStep['expectOutcome'];
   state: StepState;
   passed?: boolean;
+  /** What the drill runner wrote about the step, such as why it failed. */
+  note?: string;
   tx?: DrillStep['tx'];
 }
 
@@ -65,6 +69,8 @@ export function drillView(record: DrillRecord | null | undefined, nowMs: number)
     label: s.label,
     expect: s.expect,
     state: stepState(s),
+    ...(s.expectOutcome ? { expectOutcome: s.expectOutcome } : {}),
+    ...(s.note?.trim() ? { note: s.note } : {}),
     ...(s.passed !== undefined ? { passed: s.passed } : {}),
     ...(s.tx ? { tx: s.tx } : {}),
   }));
@@ -109,7 +115,7 @@ export function drillCopy(): {
       "The attacker holds the agent's private key. After the owner revokes the agent, the token contract rejects the wallet's KYAJPY transfers on chain, in any app. The wallet can still move CCD.",
     expect: {
       freeze: "Wallet added to the contract token's deny list.",
-      // Before the step runs only: once it has an outcome, rejectionLine() reads the record.
+      // Shown as "Expected: …" until the step has an outcome; then stepLine() reads the record.
       attackerRetries: 'Rejected on chain by the token contract.',
       unlisted: 'Rejected on chain by the token contract, even before any freeze.',
     },
@@ -151,7 +157,34 @@ export function rejectionLine(
   return raw ? `Rejected on chain: ${raw}.` : 'Rejected on chain.';
 }
 
-/** The line under a step's label: the recorded outcome when rejected, else the rail's copy. */
+/** A note from the record as a sentence: trimmed, with a closing full stop. */
+function sentence(text: string): string {
+  const t = text.trim();
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
+/**
+ * The line under a step's label. It says what the record shows happened, and no more:
+ * - a rejected transaction: who refused it and why (rejectionLine);
+ * - a step not run yet or still running: "Expected: " and the step's copy;
+ * - a failed step: the record's note, and "Went through on chain." if its transaction succeeded;
+ * - a done step: the step's copy. A step that needs a rejection never reads as rejected
+ *   without a rejected transaction in the record.
+ */
 export function stepLine(step: StepView): string {
-  return (step.tx && rejectionLine(step.tx)) ?? drillCopy().expect[step.id] ?? step.expect;
+  const rejected = step.tx && rejectionLine(step.tx);
+  if (rejected) return rejected;
+  const copy = drillCopy().expect[step.id] ?? step.expect;
+  if (step.state === 'not_run' || step.state === 'running') return `Expected: ${copy}`;
+  const note = step.note ? sentence(step.note) : undefined;
+  if (step.state === 'failed') {
+    if (step.tx?.outcome === 'success')
+      return note ? `Went through on chain. ${note}` : 'Went through on chain.';
+    return note ?? 'Failed. The drill record gives no reason.';
+  }
+  if (step.expectOutcome === 'rejected') {
+    if (step.tx?.outcome === 'success') return 'Went through on chain.';
+    return note ?? 'No transaction in the drill record.';
+  }
+  return copy;
 }

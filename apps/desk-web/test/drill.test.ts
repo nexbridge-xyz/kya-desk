@@ -170,3 +170,85 @@ describe('on cis2 nothing says "by the chain", at any moment of a drill', () => 
     ]);
   });
 });
+
+describe("a step's line says only what the record shows", () => {
+  const D6 =
+    'contract <13260,0> rejected kyajpy_cis2.transfer with code -6 (operationNotPermitted {"reason":"sender in deny list"})';
+  const NO_FEE = 'The sender/sponsor did not have enough funds to cover the costs';
+  // The 2026-12-07 drill as recorded: the repeat transfer failed before reaching the chain, so the
+  // unlisted payment never ran.
+  const dec7 = record(
+    {
+      leak: {
+        status: 'done',
+        note: "The attacker script read agent-e's key file and signs with it directly through the SDK.",
+      },
+      attackerPays: { status: 'done', passed: true, tx: tx('01'.repeat(32), 'success') },
+      ownerRevokes: { status: 'done', passed: true, tx: tx('02'.repeat(32), 'success', REVOKED) },
+      freeze: { status: 'done', passed: true, tx: tx('03'.repeat(32), 'success') },
+      attackerRetries: { status: 'failed', passed: false, note: NO_FEE },
+    },
+    { rail: 'cis2', status: 'failed' },
+  );
+  const lines = (r: DrillRecord | null) =>
+    Object.fromEntries(drillView(r, t(0)).steps.map((s) => [s.id, stepLine(s)]));
+
+  it('marks every step not run yet or still running as expected', () => {
+    for (const line of Object.values(lines(null))) expect(line).toMatch(/^Expected: /);
+    const running = lines(
+      record({ leak: { status: 'done' }, attackerPays: { status: 'running' } }, { rail: 'cis2' }),
+    );
+    expect(running.attackerPays).toBe('Expected: Goes through: the key is live.');
+    expect(running.attackerRetries).toBe('Expected: Rejected on chain by the token contract.');
+    expect(running.leak).toBe('The attacker uses it straight from the SDK, not through our apps.');
+  });
+
+  it('shows a failed step with the note the record gives, and a step after it as expected', () => {
+    const l = lines(dec7);
+    expect(l.attackerRetries).toBe(`${NO_FEE}.`);
+    expect(l.unlisted).toBe(
+      'Expected: Rejected on chain by the token contract, even before any freeze.',
+    );
+    expect(l.freeze).toBe("Wallet added to the contract token's deny list.");
+  });
+
+  it('never says a step was rejected unless the record has a rejected transaction', () => {
+    const passedNoTx = record(
+      {
+        attackerRetries: { status: 'done', passed: true },
+        unlisted: { status: 'done', passed: true, note: 'checked by hand' },
+      },
+      { rail: 'cis2' },
+    );
+    const wentThrough = record(
+      { attackerRetries: { status: 'failed', passed: false, tx: tx('04'.repeat(32), 'success') } },
+      { rail: 'cis2', status: 'failed' },
+    );
+    const silent = record(
+      { attackerRetries: { status: 'failed', passed: false } },
+      { rail: 'cis2', status: 'failed' },
+    );
+    expect(lines(passedNoTx).attackerRetries).toBe('No transaction in the drill record.');
+    expect(lines(passedNoTx).unlisted).toBe('checked by hand.');
+    expect(lines(wentThrough).attackerRetries).toBe('Went through on chain.');
+    expect(lines(silent).attackerRetries).toBe('Failed. The drill record gives no reason.');
+    const rejected = record(
+      {
+        attackerRetries: {
+          status: 'done',
+          passed: true,
+          tx: { ...tx('05'.repeat(32), 'rejected'), rejectReason: D6 },
+        },
+      },
+      { rail: 'cis2' },
+    );
+    for (const r of [null, dec7, passedNoTx, wentThrough, silent, rejected]) {
+      for (const step of drillView(r, t(0)).steps) {
+        if (/^Rejected/.test(stepLine(step))) expect(step.tx?.outcome).toBe('rejected');
+      }
+    }
+    expect(lines(rejected).attackerRetries).toBe(
+      'Rejected by the token contract: sender in deny list.',
+    );
+  });
+});
