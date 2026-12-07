@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { RegistryAgent } from '@kya-desk/kya-core';
 import {
   ccdProblems,
+  drillFeeNeeds,
+  feeLine,
   keyProblems,
   parseDrillArgs,
   registryProblems,
@@ -108,12 +110,26 @@ describe('keyProblems', () => {
   });
 });
 
-describe('ccdProblems', () => {
-  it('stops a drill whose signers cannot pay their fees', () => {
-    const ccd = (n: number) => BigInt(n) * 1_000_000n;
-    expect(ccdProblems({ wallet: ccd(40), owner: ccd(30), payer: ccd(15) })).toEqual([]);
-    expect(ccdProblems({ wallet: 0n, owner: ccd(19_870), payer: ccd(19_992) })).toEqual([
-      'the drill wallet holds 0 CCD; its drill fees need at least 40',
+describe('drill fees', () => {
+  // On 2026-12-07, 11,000 NRG cost 117.510394 CCD.
+  const rate = (nrg: bigint) => (nrg * 117_510_394n) / 11_000n;
+  const need = drillFeeNeeds(rate);
+
+  it('asks the attacker for its first payment and a rejected retry, at the given rate', () => {
+    expect(need).toEqual({ wallet: rate(14_000n), owner: rate(4_000n), payer: 117_510_394n });
+  });
+
+  it('stops a drill whose signers cannot pay their fees, as the 2026-12-07 wallet could not', () => {
+    expect(ccdProblems(need, need)).toEqual([]);
+    // agent-e had 50 CCD before the 2026-12-07 drill: its first payment went through, its retry
+    // was not sent.
+    const held = { wallet: 50_000_000n, owner: 19_870_000_000n, payer: 117_510_393n };
+    expect(ccdProblems(held, need)).toEqual([
+      `the drill wallet has 50 CCD available; at the current rate its drill fees need ${Number(rate(14_000n)) / 1e6} CCD (14000 NRG: its first payment and the retry the contract rejects)`,
+      'the payer has 117.510393 CCD available; at the current rate its drill fees need 117.510394 CCD (11000 NRG: its transfer the contract rejects)',
     ]);
+    expect(feeLine(held, need)).toMatch(
+      /^fees at the current rate: the drill wallet needs 149\.5\d+ CCD, has 50; the owner needs 42\.7\d+ CCD, has 19870; the payer needs 117\.510394 CCD, has 117\.510393$/,
+    );
   });
 });
