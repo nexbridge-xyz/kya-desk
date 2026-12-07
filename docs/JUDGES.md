@@ -97,6 +97,35 @@ The evidence log's head after the drill (entry 32) is anchored on chain in entry
 [f703a636…](https://ccdexplorer.io/testnet/transaction/f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed)
 (`pnpm anchor:show f703a63653e88378b46667e9d3c9d4eec47003764942c7c0e456a324d5d0f7ed`).
 
+On 2026-12-07 the drill ran again for the recording, with #1766 (agent-e). Record:
+[`evidence/drill-2026-12-07T05-41-26-544Z.json`](../evidence/drill-2026-12-07T05-41-26-544Z.json),
+status `failed`. The attacker paid once
+([1bcf4333…](https://ccdexplorer.io/testnet/transaction/1bcf43337a894a8b6e702787475e5ea17a10e25922dd74588dfcec71618bc27d)),
+the owner revoked #1766
+([55569781…](https://ccdexplorer.io/testnet/transaction/555697815f3a851835aa135a461e70132f06f84be691d5188282bcf47a4d0705)),
+and the Desk's watcher put the wallet on the deny list 10.0 s later, by finalized block times
+(log entry 39,
+[bd993bf9…](https://ccdexplorer.io/testnet/transaction/bd993bf98a035b68c874bf52c9af58be26a1af90204c7205a31a82c094473cce)).
+The drill's retry was not sent: for an update the contract rejects in its dry run, the CIS-2 rail
+sets an energy cap of 10,000 NRG, and agent-e could not cover the fee for it. So the record says
+`failed`, and the step after the retry did not run. At 15:13 JST owner-b sent agent-e 100 CCD
+([f3b8515e…](https://ccdexplorer.io/testnet/transaction/f3b8515e612b1d626d73969ea3529d70accff17185e35fcc03c7af972daa89a4)),
+and at 15:16 JST both transfers were sent by hand, once each, through the rail functions the
+drill uses ([`scripts/src/oneoff/after-drill-transfers.ts`](../scripts/src/oneoff/after-drill-transfers.ts);
+record
+[`evidence/after-drill-transfers-2026-12-07T06-16-32-226Z.json`](../evidence/after-drill-transfers-2026-12-07T06-16-32-226Z.json)):
+
+| Sent by hand after the drill | Result | Transaction |
+| --- | --- | --- |
+| The attacker repeats the transfer | Rejected by the contract: sender in deny list (code -6) | [b3c55a12…](https://ccdexplorer.io/testnet/transaction/b3c55a1264ecd573498311bf04edaa09c2bf6eb37b60d2432cbeb6542353e443) |
+| A listed wallet pays an account that is not listed | Rejected by the contract: recipient not in allow list (code -9) | [7b71bd47…](https://ccdexplorer.io/testnet/transaction/7b71bd47a1143390251e513bf2c68e6c74b66e1c798fb1b5fbc457303a8e2b5d) |
+
+The head after the freeze (entry 39) is anchored on chain in entry 40:
+[5ac17d46…](https://ccdexplorer.io/testnet/transaction/5ac17d469b347e0fd02830a7f8ea8e35f6ad44232ccecc30f0c3cc00c319bb46)
+(`pnpm anchor:show 5ac17d469b347e0fd02830a7f8ea8e35f6ad44232ccecc30f0c3cc00c319bb46`). The two
+transfers sent by hand are not in the evidence log; `pnpm testnet:ledger` lists them under the
+drill's own transactions and checks them against the chain.
+
 Entry 29 shows the Desk failing closed when it could not reach the badge service: agent #1697's
 application was refused on `badge.valid` alone, and the listings already in place were left as
 they were. Its retry a few minutes later was approved (entry 30).

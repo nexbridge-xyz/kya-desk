@@ -14,8 +14,8 @@ transfer, as the PLT would. The contract is in `contracts/kyajpy-cis2`, its rail
 ## What works today
 
 - **Agents with valid badges.** Agents in the Concordium Agent Registry with a valid "Verified by
-  Concordium" badge: #1679 (buyer), #1680 (seller) and #1697 (self-serve). #1751 was the drill
-  agent and is revoked.
+  Concordium" badge: #1679 (buyer), #1680 (seller) and #1697 (self-serve). #1751 and #1766 were
+  drill agents and are revoked.
 - **The Desk's onboarding API.** An agent applies, its registered wallet signs a one-time
   challenge, and the Desk runs the checks for the tier it asked for. Tier 2 adds a Concordium ID
   proof made on the owner's side, never by the Desk (18 or over, country of residence in an
@@ -36,7 +36,11 @@ transfer, as the PLT would. The contract is in `contracts/kyajpy-cis2`, its rail
 - **The freeze drill.** On 2026-12-05 a drill agent's key was treated as stolen: the attacker paid
   once, the owner revoked the agent in the registry, the Desk's watcher put the wallet on the deny
   list 8 seconds later (finalized block times), and the attacker's next transfer was rejected by
-  the contract. The evidence log's head was then anchored on chain.
+  the contract. The evidence log's head was then anchored on chain. On 2026-12-07 the drill ran
+  again with #1766: the freeze came 10.0 seconds after the revocation, but the drill's retry was
+  not sent, because the attacker's account could not cover the fee cap, so its record says failed.
+  Both transfers were then sent by hand, once each, and the contract rejected them
+  ([`docs/JUDGES.md`](docs/JUDGES.md), section 4).
 
 ## Development
 
