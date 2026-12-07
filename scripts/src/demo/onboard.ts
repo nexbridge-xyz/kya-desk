@@ -37,6 +37,7 @@ import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
 import { DRILL_AGENTS, onboardPlan, onboardingFileName } from './onboard-agents.js';
 import { readAnchor } from '../lib/anchors.js';
+import { deskAnswer } from '../lib/desk-answer.js';
 
 const json = (value: unknown): string =>
   JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
@@ -59,7 +60,7 @@ async function call<T>(
       ? { headers: { 'content-type': 'application/json' }, body: json(body) }
       : {}),
   });
-  return { status: res.status, body: (await res.json()) as T };
+  return deskAnswer<T>(method, route, res.status, await res.text());
 }
 
 /** Starts the Desk on a free port (KYA_DESK_PORT=0) and resolves with the address it prints. */
