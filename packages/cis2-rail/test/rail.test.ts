@@ -14,6 +14,7 @@ import {
   SequenceNumber,
   TransactionHash,
   TransactionKindString,
+  TransactionStatusEnum,
   TransactionSummaryType,
   buildBasicAccountSigner,
 } from '@concordium/web-sdk';
@@ -92,11 +93,11 @@ class ScriptedNode {
       this.sent.push(t);
       return Promise.resolve(TransactionHash.fromHexString('ab'.repeat(32)));
     },
-    waitForTransactionFinalization: () => {
+    getBlockItemStatus: () => {
       const last = this.sent.at(-1)!;
       const entry = String(last.payload.receiveName).split('.')[1] ?? '';
       const code = this.rejects[entry];
-      return Promise.resolve({
+      const outcome = {
         blockHash: { toString: () => 'cd'.repeat(32) },
         summary: {
           type: TransactionSummaryType.AccountTransaction,
@@ -113,7 +114,8 @@ class ScriptedNode {
                 },
               }),
         },
-      });
+      };
+      return Promise.resolve({ status: TransactionStatusEnum.Finalized, outcome });
     },
     getBlockInfo: () => Promise.resolve({ blockSlotTime: new Date('2026-12-03T10:00:00.000Z') }),
   } as unknown as ConcordiumGRPCClient;

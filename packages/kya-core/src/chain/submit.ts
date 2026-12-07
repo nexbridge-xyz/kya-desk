@@ -8,6 +8,7 @@ import {
   Transaction,
   TransactionHash,
   TransactionKindString,
+  TransactionStatusEnum,
   TransactionSummaryType,
   parseTokenModuleRejectReason,
 } from '@concordium/web-sdk';
@@ -54,22 +55,81 @@ export function describeRejectReason(
   }
 }
 
-/** Waits for a sent transaction and builds its TxRef. */
+export interface WaitOptions {
+  /** How long to wait for finalization, in all. Default 180 s. */
+  timeoutMs?: number;
+  /** Pause between two status reads. Default 2 s: one read per testnet block. */
+  pollMs?: number;
+  nameContractError?: ContractErrorNamer;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * Waits for a sent transaction and builds its TxRef. It reads the transaction's status from the
+ * node (getBlockItemStatus) every `pollMs` until it is finalized or `timeoutMs` is used up, and a
+ * read that fails is tried again at the next poll. Not the SDK's waitForTransactionFinalization:
+ * its block stream ends at the client's 15 s call deadline, its error drops the hash, and its
+ * timer keeps the process alive for the whole timeout after the answer has come.
+ *
+ * If the transaction is still not finalized when the time is up, the error names its hash and
+ * link, so the caller, and the Desk's log, can look it up later. Once it is finalized, the outcome
+ * is kept even if the block's time cannot be read before the time is up (no `finalizedAt` then).
+ */
 export async function waitForOutcome(
   client: ConcordiumGRPCClient,
   hash: TransactionHash.Type,
   links: ExplorerLinks,
-  opts: { timeoutMs?: number; nameContractError?: ContractErrorNamer } = {},
+  opts: WaitOptions = {},
 ): Promise<SubmitResult> {
   const hex = TransactionHash.toHexString(hash);
-  const outcome = await client.waitForTransactionFinalization(hash, opts.timeoutMs ?? 180_000);
+  const timeoutMs = opts.timeoutMs ?? 180_000;
+  const pollMs = opts.pollMs ?? 2_000;
+  const end = Date.now() + timeoutMs;
+  const waitOrGiveUp = async (): Promise<boolean> => {
+    const left = end - Date.now();
+    if (left <= 0) return false;
+    await sleep(Math.min(pollMs, left));
+    return true;
+  };
+
+  let outcome;
+  for (;;) {
+    let last: string;
+    try {
+      const status = await client.getBlockItemStatus(hash);
+      if (status.status === TransactionStatusEnum.Finalized) {
+        outcome = status.outcome;
+        break;
+      }
+      last = `last status: ${status.status}`;
+    } catch (e) {
+      last = `last read failed: ${errorText(e)}`;
+    }
+    if (!(await waitOrGiveUp())) {
+      throw new Error(
+        `transaction ${hex} is not finalized after ${Math.round(timeoutMs / 1000)} s (${last}); ` +
+          `look it up by its hash: ${links.tx(hex)}`,
+      );
+    }
+  }
+
   const summary = outcome.summary;
   if (!summary) throw new Error(`transaction ${hex} finalized with an unknown summary type`);
-  const block = await client.getBlockInfo(outcome.blockHash);
+  let finalizedAt: string | undefined;
+  for (;;) {
+    try {
+      finalizedAt = (await client.getBlockInfo(outcome.blockHash)).blockSlotTime.toISOString();
+      break;
+    } catch {
+      if (!(await waitOrGiveUp())) break;
+    }
+  }
   const base = {
     hash: hex,
     blockHash: outcome.blockHash.toString(),
-    finalizedAt: block.blockSlotTime.toISOString(),
+    ...(finalizedAt ? { finalizedAt } : {}),
     explorerUrl: links.tx(hex),
   };
   if (
@@ -94,7 +154,7 @@ export async function signSendWait(
   transaction: Transaction.Signable,
   signer: AccountSigner,
   links: ExplorerLinks,
-  opts: { timeoutMs?: number; nameContractError?: ContractErrorNamer } = {},
+  opts: WaitOptions = {},
 ): Promise<SubmitResult> {
   const finalized = await Transaction.signAndFinalize(transaction, signer);
   const hash = await client.sendTransaction(finalized);
