@@ -36,7 +36,7 @@ import { keyExportPath } from '../lib/keystore.js';
 import { scriptContext } from '../lib/context.js';
 import { answerProofRequest } from '../owner-wallet/prove.js';
 import { DRILL_AGENTS, onboardPlan, onboardingFileName } from './onboard-agents.js';
-import { readAnchor } from '../lib/anchors.js';
+import { anchorsOf, readAnchor } from '../lib/anchors.js';
 import { deskAnswer } from '../lib/desk-answer.js';
 
 const json = (value: unknown): string =>
@@ -337,17 +337,24 @@ async function main(): Promise<void> {
       )
     ).body;
     console.log(`\nevidence log: ${json(log.chain)}`);
-    // Read every anchor of this run back from the chain: what RegisterData actually stored.
-    const anchorTxs = completed
+    // Read every anchor of this run back from the chain: what RegisterData actually stored. A
+    // decision also names its allow-list entry and first load; those are not anchors.
+    const chainTxs = completed
       .flatMap((d) => d.record?.txs ?? [])
       .filter((t) => !t.explorerUrl.startsWith('fake://'))
       .map((t) => t.hash);
-    const anchors = [];
-    for (const tx of anchorTxs) {
-      anchors.push(await readAnchor(client, links, tx));
+    const reads = [];
+    for (const tx of chainTxs) {
+      reads.push({ tx, read: await readAnchor(client, links, tx) });
       await new Promise((r) => setTimeout(r, 550));
     }
-    console.log(`decoded ${anchors.length} anchors from the chain`);
+    const { anchors, unread } = anchorsOf(reads);
+    console.log(
+      `decoded ${anchors.length} anchors from the chain` +
+        (unread.length
+          ? `; not decoded: ${unread.map((u) => `${u.tx.slice(0, 10)}… (${u.why})`).join(', ')}`
+          : ''),
+    );
     const file = evidenceDir(
       'phase1',
       onboardingFileName(
@@ -372,6 +379,7 @@ async function main(): Promise<void> {
           totalMs: Date.now() - started,
           steps,
           anchors,
+          ...(unread.length ? { anchorsNotDecoded: unread } : {}),
           evidenceChain: log.chain,
           evidenceEntries: log.entries.map((x) => ({ seq: x.seq, kind: x.kind, hash: x.hash })),
         },

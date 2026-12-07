@@ -51,6 +51,9 @@ export function decodeAnchor(bytes: Uint8Array): Record<string, unknown> {
   return { type: 'not a Verify and Access anchor' };
 }
 
+/** readAnchor's answer for a transaction that is not RegisterData (an allow-list entry, a load). */
+export const NOT_REGISTER_DATA = 'not a RegisterData transaction';
+
 /** The anchor stored by a finalized RegisterData transaction, or why there is none. */
 export async function readAnchor(
   client: ConcordiumGRPCClient,
@@ -65,7 +68,7 @@ export async function readAnchor(
     summary.type !== TransactionSummaryType.AccountTransaction ||
     summary.transactionType !== TransactionKindString.RegisterData
   ) {
-    return 'not a RegisterData transaction';
+    return NOT_REGISTER_DATA;
   }
   const bytes = Uint8Array.from(Buffer.from(summary.dataRegistered.data, 'hex'));
   return {
@@ -75,4 +78,22 @@ export async function readAnchor(
     anchor: decodeAnchor(bytes),
     explorer: links.tx(hex),
   };
+}
+
+/**
+ * Of the reads of a decision's transactions, the anchors: only RegisterData transactions count.
+ * The others (the allow-list entry and the first load) are left out, and a read that found no
+ * anchor for another reason (not finalized) is listed with that reason.
+ */
+export function anchorsOf(reads: ReadonlyArray<{ tx: string; read: AnchorOnChain | string }>): {
+  anchors: AnchorOnChain[];
+  unread: Array<{ tx: string; why: string }>;
+} {
+  const anchors: AnchorOnChain[] = [];
+  const unread: Array<{ tx: string; why: string }> = [];
+  for (const { tx, read } of reads) {
+    if (typeof read !== 'string') anchors.push(read);
+    else if (read !== NOT_REGISTER_DATA) unread.push({ tx, why: read });
+  }
+  return { anchors, unread };
 }
