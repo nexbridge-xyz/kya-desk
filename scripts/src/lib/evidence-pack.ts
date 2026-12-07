@@ -9,6 +9,9 @@
  *   - pack.json       the agent's entries (with their hashes and the rail they ran on), the head
  *                     anchors that cover them, and every transaction they cite.
  *   - README.md       what it is and how to verify it.
+ *   - attached files  only if asked for (`--attach`): evidence files the log does not hold, such
+ *                     as a record of transfers sent by hand after a drill, copied byte for byte.
+ *                     No hash chain or anchor covers them; the README says so.
  *
  * It reads nothing else: not evidence/local/, not key files, not the chain.
  */
@@ -60,6 +63,15 @@ export interface PackAnchor {
   tx: { hash: string; explorerUrl: string };
 }
 
+export interface PackAttachment {
+  /** Its file name in the pack. */
+  file: string;
+  /** The repository file it was copied from, byte for byte. */
+  source: string;
+  /** The transactions it cites. It is not in the Desk's log: no hash chain or anchor covers it. */
+  transactions: PackTx[];
+}
+
 export interface EvidencePack {
   format: typeof PACK_FORMAT;
   agent: { number: number; agentId: string };
@@ -67,7 +79,17 @@ export interface EvidencePack {
   entries: PackEntry[];
   anchors: PackAnchor[];
   unanchored: number[];
+  /** Files from outside the log (`--attach`); absent when there are none. */
+  attachments?: PackAttachment[];
 }
+
+/** A file to attach: its repository path and its text, as read. */
+export interface Attached {
+  source: string;
+  text: string;
+}
+
+const PACK_NAMES = new Set(['desk-log.jsonl', 'pack.json', 'README.md']);
 
 const HASH = /^[0-9a-f]{64}$/;
 
@@ -126,6 +148,7 @@ export function buildEvidencePack(o: {
   logFile: string;
   agentNumber: number;
   agentId: string;
+  attachments?: readonly Attached[];
 }): EvidencePack {
   const log = parseLog(o.logText);
   const head = log.at(-1);
@@ -191,6 +214,13 @@ export function buildEvidencePack(o: {
     };
   });
   const used = new Set(entries.map((e) => e.anchoredBy?.seq).filter((s) => s !== undefined));
+  const attachments = (o.attachments ?? []).map((a): PackAttachment => {
+    const file = a.source.split('/').pop() ?? '';
+    if (!file || PACK_NAMES.has(file)) throw new Error(`${a.source}: not a name a pack can attach`);
+    return { file, source: a.source, transactions: transactionsIn(JSON.parse(a.text)) };
+  });
+  const names = attachments.map((a) => a.file);
+  if (new Set(names).size !== names.length) throw new Error('two attachments with one file name');
   return {
     format: PACK_FORMAT,
     agent: { number: o.agentNumber, agentId: o.agentId },
@@ -198,6 +228,7 @@ export function buildEvidencePack(o: {
     entries,
     anchors: anchors.filter((a) => used.has(a.seq)),
     unanchored: entries.filter((e) => !e.anchoredBy).map((e) => e.seq),
+    ...(attachments.length ? { attachments } : {}),
   };
 }
 
@@ -207,11 +238,13 @@ export function packReadme(p: EvidencePack): string {
   for (const e of p.entries) counts.set(e.kind, (counts.get(e.kind) ?? 0) + 1);
   const kinds = [...counts].map(([k, c]) => `${c} ${k}`).join(', ');
   const fake = p.entries.filter((e) => e.rail === 'fake').map((e) => `#${e.seq}`);
+  const att = p.attachments ?? [];
+  const attachFlags = att.map((a) => ` --attach ${a.source}`).join('');
   const lines = [
     `# Evidence pack: agent #${n}`,
     '',
     `Agent #${n} (\`${p.agent.agentId}\`) in the CIS-8004 registry, as the KYA Desk recorded it on`,
-    `testnet. Made by \`pnpm evidence:export --agent ${n}\` from \`${p.log.file}\` at its entry`,
+    `testnet. Made by \`pnpm evidence:export --agent ${n}${attachFlags}\` from \`${p.log.file}\` at its entry`,
     `#${p.log.head.seq} (head \`${p.log.head.hash}\`). Read-only: no keys and no network were used,`,
     'and it holds no personal data (owner proofs are results, not attributes).',
     '',
@@ -221,6 +254,10 @@ export function packReadme(p: EvidencePack): string {
     '| --- | --- |',
     `| \`desk-log.jsonl\` | The Desk's evidence log, byte for byte, entries #0 to #${p.log.head.seq}. The hash chain verifies only from entry #0, so the agent's entries come with the entries before them. |`,
     `| \`pack.json\` | The agent's ${p.entries.length} entries (${kinds}): each with its hash, the previous entry's hash, the rail it ran on, the head anchor that covers it and the transactions it cites; and the ${p.anchors.length} head anchor(s) that cover them. |`,
+    ...att.map(
+      (a) =>
+        `| \`${a.file}\` | Attached: a copy, byte for byte, of \`${a.source}\`, which the evidence log does not hold. No hash chain or head anchor covers it; it cites ${a.transactions.length} transaction(s), listed in \`pack.json\` under \`attachments\`. |`,
+    ),
     '',
     fake.length
       ? `Entries ${fake.join(', ')} ran on FakeRail (\`rail: "fake"\`): token operations were simulated before KYAJPY was issued, and their links start with \`fake://\`. Registry reads, signatures, owner proofs and anchors were live on testnet.`
@@ -262,6 +299,25 @@ export function packReadme(p: EvidencePack): string {
     "   the token as it is today, so on an older pack the Desk's later actions show up as",
     '   differences: export a fresh pack for this step.',
     '',
+    ...(att.length
+      ? [
+          '4. The attached file(s), which the steps above do not cover: compare each with the',
+          "   repository's copy, from the repository root, then open each transaction it cites; the",
+          '   outcome on CCDExplorer must be the one the file records.',
+          '',
+          '   ```sh',
+          ...att.map((a) => `   cmp <pack>/${a.file} ${a.source}`),
+          '   ```',
+          '',
+          ...att.flatMap((a) =>
+            a.transactions.map(
+              (t) =>
+                `   - \`${a.file}\` \`${t.path}\`: [${t.hash.slice(0, 10)}…](${t.explorerUrl ?? explorerLinks().tx(t.hash)})`,
+            ),
+          ),
+          '',
+        ]
+      : []),
     p.unanchored.length
       ? `Not anchored yet when the pack was made: ${p.unanchored.map((s) => `#${s}`).join(', ')}. The next head anchor covers them; a newer pack shows it.`
       : 'Every entry in this pack is covered by a head anchor.',
@@ -270,12 +326,22 @@ export function packReadme(p: EvidencePack): string {
   return lines.join('\n');
 }
 
-/** The pack's files, by name: deterministic for a given log. */
-export function packFiles(p: EvidencePack, logText: string): Record<string, string> {
+/** The pack's files, by name: deterministic for a given log and attached files. */
+export function packFiles(
+  p: EvidencePack,
+  logText: string,
+  attached: readonly Attached[] = [],
+): Record<string, string> {
   if (!logText.endsWith('\n')) throw new Error('the log does not end with a newline; copy refused');
-  return {
+  const files: Record<string, string> = {
     'desk-log.jsonl': logText,
     'pack.json': `${JSON.stringify(p, null, 2)}\n`,
     'README.md': packReadme(p),
   };
+  for (const a of p.attachments ?? []) {
+    const text = attached.find((x) => x.source === a.source)?.text;
+    if (text === undefined) throw new Error(`${a.source}: the attached text is missing`);
+    files[a.file] = text;
+  }
+  return files;
 }

@@ -132,6 +132,59 @@ describe('evidence pack', () => {
     ).toThrow('anchor #5');
   });
 
+  it('attaches a file byte for byte, with the transactions it cites, and says no anchor covers it', () => {
+    const text = `${JSON.stringify({ drill: 'evidence/drill-x.json', topUp: tx(7), steps: [{ tx: tx(8) }] }, null, 2)}\n`;
+    const attached = [{ source: 'evidence/after-drill-transfers-x.json', text }];
+    const withFile = buildEvidencePack({
+      logText,
+      logFile: 'evidence/desk-log.jsonl',
+      agentNumber: 1679,
+      agentId: A,
+      attachments: attached,
+    });
+    expect(withFile.attachments).toEqual([
+      {
+        file: 'after-drill-transfers-x.json',
+        source: 'evidence/after-drill-transfers-x.json',
+        transactions: [
+          { hash: tx(7).hash, explorerUrl: tx(7).explorerUrl, path: 'topUp' },
+          { hash: tx(8).hash, explorerUrl: tx(8).explorerUrl, path: 'steps[0].tx' },
+        ],
+      },
+    ]);
+    const files = packFiles(withFile, logText, attached);
+    expect(files['after-drill-transfers-x.json']).toBe(text);
+    expect(files['README.md']).toContain(
+      '--attach evidence/after-drill-transfers-x.json` from `evidence/desk-log.jsonl`',
+    );
+    expect(files['README.md']).toContain('No hash chain or head anchor covers it');
+    expect(files['README.md']).toContain(
+      'cmp <pack>/after-drill-transfers-x.json evidence/after-drill-transfers-x.json',
+    );
+    expect(files['README.md']).toContain(`[${tx(8).hash.slice(0, 10)}…](${tx(8).explorerUrl})`);
+    expect(() => packFiles(withFile, logText)).toThrow('attached text is missing');
+    // Without --attach, the pack has no attachments key and the same files as before.
+    expect('attachments' in pack).toBe(false);
+    expect(Object.keys(packFiles(pack, logText))).toEqual([
+      'desk-log.jsonl',
+      'pack.json',
+      'README.md',
+    ]);
+  });
+
+  it('refuses to attach a file named like a pack file, or two files with one name', () => {
+    const build = (sources: string[]) =>
+      buildEvidencePack({
+        logText,
+        logFile: 'x',
+        agentNumber: 1679,
+        agentId: A,
+        attachments: sources.map((source) => ({ source, text: '{}' })),
+      });
+    expect(() => build(['evidence/x/pack.json'])).toThrow('not a name a pack can attach');
+    expect(() => build(['evidence/a.json', 'evidence/b/a.json'])).toThrow('one file name');
+  });
+
   it('finds transactions only where a hash comes with a link or a block', () => {
     expect(
       transactionsIn({ head: { seq: 1, hash: 'a'.repeat(64) }, note: { hash: 'b'.repeat(64) } }),
@@ -145,9 +198,28 @@ describe('exportArgs', () => {
       agent: 1679,
       out: 'x',
       log: 'evidence/desk-log.jsonl',
+      attach: [],
     });
     expect(() => exportArgs(['--agent', '1679'])).toThrow('usage');
     expect(() => exportArgs(['--agent', 'abc', '--out', 'x'])).toThrow('agent number');
     expect(() => exportArgs(['--agent', '1679', '--out'])).toThrow('needs a value');
+  });
+
+  it('takes --attach more than once, only for JSON under evidence/ and never evidence/local/', () => {
+    const base = ['--agent', '1766', '--out', 'x'];
+    expect(
+      exportArgs([...base, '--attach', 'evidence/a.json', '--attach', 'evidence/phase1/b.json'])
+        .attach,
+    ).toEqual(['evidence/a.json', 'evidence/phase1/b.json']);
+    for (const bad of [
+      'evidence/local/a.json',
+      'evidence/../a.json',
+      'docs/a.json',
+      'evidence/desk-log.jsonl',
+      '/evidence/a.json',
+    ]) {
+      expect(() => exportArgs([...base, '--attach', bad])).toThrow('--attach takes');
+    }
+    expect(() => exportArgs([...base, '--attach'])).toThrow('needs a value');
   });
 });
