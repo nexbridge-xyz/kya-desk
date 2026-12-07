@@ -400,6 +400,11 @@ tbody tr.link:hover {
   color: var(--text-3);
   font-size: var(--fs-small);
 }
+/* A transfer sent by hand after the drill, under the step it stands in for. */
+.steps .what small.by-hand {
+  margin-top: 3px;
+  color: var(--text-2);
+}
 .notice {
   margin-top: 14px;
   padding: 10px 12px;

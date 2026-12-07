@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
 import { overviewCounts, registryRevocationFreeze } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
-import { drillCopy, drillView, stepLine } from '../drill.js';
+import { byHandSteps, drillCopy, drillView, stepLine } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
 import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
@@ -41,7 +41,9 @@ export function Overview() {
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
   const censusServed = census.state === 'ready' && census.data.served;
   const drillServed = drill.state === 'ready' && drill.data.served;
-  const record = drill.state === 'ready' && drill.data.served ? drill.data.data : null;
+  const answer = drill.state === 'ready' && drill.data.served ? drill.data.data : null;
+  const record = answer?.record ?? null;
+  const afterDrill = answer?.afterDrill ?? [];
 
   return (
     <>
@@ -131,7 +133,7 @@ export function Overview() {
       </section>
 
       <section>
-        <DrillPanel record={record} served={drillServed} />
+        <DrillPanel record={record} afterDrill={afterDrill} served={drillServed} />
       </section>
 
       <section>
@@ -247,8 +249,17 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function DrillPanel({ record, served }: { record: DrillRecord | null; served: boolean }) {
+function DrillPanel({
+  record,
+  afterDrill,
+  served,
+}: {
+  record: DrillRecord | null;
+  afterDrill: unknown[];
+  served: boolean;
+}) {
   const copy = drillCopy();
+  const byHand = byHandSteps(record, afterDrill);
   // Two clocks that look different on purpose. While the freeze is pending, a small gray clock
   // counts wall-clock time since the revocation. Once both block times are known, the measured
   // value replaces it at once, large, labelled "from block times". It is never counted up.
@@ -288,6 +299,19 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
             <div className="what">
               {step.label}
               <small>{stepLine(step)}</small>
+              {(byHand[step.id] ?? []).map((h) => (
+                <small key={h.tx.hash} className="by-hand">
+                  {h.line}{' '}
+                  <a
+                    className="ext mono"
+                    href={h.tx.explorerUrl ?? explorerTx(h.tx.hash)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {short(h.tx.hash, 6, 4)} ↗
+                  </a>
+                </small>
+              ))}
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}

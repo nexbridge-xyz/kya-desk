@@ -2,7 +2,7 @@
 import { DRILL_STEPS as CORE_STEPS } from '@kya-desk/kya-core';
 import type { DrillRecord, DrillStep } from '@kya-desk/kya-core';
 import { describe, expect, it } from 'vitest';
-import { DRILL_STEPS, drillView, stepLine } from '../src/drill.js';
+import { DRILL_STEPS, byHandSteps, drillFileName, drillView, stepLine } from '../src/drill.js';
 
 const REVOKED = '2026-12-05T03:00:00.000Z';
 const t = (ms: number) => Date.parse(REVOKED) + ms;
@@ -249,6 +249,133 @@ describe("a step's line says only what the record shows", () => {
     }
     expect(lines(rejected).attackerRetries).toBe(
       'Rejected by the token contract: sender in deny list.',
+    );
+  });
+});
+
+describe('transfers sent by hand after the drill (GET /kya/drill afterDrill)', () => {
+  const B3 = 'b3c55a1264ecd573498311bf04edaa09c2bf6eb37b60d2432cbeb6542353e443';
+  const B7 = '7b71bd47a1143390251e513bf2c68e6c74b66e1c798fb1b5fbc457303a8e2b5d';
+  const reason = (code: string, why: string) =>
+    `contract <13260,0> rejected kyajpy_cis2.transfer with code ${code} (operationNotPermitted {"reason":"${why}"})`;
+  const sent = (hash: string, rejectReason: string, finalizedAt: string) => ({
+    hash,
+    outcome: 'rejected' as const,
+    rejectReason,
+    finalizedAt,
+    explorerUrl: `https://ccdexplorer.io/testnet/transaction/${hash}`,
+  });
+  // The 2026-12-07 drill record and its after-drill file, as the Desk serves them.
+  const drill = record(
+    {
+      leak: { status: 'done' },
+      attackerPays: { status: 'done', passed: true, tx: tx('01'.repeat(32), 'success') },
+      ownerRevokes: { status: 'done', passed: true, tx: tx('02'.repeat(32), 'success') },
+      freeze: { status: 'done', passed: true, tx: tx('03'.repeat(32), 'success') },
+      attackerRetries: {
+        status: 'failed',
+        passed: false,
+        note: 'The sender/sponsor did not have enough funds to cover the costs',
+      },
+    },
+    { rail: 'cis2', status: 'failed', startedAt: '2026-12-07T05:41:26.544Z' },
+  );
+  const after = {
+    kind: 'after-drill-transfers',
+    network: 'testnet',
+    token: 'CIS-2 <13260,0>',
+    drill: 'evidence/drill-2026-12-07T05-41-26-544Z.json',
+    why: 'The drill could not pay the fee for its repeat transfer.',
+    startedAt: '2026-12-07T06:16:32.226Z',
+    topUp: { hash: 'f3'.repeat(32), outcome: 'success', explorerUrl: 'x' },
+    steps: [
+      {
+        id: 'attackerRetries',
+        what: 'agent-e pays the seller',
+        expect: '-6',
+        passed: true,
+        tx: sent(B3, reason('-6', 'sender in deny list'), '2026-12-07T06:16:35.033Z'),
+      },
+      {
+        id: 'unlisted',
+        what: 'agent-a pays desk-ops',
+        expect: '-9',
+        passed: true,
+        tx: sent(B7, reason('-9', 'recipient not in allow list'), '2026-12-07T06:16:43.033Z'),
+      },
+    ],
+    status: 'complete',
+    file: 'evidence/after-drill-transfers-2026-12-07T06-16-32-226Z.json',
+  };
+
+  it('names the record file as the drill runner does', () => {
+    expect(drillFileName('2026-12-07T05:41:26.544Z')).toBe('drill-2026-12-07T05-41-26-544Z.json');
+  });
+
+  it('lists the two under steps 05 and 06, sent by hand at 15:16 JST, with what the contract did', () => {
+    const byHand = byHandSteps(drill, [after]);
+    expect(Object.keys(byHand).sort()).toEqual(['attackerRetries', 'unlisted']);
+    expect(byHand.attackerRetries?.map((h) => [h.line, h.tx.hash])).toEqual([
+      [
+        'Sent by hand after the drill, at 15:16 JST. Rejected by the token contract: sender in deny list.',
+        B3,
+      ],
+    ]);
+    expect(byHand.unlisted?.map((h) => [h.line, h.tx.explorerUrl])).toEqual([
+      [
+        'Sent by hand after the drill, at 15:16 JST. Rejected by the token contract: recipient not in allow list.',
+        `https://ccdexplorer.io/testnet/transaction/${B7}`,
+      ],
+    ]);
+  });
+
+  it("leaves the drill's own steps and status as recorded: failed, and step 06 not run", () => {
+    const steps = drillView(drill, t(0)).steps;
+    const byId = Object.fromEntries(steps.map((s) => [s.id, [s.state, stepLine(s)]]));
+    expect(byId.attackerRetries?.[0]).toBe('failed');
+    expect(byId.unlisted).toEqual([
+      'not_run',
+      'Expected: Rejected on chain by the token contract, even before any freeze.',
+    ]);
+    const shown = [
+      ...steps.map((s) => `${s.state} ${stepLine(s)}`),
+      ...Object.values(byHandSteps(drill, [after])).flatMap((l) => (l ?? []).map((h) => h.line)),
+    ];
+    for (const line of shown) expect(line).not.toMatch(/complete/i);
+  });
+
+  it('reads a missing or malformed list, or a file for another drill, as none', () => {
+    for (const a of [
+      undefined,
+      null,
+      {},
+      'x',
+      [null],
+      [{ kind: 'x' }],
+      [{ ...after, steps: 'x' }],
+    ]) {
+      expect(byHandSteps(drill, a)).toEqual({});
+    }
+    expect(
+      byHandSteps(drill, [{ ...after, drill: 'evidence/drill-2026-12-05T05-07-59-000Z.json' }]),
+    ).toEqual({});
+    expect(byHandSteps(null, [after])).toEqual({});
+    const odd = { ...after, steps: [null, { id: 'unlisted' }, { id: 7, tx: after.steps[0]!.tx }] };
+    expect(byHandSteps(drill, [odd])).toEqual({});
+  });
+
+  it('gives the date when a transfer was final on another day in JST', () => {
+    const late = {
+      ...after,
+      steps: [
+        {
+          ...after.steps[0]!,
+          tx: { ...after.steps[0]!.tx, finalizedAt: '2026-12-08T01:00:00.000Z' },
+        },
+      ],
+    };
+    expect(byHandSteps(drill, [late]).attackerRetries?.[0]?.line).toBe(
+      'Sent by hand after the drill, at 2026-12-08 10:00 JST. Rejected by the token contract: sender in deny list.',
     );
   });
 });

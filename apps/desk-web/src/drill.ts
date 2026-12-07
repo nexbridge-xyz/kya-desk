@@ -4,6 +4,7 @@
  */
 import { DRILL_STEPS } from '@kya-desk/kya-core/drill';
 import type { DrillRecord, DrillStep } from '@kya-desk/kya-core/drill';
+import { jst } from './format.js';
 
 export { DRILL_STEPS };
 export type { DrillRecord };
@@ -187,4 +188,78 @@ export function stepLine(step: StepView): string {
     return note ?? 'No transaction in the drill record.';
   }
   return copy;
+}
+
+/**
+ * A transfer sent by hand after a drill, outside the Desk and the drill runner: GET /kya/drill's
+ * `afterDrill`, read from evidence/after-drill-transfers-*.json. The fields the panel reads from
+ * kya-core's AfterDrillTransfersFile (drill-record.ts), copied here until that type is on this
+ * branch. A missing or malformed list reads as none: a Desk that does not send it yet, and
+ * snapshots taken before it did.
+ */
+export interface AfterDrillTx {
+  hash: string;
+  outcome: 'success' | 'rejected';
+  rejectReason?: string;
+  finalizedAt?: string;
+  explorerUrl?: string;
+}
+
+export interface AfterDrillFile {
+  kind: 'after-drill-transfers';
+  /** The drill record these transfers follow: evidence/drill-<startedAt>.json. */
+  drill: string;
+  startedAt: string;
+  steps: { id?: unknown; tx?: AfterDrillTx }[];
+  file?: string;
+}
+
+/** One transfer sent by hand, listed under the drill step it stands in for. */
+export interface ByHandView {
+  line: string;
+  tx: AfterDrillTx;
+}
+
+/** The record's file name, as the drill runner writes it: drill-<startedAt, ':' and '.' as '-'>.json. */
+export function drillFileName(startedAt: string): string {
+  return `drill-${startedAt.replace(/[:.]/g, '-')}.json`;
+}
+
+function isAfterDrillFile(f: unknown, name: string): f is AfterDrillFile {
+  if (!f || typeof f !== 'object') return false;
+  const a = f as Partial<AfterDrillFile>;
+  return (
+    a.kind === 'after-drill-transfers' &&
+    typeof a.drill === 'string' &&
+    a.drill.split('/').pop() === name &&
+    Array.isArray(a.steps)
+  );
+}
+
+/**
+ * The transfers sent by hand after this drill, by step id, oldest file first. Only files that name
+ * this record's file count. A line says when the transfer was final, in JST (with the date when it
+ * is not the drill's day), and what the chain did. It never changes the drill's own steps or status.
+ */
+export function byHandSteps(
+  record: DrillRecord | null | undefined,
+  afterDrill: unknown,
+): Partial<Record<string, ByHandView[]>> {
+  const out: Partial<Record<string, ByHandView[]>> = {};
+  if (!record || !Array.isArray(afterDrill)) return out;
+  const name = drillFileName(record.startedAt);
+  const day = jst(record.startedAt).slice(0, 10);
+  for (const f of afterDrill) {
+    if (!isAfterDrillFile(f, name)) continue;
+    for (const s of f.steps) {
+      const tx = s?.tx;
+      if (typeof s?.id !== 'string' || typeof tx?.hash !== 'string') continue;
+      if (tx.outcome !== 'success' && tx.outcome !== 'rejected') continue;
+      const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(jst(tx.finalizedAt ?? f.startedAt));
+      const at = m ? ` at ${m[1] === day ? '' : `${m[1]} `}${m[2]} JST` : '';
+      const what = rejectionLine(tx) ?? 'Went through on chain.';
+      (out[s.id] ??= []).push({ line: `Sent by hand after the drill,${at}. ${what}`, tx });
+    }
+  }
+  return out;
 }

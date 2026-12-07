@@ -156,6 +156,12 @@ async function maybe<T>(
   return { served: true, data: pick((await res.body()) as Record<string, unknown>) };
 }
 
+export interface DrillAnswer {
+  record: DrillRecord | null;
+  /** Unchecked here: drill.ts byHandSteps() keeps the well-formed files for the record. */
+  afterDrill: unknown[];
+}
+
 export interface TxRef {
   hash: string;
   outcome: 'success' | 'rejected';
@@ -256,9 +262,15 @@ export const api = {
     get<EvidenceLog>(
       `/api/kya/evidence${agentId ? `?agentId=${encodeURIComponent(agentId)}` : ''}`,
     ),
-  /** The newest drill record, from GET /kya/drill. */
+  /**
+   * GET /kya/drill: the newest drill record, and the transfers sent by hand after it
+   * (`afterDrill`, read as [] when the Desk does not send it).
+   */
   drill: () =>
-    maybe<DrillRecord>('/api/kya/drill', (b) => (b.record as DrillRecord | undefined) ?? null),
+    maybe<DrillAnswer>('/api/kya/drill', (b) => ({
+      record: (b.record as DrillRecord | undefined) ?? null,
+      afterDrill: Array.isArray(b.afterDrill) ? (b.afterDrill as unknown[]) : [],
+    })),
   /** Today's self-serve count against the cap, from GET /kya/self-serve. */
   selfServe: () =>
     maybe<SelfServeToday>(
