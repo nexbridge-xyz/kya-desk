@@ -3,8 +3,8 @@
   "body": {
     "chain": {
       "ok": true,
-      "count": 42,
-      "head": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+      "count": 43,
+      "head": "cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80"
     },
     "entries": [
       {

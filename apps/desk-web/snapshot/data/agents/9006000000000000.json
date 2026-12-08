@@ -23,7 +23,7 @@
       "amount": "200.00",
       "tokenId": "KYAJPY",
       "rail": "cis2",
-      "readAt": "2026-12-08T00:47:44.598Z"
+      "readAt": "2026-12-08T06:11:00.115Z"
     },
     "decision": {
       "seq": 24,
@@ -145,10 +145,10 @@
     "nameFromVerifiedCard": true,
     "watch": {
       "agentId": "9006000000000000",
-      "checkedAt": "2026-12-08T00:47:42.892Z",
+      "checkedAt": "2026-12-08T06:10:56.282Z",
       "cap": "¥0.00",
-      "statusCheckedAt": "2026-12-08T00:47:42.892Z",
-      "detailsCheckedAt": "2026-12-08T00:46:53.490Z",
+      "statusCheckedAt": "2026-12-08T06:10:56.282Z",
+      "detailsCheckedAt": "2026-12-08T06:10:53.770Z",
       "badgeValid": true,
       "balance": "¥200.00",
       "card": {

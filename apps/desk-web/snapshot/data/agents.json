@@ -22,17 +22,17 @@
           "amount": "10000.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-08T00:47:42.484Z"
+          "readAt": "2026-12-08T06:10:58.005Z"
         },
         "number": 1679,
         "name": "Demo Buyer Agent A",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "8f06000000000000",
-          "checkedAt": "2026-12-08T00:47:41.389Z",
+          "checkedAt": "2026-12-08T06:10:53.271Z",
           "cap": "¥30,000.00",
-          "statusCheckedAt": "2026-12-08T00:47:41.389Z",
-          "detailsCheckedAt": "2026-12-08T00:46:51.469Z",
+          "statusCheckedAt": "2026-12-08T06:10:53.271Z",
+          "detailsCheckedAt": "2026-12-08T06:10:51.769Z",
           "badgeValid": true,
           "balance": "¥10,000.00",
           "aboveCap": false,
@@ -64,17 +64,17 @@
           "amount": "200.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-08T00:47:42.490Z"
+          "readAt": "2026-12-08T06:10:58.007Z"
         },
         "number": 1680,
         "name": "Demo FX Data Seller",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "9006000000000000",
-          "checkedAt": "2026-12-08T00:47:37.889Z",
+          "checkedAt": "2026-12-08T06:10:56.282Z",
           "cap": "¥0.00",
-          "statusCheckedAt": "2026-12-08T00:47:37.889Z",
-          "detailsCheckedAt": "2026-12-08T00:46:53.490Z",
+          "statusCheckedAt": "2026-12-08T06:10:56.282Z",
+          "detailsCheckedAt": "2026-12-08T06:10:53.770Z",
           "badgeValid": true,
           "balance": "¥200.00",
           "card": {
@@ -106,7 +106,7 @@
           "amount": "9900.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-08T00:47:42.489Z"
+          "readAt": "2026-12-08T06:10:58.008Z"
         },
         "number": 1751,
         "watch": null
@@ -128,17 +128,17 @@
           "amount": "500.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-08T00:47:42.490Z"
+          "readAt": "2026-12-08T06:10:58.005Z"
         },
         "number": 1697,
         "name": "Demo Self-Serve Agent C",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "a106000000000000",
-          "checkedAt": "2026-12-08T00:47:39.397Z",
+          "checkedAt": "2026-12-08T06:10:57.780Z",
           "cap": "¥1,000.00",
-          "statusCheckedAt": "2026-12-08T00:47:39.397Z",
-          "detailsCheckedAt": "2026-12-08T00:46:55.494Z",
+          "statusCheckedAt": "2026-12-08T06:10:57.780Z",
+          "detailsCheckedAt": "2026-12-08T06:10:55.774Z",
           "badgeValid": true,
           "balance": "¥500.00",
           "aboveCap": false,
@@ -171,7 +171,7 @@
           "amount": "9900.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-08T00:47:42.490Z"
+          "readAt": "2026-12-08T06:10:58.007Z"
         },
         "number": 1766,
         "watch": null
