@@ -17,9 +17,9 @@ const isAncestor = (a: string, d: string) => {
 
 describe('deskWritable', () => {
   it('accepts a clean Desk on any main commit at or after the fix', () => {
-    expect(deskWritable({ commit: 'b9ff3b8d94', dirty: false }, isAncestor)).toEqual({
+    expect(deskWritable({ commit: 'b9ff3b8d85cc', dirty: false }, isAncestor)).toEqual({
       ok: true,
-      commit: 'b9ff3b8d94',
+      commit: 'b9ff3b8d85cc',
     });
     expect(deskWritable({ commit: ALREADY_LISTED_FIX, dirty: false }, isAncestor).ok).toBe(true);
   });
