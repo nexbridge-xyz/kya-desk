@@ -22,17 +22,17 @@
           "amount": "10000.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-05T06:54:50.567Z"
+          "readAt": "2026-12-08T00:47:42.484Z"
         },
         "number": 1679,
         "name": "Demo Buyer Agent A",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "8f06000000000000",
-          "checkedAt": "2026-12-05T06:54:50.075Z",
+          "checkedAt": "2026-12-08T00:47:41.389Z",
           "cap": "¥30,000.00",
-          "statusCheckedAt": "2026-12-05T06:54:50.075Z",
-          "detailsCheckedAt": "2026-12-05T06:54:48.576Z",
+          "statusCheckedAt": "2026-12-08T00:47:41.389Z",
+          "detailsCheckedAt": "2026-12-08T00:46:51.469Z",
           "badgeValid": true,
           "balance": "¥10,000.00",
           "aboveCap": false,
@@ -61,22 +61,22 @@
           "hash": "494a609fe235c4e1cf57c435a7747d7b9749a020e78b59afc3d9470ddeeaa4f0"
         },
         "balance": {
-          "amount": "100.00",
+          "amount": "200.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-05T06:54:50.566Z"
+          "readAt": "2026-12-08T00:47:42.490Z"
         },
         "number": 1680,
         "name": "Demo FX Data Seller",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "9006000000000000",
-          "checkedAt": "2026-12-05T06:54:44.933Z",
+          "checkedAt": "2026-12-08T00:47:37.889Z",
           "cap": "¥0.00",
-          "statusCheckedAt": "2026-12-05T06:54:44.933Z",
-          "detailsCheckedAt": "2026-12-05T06:53:50.751Z",
+          "statusCheckedAt": "2026-12-08T00:47:37.889Z",
+          "detailsCheckedAt": "2026-12-08T00:46:53.490Z",
           "badgeValid": true,
-          "balance": "¥100.00",
+          "balance": "¥200.00",
           "card": {
             "uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
             "name": "Demo FX Data Seller",
@@ -106,7 +106,7 @@
           "amount": "9900.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-05T06:54:50.566Z"
+          "readAt": "2026-12-08T00:47:42.489Z"
         },
         "number": 1751,
         "watch": null
@@ -128,17 +128,17 @@
           "amount": "500.00",
           "tokenId": "KYAJPY",
           "rail": "cis2",
-          "readAt": "2026-12-05T06:54:50.569Z"
+          "readAt": "2026-12-08T00:47:42.490Z"
         },
         "number": 1697,
         "name": "Demo Self-Serve Agent C",
         "nameFromVerifiedCard": true,
         "watch": {
           "agentId": "a106000000000000",
-          "checkedAt": "2026-12-05T06:54:46.438Z",
+          "checkedAt": "2026-12-08T00:47:39.397Z",
           "cap": "¥1,000.00",
-          "statusCheckedAt": "2026-12-05T06:54:46.438Z",
-          "detailsCheckedAt": "2026-12-05T06:53:52.757Z",
+          "statusCheckedAt": "2026-12-08T00:47:39.397Z",
+          "detailsCheckedAt": "2026-12-08T00:46:55.494Z",
           "badgeValid": true,
           "balance": "¥500.00",
           "aboveCap": false,
@@ -152,6 +152,29 @@
           "denyListed": false,
           "registryStatus": "active"
         }
+      },
+      {
+        "agentId": "e606000000000000",
+        "wallet": "3Ymxpw4kG8mYeGtwjoqVwpGQhXpn66rJDdGHtXYHhrSD2pNFnt",
+        "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+        "tier": 2,
+        "status": "frozen",
+        "balanceCap": "30000.00",
+        "dailyLoad": "10000.00",
+        "expiresAt": "2027-01-06T05:34:00.000Z",
+        "approvedAt": "2026-12-07T05:34:27.306Z",
+        "lastDecision": {
+          "seq": 36,
+          "hash": "a0acb9c78c3f1b4ca93e786e069293b5dae76c00a9d661494a260136a890a431"
+        },
+        "balance": {
+          "amount": "9900.00",
+          "tokenId": "KYAJPY",
+          "rail": "cis2",
+          "readAt": "2026-12-08T00:47:42.490Z"
+        },
+        "number": 1766,
+        "watch": null
       }
     ]
   }

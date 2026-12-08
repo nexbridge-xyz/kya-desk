@@ -3,9 +3,9 @@
   "body": {
     "ok": true,
     "selfServe": {
-      "day": "2026-12-05",
+      "day": "2026-12-08",
       "timeZone": "Asia/Tokyo",
-      "approved": 1,
+      "approved": 0,
       "max": 20
     }
   }

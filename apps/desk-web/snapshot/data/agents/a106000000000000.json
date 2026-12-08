@@ -29,7 +29,7 @@
       "amount": "500.00",
       "tokenId": "KYAJPY",
       "rail": "cis2",
-      "readAt": "2026-12-05T06:54:53.279Z"
+      "readAt": "2026-12-08T00:47:45.211Z"
     },
     "decision": {
       "seq": 30,
@@ -118,13 +118,10 @@
     "nameFromVerifiedCard": true,
     "watch": {
       "agentId": "a106000000000000",
-      "checkedAt": "2026-12-05T06:54:52.582Z",
+      "checkedAt": "2026-12-08T00:47:44.395Z",
       "cap": "¥1,000.00",
-      "statusCheckedAt": "2026-12-05T06:54:46.438Z",
-      "detailsCheckedAt": "2026-12-05T06:54:52.582Z",
-      "allowListed": true,
-      "denyListed": false,
-      "registryStatus": "active",
+      "statusCheckedAt": "2026-12-08T00:47:44.395Z",
+      "detailsCheckedAt": "2026-12-08T00:46:55.494Z",
       "badgeValid": true,
       "balance": "¥500.00",
       "aboveCap": false,
@@ -133,7 +130,10 @@
         "name": "Demo Self-Serve Agent C",
         "hashMatches": true,
         "detail": "served card bytes hash to the pinned value"
-      }
+      },
+      "allowListed": true,
+      "denyListed": false,
+      "registryStatus": "active"
     }
   }
 }

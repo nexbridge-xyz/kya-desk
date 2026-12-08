@@ -20,10 +20,10 @@
       }
     },
     "balance": {
-      "amount": "100.00",
+      "amount": "200.00",
       "tokenId": "KYAJPY",
       "rail": "cis2",
-      "readAt": "2026-12-05T06:54:52.710Z"
+      "readAt": "2026-12-08T00:47:44.598Z"
     },
     "decision": {
       "seq": 24,
@@ -145,21 +145,21 @@
     "nameFromVerifiedCard": true,
     "watch": {
       "agentId": "9006000000000000",
-      "checkedAt": "2026-12-05T06:54:50.578Z",
+      "checkedAt": "2026-12-08T00:47:42.892Z",
       "cap": "¥0.00",
-      "statusCheckedAt": "2026-12-05T06:54:44.933Z",
-      "detailsCheckedAt": "2026-12-05T06:54:50.578Z",
-      "allowListed": true,
-      "denyListed": false,
-      "registryStatus": "active",
+      "statusCheckedAt": "2026-12-08T00:47:42.892Z",
+      "detailsCheckedAt": "2026-12-08T00:46:53.490Z",
       "badgeValid": true,
-      "balance": "¥100.00",
+      "balance": "¥200.00",
       "card": {
         "uri": "https://gist.githubusercontent.com/WonderParty/ab776adf2ca73e756d3ba1dd59c5d981/raw/aa057b8a16b9e6f4702c2369cf2bbfd72c9c19d8/demo-fx-data-seller.json",
         "name": "Demo FX Data Seller",
         "hashMatches": true,
         "detail": "served card bytes hash to the pinned value"
-      }
+      },
+      "allowListed": true,
+      "denyListed": false,
+      "registryStatus": "active"
     }
   }
 }

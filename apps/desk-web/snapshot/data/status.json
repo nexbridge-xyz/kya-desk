@@ -2,9 +2,9 @@
   "httpStatus": 200,
   "body": {
     "ok": true,
-    "commit": "08a76e4664a88fd335c4f3053fc316f87ab2f868",
+    "commit": "75a52b2dc6977c98f85faaaa51d7bf87628e155d",
     "dirty": false,
-    "startedAt": "2026-12-05T06:39:47.049Z",
+    "startedAt": "2026-12-08T00:16:49.715Z",
     "rail": "cis2",
     "network": "testnet",
     "evidenceLog": "evidence/desk-log.jsonl",
