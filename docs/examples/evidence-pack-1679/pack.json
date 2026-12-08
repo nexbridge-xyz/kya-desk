@@ -6,10 +6,10 @@
   },
   "log": {
     "file": "evidence/desk-log.jsonl",
-    "entries": 41,
+    "entries": 43,
     "head": {
-      "seq": 40,
-      "hash": "0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6"
+      "seq": 42,
+      "hash": "cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80"
     }
   },
   "entries": [

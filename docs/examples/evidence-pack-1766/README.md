@@ -2,15 +2,15 @@
 
 Agent #1766 (`e606000000000000`) in the CIS-8004 registry, as the KYA Desk recorded it on
 testnet. Made by `pnpm evidence:export --agent 1766 --attach evidence/after-drill-transfers-2026-12-07T06-16-32-226Z.json` from `evidence/desk-log.jsonl` at its entry
-#40 (head `0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6`). Read-only: no keys and no network were used,
+#42 (head `cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80`). Read-only: no keys and no network were used,
 and it holds no personal data (owner proofs are results, not attributes).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `desk-log.jsonl` | The Desk's evidence log, byte for byte, entries #0 to #40. The hash chain verifies only from entry #0, so the agent's entries come with the entries before them. |
-| `pack.json` | The agent's 3 entries (1 decision, 1 load, 1 freeze): each with its hash, the previous entry's hash, the rail it ran on, the head anchor that covers it and the transactions it cites; and the 2 head anchor(s) that cover them. |
+| `desk-log.jsonl` | The Desk's evidence log, byte for byte, entries #0 to #42. The hash chain verifies only from entry #0, so the agent's entries come with the entries before them. |
+| `pack.json` | The agent's 4 entries (1 decision, 1 load, 1 freeze, 1 annotation): each with its hash, the previous entry's hash, the rail it ran on, the head anchor that covers it and the transactions it cites; and the 3 head anchor(s) that cover them. |
 | `after-drill-transfers-2026-12-07T06-16-32-226Z.json` | Attached: a copy, byte for byte, of `evidence/after-drill-transfers-2026-12-07T06-16-32-226Z.json`, which the evidence log does not hold. No hash chain or head anchor covers it; it cites 3 transaction(s), listed in `pack.json` under `attachments`. |
 
 Every entry ran on a chain rail.
@@ -26,7 +26,7 @@ From a checkout of the KYA Desk repository (`pnpm install` first), with this fol
    pnpm evidence:verify <pack>/desk-log.jsonl
    ```
 
-   Expect `OK` with 41 entries and head `0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6`. Every hash in
+   Expect `OK` with 43 entries and head `cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80`. Every hash in
    `pack.json` must appear in this file at the same `seq`.
 
 2. The head anchors on chain: for each anchor in `pack.json`,
@@ -34,6 +34,7 @@ From a checkout of the KYA Desk repository (`pnpm install` first), with this fol
    ```sh
    pnpm anchor:show 3ec1c9648621606e28c1363eb449cf1b8b3064df8c315e4c05058f8e87fb0201
    pnpm anchor:show 5ac17d469b347e0fd02830a7f8ea8e35f6ad44232ccecc30f0c3cc00c319bb46
+   pnpm anchor:show b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff
    ```
 
    It reads the `RegisterData` transaction from testnet and decodes `KYAH/1`: the head sequence
