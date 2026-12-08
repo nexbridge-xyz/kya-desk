@@ -134,6 +134,12 @@ The head after the freeze (entry 39) is anchored on chain in entry 40:
 transfers sent by hand are not in the evidence log; `pnpm testnet:ledger` lists them under the
 drill's own transactions and checks them against the chain.
 
+Entry 41, an annotation, notes the drill in the log as it happened (why the record says `failed`,
+the 100 CCD to agent-e, and both transfers sent by hand with their transaction hashes), and
+entry 42 anchors it on chain:
+[b0a6869b…](https://ccdexplorer.io/testnet/transaction/b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff)
+(`pnpm anchor:show b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff`).
+
 Entry 29 shows the Desk failing closed when it could not reach the badge service: agent #1697's
 application was refused on `badge.valid` alone, and the listings already in place were left as
 they were. Its retry a few minutes later was approved (entry 30).
@@ -170,8 +176,8 @@ covers it. Two examples:
   agent: its decisions and loads on FakeRail and on the contract token, the annotation about
   them, and the rail switch that ended its FakeRail listing (14 entries).
 - [`docs/examples/evidence-pack-1766`](examples/evidence-pack-1766/README.md): #1766, the drill
-  agent of 2026-12-07: its decision, first load and freeze, with the record of the two transfers
-  sent by hand after that drill attached (section 4).
+  agent of 2026-12-07: its decision, first load and freeze, and the annotation on that drill
+  (4 entries), with the record of the two transfers sent by hand after it attached (section 4).
 
 To check them:
 
