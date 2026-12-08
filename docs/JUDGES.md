@@ -2,6 +2,10 @@
 
 *Draft, updated daily. State on 2026-12-05.*
 
+**Testnet link:** [the judge page](https://nexbridge-xyz.github.io/kya-desk/), a read-only snapshot
+of the Desk with an in-browser check (the Desk's Tier 1 checks that need no keys, run against
+public testnet endpoints).
+
 **Live on Concordium testnet today:** the Agent Registry and badges, Concordium ID proofs, account
 signatures, the anchors that record proof requests and audit records, and the token controls.
 **The token is a contract token.** KYAJPY runs as a CIS-2 contract we deployed on testnet,
@@ -191,9 +195,9 @@ pnpm verify --log docs/examples/evidence-pack-1766/desk-log.jsonl
 - KYAJPY as a Protocol-Level Token: requested from Concordium, not issued yet. Until then the
   contract token above stands in.
 - x402 payments in KYAJPY: the paid calls so far settle in CCD.
-- A hosted demo. The web page (apply page and agent pages, self-serve Tier 1 for any registry
-  agent) and the MCP endpoint run on 127.0.0.1 so far; the screenshots in section 4 are from
-  them.
+- A hosted Desk. The judge page is a read-only snapshot with an in-browser check; the Desk, the
+  apply flow (apply page and agent pages, self-serve Tier 1 for any registry agent) and the MCP
+  endpoint run on the issuer's machine (127.0.0.1); the screenshots in section 4 are from them.
 - A Concordium ID proof made in a real Browser Wallet: the owner proofs so far come from a script
   that stands in for the owner's wallet.
 - The video.

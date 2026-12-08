@@ -5,6 +5,10 @@ KYA Desk: Know-Your-Agent controls for stablecoin issuers, enforced on chain.
 A testnet demo on Concordium, in progress (2026-12-05). Judges: start with
 [`docs/JUDGES.md`](docs/JUDGES.md).
 
+Testnet link: [the judge page](https://nexbridge-xyz.github.io/kya-desk/), a read-only snapshot of
+the Desk with an in-browser check (the Desk's Tier 1 checks that need no keys, run against public
+testnet endpoints). The Desk, the apply flow and the MCP endpoint run on the issuer's machine.
+
 Today the registry, badge, Concordium ID and signature checks are live on testnet, and so are the
 token controls. The token is KYAJPY, a **CIS-2 contract token** we deployed on testnet
 (contract `<13260,0>`), not a Protocol-Level Token: the KYAJPY PLT has been requested from
