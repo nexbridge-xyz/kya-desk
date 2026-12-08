@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseSignatureMap, serializeAccountSignaturesForContract } from '../src/index.js';
+import type { ConcordiumGRPCClient } from '@concordium/web-sdk';
+import {
+  parseSignatureMap,
+  serializeAccountSignaturesForContract,
+  verifyAccountMessage,
+} from '../src/index.js';
 
 const sig = (byte: string) => byte.repeat(64);
 
@@ -28,5 +33,44 @@ describe('account signature maps', () => {
     expect(parseSignatureMap({ x: { 0: sig('ab') } })).toBeUndefined();
     expect(parseSignatureMap([sig('ab')])).toBeUndefined();
     expect(parseSignatureMap('0:0')).toBeUndefined();
+  });
+});
+
+describe('verifyAccountMessage when the node read fails', () => {
+  const address = '3Ymxpw4kG8mYeGtwjoqVwpGQhXpn66rJDdGHtXYHhrSD2pNFnt';
+  const failing = (err: Error) =>
+    ({ getAccountInfo: () => Promise.reject(err) }) as unknown as ConcordiumGRPCClient;
+  const check = (err: Error) =>
+    verifyAccountMessage(failing(err), address, 'challenge', { 0: { 0: sig('ab') } });
+
+  it('says "not found on chain" only when the node says it has no such account', async () => {
+    for (const notFound of [
+      Object.assign(new Error('account or block not found.'), { code: 'NOT_FOUND' }),
+      Object.assign(new Error('5 NOT_FOUND: account or block not found.'), { code: 5 }),
+    ]) {
+      expect(await check(notFound)).toEqual({
+        ok: false,
+        reason: 'the account was not found on chain',
+      });
+    }
+  });
+
+  it('says the node read failed for any other error, with its message', async () => {
+    for (const [err, text] of [
+      [new Error('read ECONNRESET'), 'read ECONNRESET'],
+      [
+        Object.assign(new Error('Deadline exceeded'), { code: 'DEADLINE_EXCEEDED' }),
+        'Deadline exceeded',
+      ],
+      [
+        Object.assign(new Error('14 UNAVAILABLE: No connection established'), { code: 14 }),
+        '14 UNAVAILABLE: No connection established',
+      ],
+    ] as const) {
+      expect(await check(err)).toEqual({
+        ok: false,
+        reason: `the node read of the account failed, so the signature was not checked (${text})`,
+      });
+    }
   });
 });

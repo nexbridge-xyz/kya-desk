@@ -20,7 +20,7 @@
  * The record goes to evidence/drill-<startedAt>.json after every step (the page follows it); the
  * Desk anchors its log's head after the drill ends.
  */
-import { AccountAddress } from '@concordium/web-sdk';
+import { AccountAddress, Energy, convertEnergyToMicroCcd } from '@concordium/web-sdk';
 import {
   DrillRecorder,
   TESTNET_ACCOUNTS,
@@ -32,7 +32,14 @@ import {
 import type { RailToken, TxRef } from '@kya-desk/kya-core';
 import { scriptContext } from '../lib/context.js';
 import { runDrill } from '../lib/drill-run.js';
-import { ccdProblems, keyProblems, parseDrillArgs, registryProblems } from '../lib/drill-target.js';
+import {
+  ccdProblems,
+  drillFeeNeeds,
+  feeLine,
+  keyProblems,
+  parseDrillArgs,
+  registryProblems,
+} from '../lib/drill-target.js';
 import { keyExportPath } from '../lib/keystore.js';
 import { isChainToken, payer, readRail, tokenLabel } from '../lib/token-rail.js';
 
@@ -99,14 +106,21 @@ async function main(): Promise<void> {
   console.log(
     `preflight (${tokenLabel(token)}): #${target.number} balance ${toDecimalString(balance, decimals)}, ${JSON.stringify(checks)}`,
   );
+  // The node wants the fee for a transaction's whole energy allowance up front, at today's rate.
   const ccd = async (address: string) =>
     (await publicLimiter.schedule(() => client.getAccountInfo(AccountAddress.fromBase58(address))))
-      .accountAmount.microCcdAmount;
-  const feeProblems = ccdProblems({
+      .accountAvailableBalance.microCcdAmount;
+  const available = {
     wallet: await ccd(wallet),
     owner: await ccd(targetEntry.ownerAccount),
     payer: await ccd(payerWallet),
-  });
+  };
+  const params = await publicLimiter.schedule(() => client.getBlockChainParameters());
+  const need = drillFeeNeeds(
+    (nrg) => convertEnergyToMicroCcd(Energy.create(nrg), params).microCcdAmount,
+  );
+  console.log(feeLine(available, need));
+  const feeProblems = ccdProblems(available, need);
   for (const p of feeProblems) console.log(`STOP: ${p}`);
   if (Object.values(checks).some((ok) => !ok) || feeProblems.length) {
     console.log('STOP: preflight failed');

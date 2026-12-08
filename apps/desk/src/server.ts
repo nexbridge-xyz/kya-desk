@@ -7,6 +7,7 @@
  *   GET  /evidence[?agentId=]                                             -> evidence entries and chain check
  *   GET  /kya/status                                                      -> running commit, rail (fake, plt or cis2), network, evidence log
  *   GET  /kya/self-serve                                                  -> today's self-serve count: {day, timeZone, approved, max}
+ *   GET  /kya/drill                                                       -> latest drill record, and transfers sent by hand after it
  *   GET  /health
  */
 import path from 'node:path';
@@ -23,7 +24,7 @@ import type {
 } from '@kya-desk/kya-core';
 import type { AnchorFailure } from './anchoring.js';
 import type { Desk } from './desk.js';
-import { latestCensus, latestDrill } from './evidence-files.js';
+import { drillAnswer, latestCensus } from './evidence-files.js';
 import type { AgentWatch, SponsorBudget } from './watcher.js';
 import { normalizeAgentId } from './desk.js';
 import type { DeskStore } from './store.js';
@@ -170,9 +171,10 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   };
   app.get<{ Querystring: { agentId?: string } }>('/kya/evidence', evidence);
 
-  // The latest drill record (written step by step while a drill runs) and census summary.
+  // The latest drill record (written step by step while a drill runs), the records of transfers
+  // sent by hand after that drill, and the census summary.
   const evidenceDir = deps.evidenceDir ?? path.join(REPO_ROOT, 'evidence');
-  app.get('/kya/drill', () => ({ ok: true, record: latestDrill(evidenceDir) }));
+  app.get('/kya/drill', () => ({ ok: true, ...drillAnswer(evidenceDir) }));
   app.get('/kya/census', () => ({ ok: true, census: latestCensus(evidenceDir) }));
   // Today's self-serve count, so the apply page shows the Desk's own number.
   // Which build runs and which rail the token steps use.

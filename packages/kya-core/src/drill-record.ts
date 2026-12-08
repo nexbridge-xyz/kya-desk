@@ -115,6 +115,37 @@ export interface DrillRecord {
   freezeLatencyMs?: number;
 }
 
+/**
+ * evidence/after-drill-transfers-<startedAt>.json: transfers sent by hand, outside the Desk, after a
+ * drill that did not send them. Each step names the drill step it stands in for; the drill's own
+ * record keeps its status. On 2026-12-07 the drill's retry was not sent (its record says failed),
+ * and both transfers were sent by hand afterwards (docs/JUDGES.md, section 4).
+ */
+export interface AfterDrillTransfers {
+  kind: 'after-drill-transfers';
+  network: string;
+  /** The token as the record names it, for example "CIS-2 <13260,0>". */
+  token: string;
+  /** The drill record these transfers follow, for example evidence/drill-2026-12-07T05-41-26-544Z.json. */
+  drill: string;
+  why: string;
+  startedAt: IsoTime;
+  /** CCD sent to a signer first, for its fees. */
+  topUp?: TxRef;
+  steps: Array<{
+    /** The drill step this transfer stands in for. */
+    id: DrillStepId;
+    what: string;
+    expect: string;
+    passed?: boolean;
+    tx?: TxRef;
+  }>;
+  status: string;
+}
+
+/** An after-drill record as GET /kya/drill serves it, with its file: evidence/after-drill-transfers-….json. */
+export type AfterDrillTransfersFile = AfterDrillTransfers & { file: string };
+
 const FREEZE_METHOD =
   "The freeze's finalized block time minus the revocation's finalized block time.";
 

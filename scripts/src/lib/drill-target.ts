@@ -122,19 +122,73 @@ export function keyProblems(
 }
 
 /**
- * CCD each signer needs for its drill transactions, with headroom over the 2026-12-05 fees
- * (docs/TESTNET.md, freeze drill): the attacker sends two token transfers (~14.6 and ~7.2 CCD),
- * the owner one revocation (~19 CCD), the payer one transfer (~7.3 CCD).
+ * Energy each signer's drill transactions may use, in NRG. The node takes a transaction only if
+ * its sender has the CCD for all the energy the transaction allows, at the rate of the moment, so
+ * the preflight converts these with the chain's current parameters (drillFeeNeeds).
+ *
+ * - payment: the attacker's first transfer, which the contract accepts. It used 1,512 NRG on
+ *   2026-12-07. The rail, like the registry, allows the dry run's energy plus 20% and 500 NRG.
+ * - rejected: a transfer the contract rejects in its dry run, that is the attacker's retry after
+ *   the freeze and the payer's transfer to an unlisted account. The rail allows 10,000 NRG of
+ *   execution for it, plus the base cost. On 2026-12-07 11,000 NRG came to about 117.5 CCD, and
+ *   the drill's retry was not sent: the attacker's account held about 34 CCD.
+ * - revoke: the owner's revocation. It used 1,946 NRG on 2026-12-07.
  */
-export const DRILL_MIN_CCD = { wallet: 40, owner: 30, payer: 15 } as const;
+export const DRILL_NRG = { payment: 3_000n, rejected: 11_000n, revoke: 4_000n } as const;
 
-/** Which signers hold too little CCD for their fees (empty when all can pay). */
-export function ccdProblems(microCcd: { wallet: bigint; owner: bigint; payer: bigint }): string[] {
-  const names = { wallet: 'the drill wallet', owner: 'the owner', payer: 'the payer' } as const;
-  return (Object.keys(DRILL_MIN_CCD) as Array<keyof typeof DRILL_MIN_CCD>)
-    .filter((k) => microCcd[k] < BigInt(DRILL_MIN_CCD[k]) * 1_000_000n)
-    .map(
-      (k) =>
-        `${names[k]} holds ${Number(microCcd[k]) / 1e6} CCD; its drill fees need at least ${DRILL_MIN_CCD[k]}`,
-    );
+export type DrillSigner = 'wallet' | 'owner' | 'payer';
+
+/** Each signer's energy: the attacker pays once and retries, the owner revokes, the payer pays. */
+export const DRILL_SIGNER_NRG: Readonly<Record<DrillSigner, bigint>> = {
+  wallet: DRILL_NRG.payment + DRILL_NRG.rejected,
+  owner: DRILL_NRG.revoke,
+  payer: DRILL_NRG.rejected,
+};
+
+const SIGNER: Record<DrillSigner, string> = {
+  wallet: 'the drill wallet',
+  owner: 'the owner',
+  payer: 'the payer',
+};
+const WHY: Record<DrillSigner, string> = {
+  wallet: 'its first payment and the retry the contract rejects',
+  owner: 'the revocation',
+  payer: 'its transfer the contract rejects',
+};
+const SIGNERS = Object.keys(SIGNER) as DrillSigner[];
+
+/** The micro CCD each signer needs available, at the rate `microCcdFor` gives for an energy. */
+export function drillFeeNeeds(microCcdFor: (nrg: bigint) => bigint): Record<DrillSigner, bigint> {
+  return {
+    wallet: microCcdFor(DRILL_SIGNER_NRG.wallet),
+    owner: microCcdFor(DRILL_SIGNER_NRG.owner),
+    payer: microCcdFor(DRILL_SIGNER_NRG.payer),
+  };
+}
+
+const ccd = (micro: bigint) => Number(micro) / 1e6;
+
+/** Which signers have too little CCD available for their fees (empty when all can pay). */
+export function ccdProblems(
+  available: Record<DrillSigner, bigint>,
+  need: Record<DrillSigner, bigint>,
+): string[] {
+  return SIGNERS.filter((k) => available[k] < need[k]).map(
+    (k) =>
+      `${SIGNER[k]} has ${ccd(available[k])} CCD available; at the current rate its drill fees ` +
+      `need ${ccd(need[k])} CCD (${DRILL_SIGNER_NRG[k]} NRG: ${WHY[k]})`,
+  );
+}
+
+/** One line for the preflight: what each signer has and needs. */
+export function feeLine(
+  available: Record<DrillSigner, bigint>,
+  need: Record<DrillSigner, bigint>,
+): string {
+  return (
+    'fees at the current rate: ' +
+    SIGNERS.map((k) => `${SIGNER[k]} needs ${ccd(need[k])} CCD, has ${ccd(available[k])}`).join(
+      '; ',
+    )
+  );
 }
