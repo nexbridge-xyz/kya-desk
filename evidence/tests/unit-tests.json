@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-08T00:12:17.246Z",
-  "commit": "835579326d7fb5583ce2fd6ff4e29acf16d90d4e",
+  "ranAt": "2026-12-08T06:19:14.477Z",
+  "commit": "ad5be40e8863404963860e3032184f8da5c17ce1",
   "uncommittedChanges": false,
   "vitest": "vitest/5.1.2 darwin-arm64 node-v22.23.4",
   "passed": true,
   "totals": {
-    "files": 59,
-    "tests": 394,
-    "passed": 394,
+    "files": 65,
+    "tests": 442,
+    "passed": 442,
     "failed": 0,
     "skipped": 0
   },
@@ -326,6 +326,10 @@
         {
           "name": "agent page > names the contract token on the cis2 rail and KYAJPY on plt; page titles stay",
           "status": "passed"
+        },
+        {
+          "name": "an agent the Desk does not list > says so and links its latest decision, without the raw HTTP error",
+          "status": "passed"
         }
       ]
     },
@@ -346,6 +350,10 @@
         },
         {
           "name": "loadedFromLog > sums load entries only, without floating point",
+          "status": "passed"
+        },
+        {
+          "name": "loadedFromLog > counts only loads after the last rail switch, so the total matches the balances",
           "status": "passed"
         },
         {
@@ -396,6 +404,56 @@
       ]
     },
     {
+      "file": "apps/desk-web/test/check-agent.test.ts",
+      "tests": [
+        {
+          "name": "agent id from the input > reads a number, #number or token id, as the registry renders it",
+          "status": "passed"
+        },
+        {
+          "name": "gentle with public endpoints > starts at most one request every 500 ms",
+          "status": "passed"
+        },
+        {
+          "name": "gentle with public endpoints > checks one agent at a time and the same agent at most once a minute",
+          "status": "passed"
+        },
+        {
+          "name": "the result > says which checks pass and what an application also needs, never that it would pass",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/contract-lists.test.ts",
+      "tests": [
+        {
+          "name": "listStatus bytes > encodes one account exactly as the CIS-2 rail does",
+          "status": "passed"
+        },
+        {
+          "name": "listStatus bytes > decodes the answer as the rail does, and refuses anything else",
+          "status": "passed"
+        },
+        {
+          "name": "the lists in the panel > shows the deny list after a stop, apart from the count, with the freeze linked",
+          "status": "passed"
+        },
+        {
+          "name": "the lists in the panel > links no freeze for another wallet, and no longer lists wallet.notDenied as unchecked",
+          "status": "passed"
+        },
+        {
+          "name": "a wallet on both lists > gives \"listed\" a neutral dot and says the deny list wins, from what the contract checks",
+          "status": "passed"
+        },
+        {
+          "name": "a wallet on both lists > does the same in the agent page status rows, on the contract token only",
+          "status": "passed"
+        }
+      ]
+    },
+    {
       "file": "apps/desk-web/test/drill.test.ts",
       "tests": [
         {
@@ -420,6 +478,46 @@
         },
         {
           "name": "drillView > maps each step to its state",
+          "status": "passed"
+        },
+        {
+          "name": "on cis2 nothing says \"by the chain\", at any moment of a drill > in every line and badge, from main's DRILL_STEPS texts on",
+          "status": "passed"
+        },
+        {
+          "name": "on cis2 nothing says \"by the chain\", at any moment of a drill > names the token contract and its reason once the transfers are rejected",
+          "status": "passed"
+        },
+        {
+          "name": "a step's line says only what the record shows > marks every step not run yet or still running as expected",
+          "status": "passed"
+        },
+        {
+          "name": "a step's line says only what the record shows > shows a failed step with the note the record gives, and a step after it as expected",
+          "status": "passed"
+        },
+        {
+          "name": "a step's line says only what the record shows > never says a step was rejected unless the record has a rejected transaction",
+          "status": "passed"
+        },
+        {
+          "name": "transfers sent by hand after the drill (GET /kya/drill afterDrill) > names the record file as the drill runner does",
+          "status": "passed"
+        },
+        {
+          "name": "transfers sent by hand after the drill (GET /kya/drill afterDrill) > lists the two under steps 05 and 06, sent by hand at 15:16 JST, with what the contract did",
+          "status": "passed"
+        },
+        {
+          "name": "transfers sent by hand after the drill (GET /kya/drill afterDrill) > leaves the drill's own steps and status as recorded: failed, and step 06 not run",
+          "status": "passed"
+        },
+        {
+          "name": "transfers sent by hand after the drill (GET /kya/drill afterDrill) > reads a missing or malformed list, or a file for another drill, as none",
+          "status": "passed"
+        },
+        {
+          "name": "transfers sent by hand after the drill (GET /kya/drill afterDrill) > gives the date when a transfer was final on another day in JST",
           "status": "passed"
         }
       ]
@@ -491,6 +589,101 @@
       "tests": [
         {
           "name": "replayDecision > rebuilds the decided state of that one application with GETs only",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/review-12-5.test.ts",
+      "tests": [
+        {
+          "name": "tx links name what each transaction did > names a Tier 2 approval: proof anchor, proof audit, allow list, load",
+          "status": "passed"
+        },
+        {
+          "name": "tx links name what each transaction did > names a refusal that only anchored the proof request, so no token seems to move",
+          "status": "passed"
+        },
+        {
+          "name": "tx links name what each transaction did > names a Tier 1 approval and the single-tx entries",
+          "status": "passed"
+        },
+        {
+          "name": "drill wording > says the token contract rejects KYAJPY transfers, and the wallet can still move CCD",
+          "status": "passed"
+        },
+        {
+          "name": "wallet.dedicated at Tier 1 is a note > shows \"passed · note\" with a neutral dot; a real pass stays green",
+          "status": "passed"
+        },
+        {
+          "name": "a revoked agent without a name > finds the freeze the registry revocation triggered",
+          "status": "passed"
+        },
+        {
+          "name": "a rejected drill step reads from its recorded outcome > names the token contract and the reason for a contract rejection",
+          "status": "passed"
+        },
+        {
+          "name": "a rejected drill step reads from its recorded outcome > reads \"Rejected on chain\" for any other rejection, and nothing for a success",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/snapshot.test.ts",
+      "tests": [
+        {
+          "name": "snapshot files > maps every Desk GET the app makes to one file",
+          "status": "passed"
+        },
+        {
+          "name": "snapshot files > holds nothing else",
+          "status": "passed"
+        },
+        {
+          "name": "making it public > removes absolute paths and the user name, and finds any left",
+          "status": "passed"
+        },
+        {
+          "name": "making it public > keeps census totals and our agents, never other teams rows",
+          "status": "passed"
+        },
+        {
+          "name": "making it public > publishes only the evidence/ part of the log path",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail and CCDExplorer links > marks entries before the switch away from the fake rail",
+          "status": "passed"
+        },
+        {
+          "name": "FakeRail and CCDExplorer links > links each on-chain transaction once, never a fake one",
+          "status": "passed"
+        },
+        {
+          "name": "the committed snapshot > has no absolute paths and no other teams census rows",
+          "status": "passed"
+        },
+        {
+          "name": "the committed snapshot > names the decisions the apply page links to, and holds their evidence",
+          "status": "passed"
+        },
+        {
+          "name": "real testnet transactions in FakeRail entries > names the owner-proof anchor and the audit record; fake hashes stay unlinked",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/desk-web/test/start-here.test.ts",
+      "tests": [
+        {
+          "name": "start here > links the Desk's freeze of the drill agent",
+          "status": "passed"
+        },
+        {
+          "name": "times in check texts > shows ISO date-times as JST, like the other times on the page",
           "status": "passed"
         }
       ]
@@ -858,6 +1051,35 @@
         },
         {
           "name": "watcher: sponsor budget > reads registry status and the lists every round, badge and balance only in the slow one",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "apps/facilitator/test/fresh-signer.test.ts",
+      "tests": [
+        {
+          "name": "freshSigner > builds one signer at start and keeps it while calls come within 60 s of each other",
+          "status": "passed"
+        },
+        {
+          "name": "freshSigner > builds a new signer when no call has run for more than 60 s, from the end of the last call",
+          "status": "passed"
+        },
+        {
+          "name": "freshSigner > counts idle time from start, so the first call after a quiet start gets a new signer",
+          "status": "passed"
+        },
+        {
+          "name": "freshSigner > never builds a new signer while a call is running",
+          "status": "passed"
+        },
+        {
+          "name": "freshSigner > passes every argument, result and error through, and counts a failed call as a call",
+          "status": "passed"
+        },
+        {
+          "name": "freshSigner > answers getAddress and getNetwork without building a signer, however long it was idle",
           "status": "passed"
         }
       ]
@@ -1896,47 +2118,7 @@
         "status": "passed"
       },
       {
-        "name": "a_transfer_logs_the_cis2_event_then_the_memo",
-        "status": "passed"
-      },
-      {
-        "name": "only_the_issuer_mints_and_burns_and_both_use_the_issuer_balance",
-        "status": "passed"
-      },
-      {
-        "name": "a_transfer_needs_both_parties_on_the_allow_list",
-        "status": "passed"
-      },
-      {
-        "name": "a_rejected_transfer_changes_nothing",
-        "status": "passed"
-      },
-      {
-        "name": "a_contract_recipient_must_be_allowed_and_its_hook_must_accept",
-        "status": "passed"
-      },
-      {
-        "name": "an_operator_can_be_removed",
-        "status": "passed"
-      },
-      {
-        "name": "a_zero_transfer_still_obeys_the_lists",
-        "status": "passed"
-      },
-      {
-        "name": "only_the_issuer_changes_the_lists_and_each_change_is_logged",
-        "status": "passed"
-      },
-      {
         "name": "a_memo_over_256_bytes_is_refused_as_on_the_plt",
-        "status": "passed"
-      },
-      {
-        "name": "insufficient_funds_and_unknown_token_ids_are_refused",
-        "status": "passed"
-      },
-      {
-        "name": "a_batch_is_all_or_nothing",
         "status": "passed"
       },
       {
@@ -1944,7 +2126,11 @@
         "status": "passed"
       },
       {
-        "name": "pause_stops_transfers_mint_and_burn_but_not_list_updates",
+        "name": "a_batch_is_all_or_nothing",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_issuer_changes_the_lists_and_each_change_is_logged",
         "status": "passed"
       },
       {
@@ -1953,6 +2139,42 @@
       },
       {
         "name": "views_report_metadata_and_list_status_for_several_addresses",
+        "status": "passed"
+      },
+      {
+        "name": "a_rejected_transfer_changes_nothing",
+        "status": "passed"
+      },
+      {
+        "name": "a_transfer_needs_both_parties_on_the_allow_list",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_issuer_mints_and_burns_and_both_use_the_issuer_balance",
+        "status": "passed"
+      },
+      {
+        "name": "a_zero_transfer_still_obeys_the_lists",
+        "status": "passed"
+      },
+      {
+        "name": "insufficient_funds_and_unknown_token_ids_are_refused",
+        "status": "passed"
+      },
+      {
+        "name": "an_operator_can_be_removed",
+        "status": "passed"
+      },
+      {
+        "name": "pause_stops_transfers_mint_and_burn_but_not_list_updates",
+        "status": "passed"
+      },
+      {
+        "name": "a_contract_recipient_must_be_allowed_and_its_hook_must_accept",
+        "status": "passed"
+      },
+      {
+        "name": "a_transfer_logs_the_cis2_event_then_the_memo",
         "status": "passed"
       },
       {
