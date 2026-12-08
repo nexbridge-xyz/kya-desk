@@ -8,7 +8,7 @@
  * - #1697 signed with a throwaway key is rejected at wallet.challenge: one rejected decision per
  *   run, no listing change.
  * Both writing tests first check GET /kya/status: clean, contained in main, and containing
- * the already_listed fix 07ef066 (src/desk-commit.ts).
+ * the already_listed fix b00b35f (src/desk-commit.ts).
  * Never #1679 on the live Desk: the Desk's own unit tests cover a Tier 2 listing.
  */
 import { randomBytes } from 'node:crypto';

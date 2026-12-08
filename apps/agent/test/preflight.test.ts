@@ -81,7 +81,7 @@ describe('KYAJPY preflight', () => {
 
   it('fails while the Desk still runs the fake rail and the seller is not listed on chain', async () => {
     const { deps, answers, rail } = await setup();
-    answers['http://desk/kya/status'] = { ok: true, rail: 'fake', commit: '71ae302', dirty: false };
+    answers['http://desk/kya/status'] = { ok: true, rail: 'fake', commit: 'b3acdaa', dirty: false };
     await rail.disallow(SELLER.wallet);
     expect(failed(await runPreflight(deps))).toEqual(['desk.rail', 'seller.allowed']);
   });
@@ -167,7 +167,7 @@ describe('KYAJPY preflight', () => {
       answers['http://desk/kya/status'] = {
         ok: true,
         rail: 'fake',
-        commit: 'aef4c97',
+        commit: 'd1e820a',
         dirty: false,
       };
       answers['http://seller/health'] = { ok: true, asset: 'KYAJPY', payTo: SELLER.wallet };
