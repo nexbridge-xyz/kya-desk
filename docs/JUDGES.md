@@ -50,6 +50,10 @@ of ¥10,000 (entry 23); both transactions are in the record.
 Until 2026-12-03 this log was named `evidence/desk-log.fake.jsonl`, and older evidence files still
 use that name: it is the same file with the same hashes.
 
+The repository's history was rewritten once before it was made public. Evidence files written
+before 2026-12-08 cite commits by their old hashes; [COMMIT-MAP.md](COMMIT-MAP.md) gives the new
+hash of each commit on main.
+
 Its two anchors on CCDExplorer:
 [proof request](https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207)
 and [audit record](https://ccdexplorer.io/testnet/transaction/5db3624b2e74f2db2982b6fa61291900d0fcd74605f81d78ebac4413519e839c).
