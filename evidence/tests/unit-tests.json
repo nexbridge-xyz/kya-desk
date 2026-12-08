@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-05T07:24:35.144Z",
-  "commit": "a0fad5f4c4ffb2f9bb37031b5f9df4234a74b967",
+  "ranAt": "2026-12-08T00:12:17.246Z",
+  "commit": "835579326d7fb5583ce2fd6ff4e29acf16d90d4e",
   "uncommittedChanges": false,
   "vitest": "vitest/5.1.2 darwin-arm64 node-v22.23.4",
   "passed": true,
   "totals": {
-    "files": 50,
-    "tests": 345,
-    "passed": 345,
+    "files": 59,
+    "tests": 394,
+    "passed": 394,
     "failed": 0,
     "skipped": 0
   },
@@ -148,7 +148,15 @@
           "status": "passed"
         },
         {
+          "name": "MCP tools > kya_status names the unit of every amount",
+          "status": "passed"
+        },
+        {
           "name": "MCP tools > get_fx_quote pays and returns the data with the explorer link; list_my_payments shows it",
+          "status": "passed"
+        },
+        {
+          "name": "MCP tools > get_fx_quote and list_my_payments: units, demo label, testnet link, no placeholder or path",
           "status": "passed"
         },
         {
@@ -805,6 +813,10 @@
         {
           "name": "GET /kya/drill and /kya/census > serves the latest drill and census, and never reads evidence/local/",
           "status": "passed"
+        },
+        {
+          "name": "GET /kya/drill and /kya/census > serves the transfers sent by hand after the latest drill, and no others",
+          "status": "passed"
         }
       ]
     },
@@ -1057,6 +1069,10 @@
           "status": "passed"
         },
         {
+          "name": "seller settings > prices 0.05 CCD by default and never calls CCD a placeholder",
+          "status": "passed"
+        },
+        {
           "name": "seller settings > prices ¥5 in KYAJPY when switched, and stays on localhost",
           "status": "passed"
         }
@@ -1187,6 +1203,23 @@
       ]
     },
     {
+      "file": "packages/kya-core/test/browser-entry.test.ts",
+      "tests": [
+        {
+          "name": "the browser entry > reaches no Node module, fs, process or Buffer",
+          "status": "passed"
+        },
+        {
+          "name": "the browser entry > follows the expected graph, and not card.ts, badge.ts, util/hash.ts or config.ts",
+          "status": "passed"
+        },
+        {
+          "name": "the browser entry > the walker would catch a Node import",
+          "status": "passed"
+        }
+      ]
+    },
+    {
       "file": "packages/kya-core/test/browser-modules.test.ts",
       "tests": [
         {
@@ -1304,6 +1337,15 @@
         },
         {
           "name": "evidence anchor > holds a type tag, version, sequence number and hash only",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/grpc-client.test.ts",
+      "tests": [
+        {
+          "name": "createGrpcClient > gives each call 15 s and closes a connection after 60 s without a call",
           "status": "passed"
         }
       ]
@@ -1514,6 +1556,10 @@
           "status": "passed"
         },
         {
+          "name": "CIS-8004 token ids > renders the registry ids without Buffer, and reads them back",
+          "status": "passed"
+        },
+        {
           "name": "CIS-8004 token ids > round-trips",
           "status": "passed"
         },
@@ -1553,6 +1599,69 @@
         },
         {
           "name": "account signature maps > parses only well-formed maps",
+          "status": "passed"
+        },
+        {
+          "name": "verifyAccountMessage when the node read fails > says \"not found on chain\" only when the node says it has no such account",
+          "status": "passed"
+        },
+        {
+          "name": "verifyAccountMessage when the node read fails > says the node read failed for any other error, with its message",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "packages/kya-core/test/submit.test.ts",
+      "tests": [
+        {
+          "name": "waitForOutcome > keeps reading after a failed read and a pending status, then returns the outcome",
+          "status": "passed"
+        },
+        {
+          "name": "waitForOutcome > names the hash and its link when it is not finalized in time, with the node's last answer",
+          "status": "passed"
+        },
+        {
+          "name": "waitForOutcome > reads a rejected update's reason, with the contract's name for the code",
+          "status": "passed"
+        },
+        {
+          "name": "waitForOutcome > tries the block's time again, and keeps a finalized outcome even if it cannot be read",
+          "status": "passed"
+        },
+        {
+          "name": "waitForOutcome > leaves no timer behind once it has the outcome, so a script can exit at once",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/anchors.test.ts",
+      "tests": [
+        {
+          "name": "anchorsOf > counts only a decision's RegisterData transactions as anchors",
+          "status": "passed"
+        },
+        {
+          "name": "anchorsOf > lists a transaction it could not read as an anchor, with the reason",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/desk-answer.test.ts",
+      "tests": [
+        {
+          "name": "deskAnswer > returns a decision and a refusal (4xx) with their JSON bodies",
+          "status": "passed"
+        },
+        {
+          "name": "deskAnswer > throws on a 5xx, with the Desk's message, instead of passing it on as a refusal",
+          "status": "passed"
+        },
+        {
+          "name": "deskAnswer > throws when a 2xx or 4xx answer is not JSON",
           "status": "passed"
         }
       ]
@@ -1596,6 +1705,96 @@
       ]
     },
     {
+      "file": "scripts/test/drill-target.test.ts",
+      "tests": [
+        {
+          "name": "parseDrillArgs > needs --agent: no agent is hard-coded any more",
+          "status": "passed"
+        },
+        {
+          "name": "parseDrillArgs > knows the key roles of our agents, and the default payer #1679",
+          "status": "passed"
+        },
+        {
+          "name": "parseDrillArgs > takes key roles for a new agent, and refuses an unknown agent without them",
+          "status": "passed"
+        },
+        {
+          "name": "parseDrillArgs > refuses the seller as the drill agent, reserved roles, and odd role names",
+          "status": "passed"
+        },
+        {
+          "name": "parseDrillArgs > needs a payer that is another known agent with another wallet",
+          "status": "passed"
+        },
+        {
+          "name": "registryProblems > needs an active registry entry with a wallet",
+          "status": "passed"
+        },
+        {
+          "name": "keyProblems > accepts keys that are the registered wallet and owner, and names each mismatch",
+          "status": "passed"
+        },
+        {
+          "name": "drill fees > asks the attacker for its first payment and a rejected retry, at the given rate",
+          "status": "passed"
+        },
+        {
+          "name": "drill fees > stops a drill whose signers cannot pay their fees, as the 2026-12-07 wallet could not",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/evidence-pack.test.ts",
+      "tests": [
+        {
+          "name": "evidence pack > picks the agent's entries, notes about them and the rail switch that ended its listing",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > labels FakeRail entries and simulated transactions",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > links each entry to the first head anchor that covers it, and lists the rest as unanchored",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > copies the log byte for byte, and the copy still verifies",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > is deterministic, and its README names the checks and the FakeRail entries",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > refuses an agent with no entries, a log with a gap, and an anchor the log does not match",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > attaches a file byte for byte, with the transactions it cites, and says no anchor covers it",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > refuses to attach a file named like a pack file, or two files with one name",
+          "status": "passed"
+        },
+        {
+          "name": "evidence pack > finds transactions only where a hash comes with a link or a block",
+          "status": "passed"
+        },
+        {
+          "name": "exportArgs > needs --agent and --out, and reads the live log by default",
+          "status": "passed"
+        },
+        {
+          "name": "exportArgs > takes --attach more than once, only for JSON under evidence/ and never evidence/local/",
+          "status": "passed"
+        }
+      ]
+    },
+    {
       "file": "scripts/test/ledger-labels.test.ts",
       "tests": [
         {
@@ -1607,7 +1806,49 @@
           "status": "passed"
         },
         {
+          "name": "rejectedByPhrase > names the token contract for a contract rejection, and the chain otherwise",
+          "status": "passed"
+        },
+        {
           "name": "contractReason > reads the contract's reason from a drill step's reject text",
+          "status": "passed"
+        },
+        {
+          "name": "afterDrillRows > lists the top-up, then each transfer sent with the outcome and reason its record expected",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/onboard-agents.test.ts",
+      "tests": [
+        {
+          "name": "demo:onboard agents > knows agent-e as owner-b's drill agent #1766, beside agent-b #1751",
+          "status": "passed"
+        },
+        {
+          "name": "demo:onboard agents > never overwrites an earlier onboarding file",
+          "status": "passed"
+        },
+        {
+          "name": "demo:onboard agents > onboards only the listed agents, without refusal demos, when --agents is given",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "scripts/test/send-ccd-args.test.ts",
+      "tests": [
+        {
+          "name": "parseSendCcdArgs > sends from an owner to an agent wallet of the same identity",
+          "status": "passed"
+        },
+        {
+          "name": "parseSendCcdArgs > refuses another identity's agent, a non-owner sender and the company accounts",
+          "status": "passed"
+        },
+        {
+          "name": "parseSendCcdArgs > caps the amount at 100 CCD and needs every value",
           "status": "passed"
         }
       ]
@@ -1651,27 +1892,7 @@
     "passed": true,
     "tests": [
       {
-        "name": "only_the_issuer_changes_the_lists_and_each_change_is_logged",
-        "status": "passed"
-      },
-      {
         "name": "init_sets_the_sender_as_issuer_and_supports_cis2",
-        "status": "passed"
-      },
-      {
-        "name": "only_the_issuer_mints_and_burns_and_both_use_the_issuer_balance",
-        "status": "passed"
-      },
-      {
-        "name": "a_zero_transfer_still_obeys_the_lists",
-        "status": "passed"
-      },
-      {
-        "name": "a_memo_over_256_bytes_is_refused_as_on_the_plt",
-        "status": "passed"
-      },
-      {
-        "name": "a_rejected_transfer_changes_nothing",
         "status": "passed"
       },
       {
@@ -1679,11 +1900,7 @@
         "status": "passed"
       },
       {
-        "name": "a_batch_is_all_or_nothing",
-        "status": "passed"
-      },
-      {
-        "name": "pause_stops_transfers_mint_and_burn_but_not_list_updates",
+        "name": "only_the_issuer_mints_and_burns_and_both_use_the_issuer_balance",
         "status": "passed"
       },
       {
@@ -1691,15 +1908,7 @@
         "status": "passed"
       },
       {
-        "name": "an_operator_can_be_removed",
-        "status": "passed"
-      },
-      {
-        "name": "only_the_owner_or_its_operator_moves_tokens",
-        "status": "passed"
-      },
-      {
-        "name": "insufficient_funds_and_unknown_token_ids_are_refused",
+        "name": "a_rejected_transfer_changes_nothing",
         "status": "passed"
       },
       {
@@ -1707,11 +1916,43 @@
         "status": "passed"
       },
       {
-        "name": "views_report_metadata_and_list_status_for_several_addresses",
+        "name": "an_operator_can_be_removed",
+        "status": "passed"
+      },
+      {
+        "name": "a_zero_transfer_still_obeys_the_lists",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_issuer_changes_the_lists_and_each_change_is_logged",
+        "status": "passed"
+      },
+      {
+        "name": "a_memo_over_256_bytes_is_refused_as_on_the_plt",
+        "status": "passed"
+      },
+      {
+        "name": "insufficient_funds_and_unknown_token_ids_are_refused",
+        "status": "passed"
+      },
+      {
+        "name": "a_batch_is_all_or_nothing",
+        "status": "passed"
+      },
+      {
+        "name": "only_the_owner_or_its_operator_moves_tokens",
+        "status": "passed"
+      },
+      {
+        "name": "pause_stops_transfers_mint_and_burn_but_not_list_updates",
         "status": "passed"
       },
       {
         "name": "the_deny_list_wins_over_the_allow_list",
+        "status": "passed"
+      },
+      {
+        "name": "views_report_metadata_and_list_status_for_several_addresses",
         "status": "passed"
       },
       {

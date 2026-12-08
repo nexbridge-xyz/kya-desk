@@ -72,7 +72,7 @@ is the record's `mandateHash`.
 ## 3. Refusals (1 minute)
 
 Every test named below passed in [`evidence/tests/unit-tests.json`](../evidence/tests/unit-tests.json)
-(commit `a0fad5f`, 345 tests). The same file holds the KYAJPY contract's 17 Rust tests (lists,
+(commit `8355793`, 394 tests). The same file holds the KYAJPY contract's 17 Rust tests (lists,
 transfers, mint and burn reserved to the issuer, pause) and the SHA-256 of the module they built,
 `c06d6210…`, the module deployed as `<13260,0>`.
 
