@@ -39,6 +39,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: github.repository == 'nexbridge-xyz/kya-desk'
     runs-on: ubuntu-latest
     permissions:
       pages: write
