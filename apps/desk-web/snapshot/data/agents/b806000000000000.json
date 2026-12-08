@@ -1,0 +1,7 @@
+{
+  "httpStatus": 404,
+  "body": {
+    "ok": false,
+    "error": "agent not listed by this Desk"
+  }
+}

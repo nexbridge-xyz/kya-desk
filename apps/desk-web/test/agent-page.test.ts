@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { AgentView, EvidenceEntry, EvidenceLog } from '../src/api.js';
-import { AgentBody } from '../src/pages/Agent.js';
+import { AgentBody, NotListed } from '../src/pages/Agent.js';
 import type { Load } from '../src/ui/kit.js';
 
 const AT = '2026-12-03T13:47:42.206Z';
@@ -151,5 +151,32 @@ describe('agent page', () => {
       }),
     );
     expect(unread).toContain('Contract token allow list');
+  });
+});
+
+describe('an agent the Desk does not list', () => {
+  it('says so and links its latest decision, without the raw HTTP error', () => {
+    const id = 'b806000000000000';
+    const decision: EvidenceEntry = {
+      seq: 34,
+      at: AT,
+      kind: 'decision',
+      agentId: id,
+      payload: {
+        applicationId: 'app-a8ca69e663e9a30e',
+        record: { tier: 1, outcome: 'rejected', checks: [] },
+      },
+      prevHash: 'p',
+      hash: 'h34',
+    };
+    const html = renderToStaticMarkup(
+      createElement(NotListed, { agentId: id, log: ready([decision]) }),
+    );
+    expect(html).toContain('Not listed by this Desk');
+    expect(html).toContain('Decision #34, refused at Tier 1');
+    expect(html).toContain('href="#/apply/app-a8ca69e663e9a30e"');
+    expect(html).not.toContain('HTTP 404');
+    const none = renderToStaticMarkup(createElement(NotListed, { agentId: id, log: ready([]) }));
+    expect(none).toContain('no decision for this agent');
   });
 });

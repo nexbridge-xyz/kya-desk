@@ -1,0 +1,44 @@
+{
+  "takenAt": "2026-12-08T00:47:41.655Z",
+  "desk": {
+    "commit": "75a52b2dc6977c98f85faaaa51d7bf87628e155d",
+    "rail": "cis2",
+    "network": "testnet"
+  },
+  "featured": [
+    {
+      "seq": 30,
+      "applicationId": "app-0fb2ca91bf2c07ae",
+      "agentNumber": 1697,
+      "outcome": "approved"
+    },
+    {
+      "seq": 34,
+      "applicationId": "app-a8ca69e663e9a30e",
+      "agentNumber": 1720,
+      "outcome": "rejected"
+    }
+  ],
+  "paths": [
+    "/kya/status",
+    "/kya/evidence",
+    "/kya/agents",
+    "/health",
+    "/kya/drill",
+    "/kya/census",
+    "/kya/self-serve",
+    "/kya/agents/8f06000000000000",
+    "/kya/evidence?agentId=8f06000000000000",
+    "/kya/agents/9006000000000000",
+    "/kya/evidence?agentId=9006000000000000",
+    "/kya/agents/a106000000000000",
+    "/kya/evidence?agentId=a106000000000000",
+    "/kya/agents/b806000000000000",
+    "/kya/evidence?agentId=b806000000000000",
+    "/kya/agents/d706000000000000",
+    "/kya/evidence?agentId=d706000000000000",
+    "/kya/agents/e606000000000000",
+    "/kya/evidence?agentId=e606000000000000",
+    "/kya/anchor"
+  ]
+}

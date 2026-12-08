@@ -19,6 +19,9 @@ import { isFakeTx } from '../evidence.js';
 import { groupDigits, jst, short, tokenNumber, yenShort } from '../format.js';
 import { Checks } from '../ui/Checks.js';
 import { Eyebrow, State, useLoad } from '../ui/kit.js';
+import { SNAPSHOT } from '../snapshot.js';
+import { loadChecker } from '../checker.js';
+import { CheckAgent } from '../ui/CheckAgent.js';
 
 type Open = Extract<Applied, { ok: true }>;
 type Decided = {
@@ -73,7 +76,7 @@ export async function replayDecision(
   };
 }
 
-export function Apply({ replay }: { replay?: string } = {}) {
+export function Apply({ replay, check }: { replay?: string; check?: string } = {}) {
   const [agent, setAgent] = useState('');
   const [phase, setPhase] = useState<Phase>({ at: 'form' });
   useEffect(() => {
@@ -96,6 +99,10 @@ export function Apply({ replay }: { replay?: string } = {}) {
   const count = useLoad(`apply:self-serve:${decidedSeq}`, api.selfServe, 10_000);
   const selfServe = count.state === 'ready' && count.data.served ? count.data.data : null;
   const census = useLoad('apply:census', api.census);
+  const meta = useLoad('snapshot:meta', () =>
+    SNAPSHOT ? api.snapshotMeta() : Promise.resolve(null),
+  );
+  const featured = meta.state === 'ready' && meta.data ? meta.data.featured : [];
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
 
   // While a challenge is open, the agent may sign it itself over HTTP: watch the log for the
@@ -122,7 +129,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
 
   async function onApply(e: FormEvent) {
     e.preventDefault();
-    if (!inputOk) return;
+    if (SNAPSHOT || !inputOk) return;
     setPhase({ at: 'applying' });
     try {
       const r = await api.apply(agent.trim());
@@ -179,9 +186,11 @@ export function Apply({ replay }: { replay?: string } = {}) {
       <Eyebrow>Self-serve · Tier 1 · Registered agent</Eyebrow>
       <h1>Apply for KYAJPY</h1>
       <p className="lede">
-        An agent in the Concordium testnet Agent Registry can apply here. The Desk checks the
-        registry, the badge and the agent wallet. If all checks pass, it adds the wallet to the
-        KYAJPY allow list and makes a first load.
+        {SNAPSHOT
+          ? 'An agent in the Concordium testnet Agent Registry applies to the live Desk.'
+          : 'An agent in the Concordium testnet Agent Registry can apply here.'}{' '}
+        The Desk checks the registry, the badge and the agent wallet. If all checks pass, it adds
+        the wallet to the KYAJPY allow list and makes a first load.
       </p>
 
       <dl className="limits">
@@ -195,7 +204,9 @@ export function Apply({ replay }: { replay?: string } = {}) {
             {SELF_SERVE.maxNewAgentsPerDay} a day
             <span className="dim">
               {selfServe
-                ? ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
+                ? SNAPSHOT
+                  ? ` · ${selfServe.approved} new on ${selfServe.day} (${zoneLabel(selfServe.timeZone)})`
+                  : ` · ${selfServe.approved} new today (${zoneLabel(selfServe.timeZone)})`
                 : ''}
             </span>
           </dd>
@@ -211,46 +222,75 @@ export function Apply({ replay }: { replay?: string } = {}) {
 
       <section className="grid-2 apply">
         <div>
-          <form className="panel apply-form" onSubmit={(e) => void onApply(e)}>
-            <label htmlFor="agent">Agent number or registry token id</label>
-            <div className="field-row">
-              <input
-                id="agent"
-                className="mono"
-                inputMode="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="e.g. 1679"
-                value={agent}
-                disabled={waiting}
-                onChange={(e) => setAgent(e.target.value)}
-                aria-invalid={agent !== '' && !inputOk}
-                aria-describedby="agent-help"
-              />
-              <button
-                className={waiting ? 'secondary' : 'primary'}
-                type="submit"
-                disabled={!inputOk || phase.at === 'applying' || waiting}
-              >
-                {phase.at === 'applying' ? 'Applying…' : 'Apply'}
-              </button>
-            </div>
-            {waiting ? (
-              <button type="button" className="link" onClick={() => setPhase({ at: 'form' })}>
-                Start over
-              </button>
-            ) : null}
-            <p id="agent-help" className="help">
-              {agent !== '' && !inputOk
-                ? 'Use the number, like 1679, or the 16-character token id.'
-                : 'The agent wallet is the one the registry names for this agent.'}
-            </p>
-            <p className="help">
-              This page never asks for a private key or seed phrase. The agent wallet signs a
-              one-time challenge, in the Concordium Browser Wallet or in the agent itself.
-            </p>
-          </form>
-
+          {SNAPSHOT ? (
+            loadChecker ? (
+              <CheckAgent load={loadChecker} {...(check ? { initial: check } : {})}>
+                <>
+                  <p className="help">
+                    This snapshot cannot apply. Applications go to the live Desk, which runs on the
+                    issuer&apos;s machine during the hackathon.
+                  </p>
+                  {featured.length ? (
+                    <ul className="recorded" aria-label="Recorded decisions">
+                      {featured.map((f) => (
+                        <li key={f.seq}>
+                          <a className="ext" href={`#/apply/${f.applicationId}`}>
+                            Decision #{f.seq} · #{f.agentNumber}{' '}
+                            {f.outcome === 'approved'
+                              ? 'approved'
+                              : f.outcome === 'rejected'
+                                ? 'refused'
+                                : f.outcome}{' '}
+                            →
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              </CheckAgent>
+            ) : null
+          ) : (
+            <form className="panel apply-form" onSubmit={(e) => void onApply(e)}>
+              <label htmlFor="agent">Agent number or registry token id</label>
+              <div className="field-row">
+                <input
+                  id="agent"
+                  className="mono"
+                  inputMode="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="e.g. 1679"
+                  value={agent}
+                  disabled={waiting}
+                  onChange={(e) => setAgent(e.target.value)}
+                  aria-invalid={agent !== '' && !inputOk}
+                  aria-describedby="agent-help"
+                />
+                <button
+                  className={waiting ? 'secondary' : 'primary'}
+                  type="submit"
+                  disabled={!inputOk || phase.at === 'applying' || waiting}
+                >
+                  {phase.at === 'applying' ? 'Applying…' : 'Apply'}
+                </button>
+              </div>
+              {waiting ? (
+                <button type="button" className="link" onClick={() => setPhase({ at: 'form' })}>
+                  Start over
+                </button>
+              ) : null}
+              <p id="agent-help" className="help">
+                {agent !== '' && !inputOk
+                  ? 'Use the number, like 1679, or the 16-character token id.'
+                  : 'The agent wallet is the one the registry names for this agent.'}
+              </p>
+              <p className="help">
+                This page never asks for a private key or seed phrase. The agent wallet signs a
+                one-time challenge, in the Concordium Browser Wallet or in the agent itself.
+              </p>
+            </form>
+          )}
           {phase.at === 'refused' ? (
             <RefusalView refusal={phase.refusal} step={phase.step} />
           ) : null}
@@ -274,6 +314,12 @@ export function Apply({ replay }: { replay?: string } = {}) {
               The agent signs with its own key, in its own process. Only the signature reaches the
               Desk.
             </p>
+            {SNAPSHOT ? (
+              <p className="help">
+                For reference: these calls go to the issuer&apos;s Desk, which this snapshot
+                can&apos;t reach.
+              </p>
+            ) : null}
           </aside>
           <aside className="panel census-card" aria-label="Registry census">
             <Eyebrow>Registry census</Eyebrow>
@@ -281,8 +327,7 @@ export function Apply({ replay }: { replay?: string } = {}) {
               <>
                 <p className="census-line">
                   <span className="mono big">{groupDigits(String(c.summary.passTier1))}</span> of{' '}
-                  {groupDigits(String(c.summary.registered))} registry agents would pass Tier 1
-                  today.
+                  {groupDigits(String(c.summary.registered))} registry agents would pass Tier 1.
                 </p>
                 <p className="help">
                   {c.summary.passWithDedicatedWallet !== undefined

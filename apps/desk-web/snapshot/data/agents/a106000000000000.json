@@ -1,0 +1,139 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "agent": {
+      "agentId": "a106000000000000",
+      "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+      "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+      "tier": 1,
+      "status": "active",
+      "approvedAt": "2026-12-05T04:56:10.442Z",
+      "limits": {
+        "balanceCap": "1000.00",
+        "expiresAt": "2026-12-12T04:56:10.442Z"
+      },
+      "loads": [
+        {
+          "at": "2026-12-05T04:56:22.211Z",
+          "amount": "500.00",
+          "tx": "d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b"
+        }
+      ],
+      "lastDecision": {
+        "seq": 30,
+        "hash": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e"
+      }
+    },
+    "balance": {
+      "amount": "500.00",
+      "tokenId": "KYAJPY",
+      "rail": "cis2",
+      "readAt": "2026-12-08T00:47:45.211Z"
+    },
+    "decision": {
+      "seq": 30,
+      "at": "2026-12-05T04:56:22.211Z",
+      "kind": "decision",
+      "agentId": "a106000000000000",
+      "payload": {
+        "applicationId": "app-0fb2ca91bf2c07ae",
+        "record": {
+          "agentId": "a106000000000000",
+          "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+          "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+          "tier": 1,
+          "outcome": "approved",
+          "checks": [
+            {
+              "id": "registry.found",
+              "passed": true,
+              "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+            },
+            {
+              "id": "registry.active",
+              "passed": true,
+              "detail": "The agent is active in the registry."
+            },
+            {
+              "id": "badge.valid",
+              "passed": true,
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T04:56:09.982Z).",
+              "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+            },
+            {
+              "id": "wallet.registered",
+              "passed": true,
+              "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+            },
+            {
+              "id": "wallet.challenge",
+              "passed": true,
+              "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+            },
+            {
+              "id": "wallet.notDenied",
+              "passed": true,
+              "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+            },
+            {
+              "id": "selfServe.dailyCap",
+              "passed": true,
+              "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+            },
+            {
+              "id": "wallet.dedicated",
+              "passed": true,
+              "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+            }
+          ],
+          "limits": {
+            "balanceCap": "1000.00",
+            "expiresAt": "2026-12-12T04:56:10.442Z"
+          },
+          "txs": [
+            {
+              "hash": "b66147b293da421e6b3918b083831eec7282fbbcd1dc472730e6ad69895ec105",
+              "blockHash": "b1e85fbeb82bd515ef426bd6bb8e7bcf534bd8c7d3223268100558c9cc8727cb",
+              "finalizedAt": "2026-12-05T04:56:13.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b66147b293da421e6b3918b083831eec7282fbbcd1dc472730e6ad69895ec105",
+              "outcome": "success"
+            },
+            {
+              "hash": "d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+              "blockHash": "1ea6073790bf25dd85d6ba9d95d9b116e256b3b333205b4196bf8e5afa73c881",
+              "finalizedAt": "2026-12-05T04:56:19.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+              "outcome": "success"
+            }
+          ],
+          "decidedAt": "2026-12-05T04:56:10.442Z"
+        }
+      },
+      "prevHash": "ad601d3db030d6423ccccf9cacc47ec566f5a274fdcc13839e373f6f0069033c",
+      "hash": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e"
+    },
+    "number": 1697,
+    "name": "Demo Self-Serve Agent C",
+    "nameFromVerifiedCard": true,
+    "watch": {
+      "agentId": "a106000000000000",
+      "checkedAt": "2026-12-08T00:47:44.395Z",
+      "cap": "¥1,000.00",
+      "statusCheckedAt": "2026-12-08T00:47:44.395Z",
+      "detailsCheckedAt": "2026-12-08T00:46:55.494Z",
+      "badgeValid": true,
+      "balance": "¥500.00",
+      "aboveCap": false,
+      "card": {
+        "uri": "https://gist.githubusercontent.com/WonderParty/32aeac6f4b19bee955b836cd9f2c9a2c/raw/ac816a3716ba5d5c65d0b5f2ce0a4425da910611/demo-self-serve-agent-c.json",
+        "name": "Demo Self-Serve Agent C",
+        "hashMatches": true,
+        "detail": "served card bytes hash to the pinned value"
+      },
+      "allowListed": true,
+      "denyListed": false,
+      "registryStatus": "active"
+    }
+  }
+}

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api, loadedFromLog } from '../api.js';
-import { overviewCounts } from '../evidence.js';
+import { overviewCounts, registryRevocationFreeze } from '../evidence.js';
 import type { AgentsList, EvidenceLog } from '../api.js';
-import { drillView } from '../drill.js';
+import { byHandSteps, drillCopy, drillView, stepLine } from '../drill.js';
 import type { DrillRecord, StepState } from '../drill.js';
 import { TIER_NAME, explorerTx, groupDigits, jst, short, yen } from '../format.js';
 import type { Tone } from '../ui/kit.js';
 import { EvidenceTable } from '../ui/EvidenceTable.js';
 import { Eyebrow, Figure, Problem, State, useLoad } from '../ui/kit.js';
+import { SNAPSHOT } from '../snapshot.js';
 
 interface OverviewData {
   log: EvidenceLog;
@@ -40,10 +41,13 @@ export function Overview() {
   const c = census.state === 'ready' && census.data.served ? census.data.data : null;
   const censusServed = census.state === 'ready' && census.data.served;
   const drillServed = drill.state === 'ready' && drill.data.served;
-  const record = drill.state === 'ready' && drill.data.served ? drill.data.data : null;
+  const answer = drill.state === 'ready' && drill.data.served ? drill.data.data : null;
+  const record = answer?.record ?? null;
+  const afterDrill = answer?.afterDrill ?? [];
 
   return (
     <>
+      {SNAPSHOT ? <StartHere log={log} record={record} /> : null}
       <Eyebrow>Issuer console · KYAJPY</Eyebrow>
       <h1>Who may hold the token, and why.</h1>
       <p className="lede">
@@ -64,7 +68,17 @@ export function Overview() {
         <Figure
           label="Loaded from treasury"
           value={yen(loaded.total)}
-          sub={`${loaded.count} loads`}
+          sub={
+            <>
+              {loaded.count} {loaded.count === 1 ? 'load' : 'loads'}
+              {loaded.earlierFake ? (
+                <div className="sub-line">
+                  {loaded.earlierFake} earlier FakeRail{' '}
+                  {loaded.earlierFake === 1 ? 'load' : 'loads'} not counted
+                </div>
+              ) : null}
+            </>
+          }
         />
         <Figure
           label="Evidence log"
@@ -119,7 +133,7 @@ export function Overview() {
       </section>
 
       <section>
-        <DrillPanel record={record} served={drillServed} />
+        <DrillPanel record={record} afterDrill={afterDrill} served={drillServed} />
       </section>
 
       <section>
@@ -166,6 +180,8 @@ export function Overview() {
                               <span className="tag warn">unverified</span>
                             )}
                           </span>
+                        ) : registryRevocationFreeze(log.entries, agent.agentId) ? (
+                          <span className="dim">revoked in registry</span>
                         ) : null}
                       </a>
                     </td>
@@ -205,7 +221,8 @@ export function Overview() {
             head {short(log.chain.head, 10, 6)} · select a row for the full entry
           </span>
         </div>
-        <EvidenceTable entries={[...log.entries].reverse().slice(0, 12)} />
+        {/* The snapshot has no other page that lists every entry, so it shows them all. */}
+        <EvidenceTable entries={[...log.entries].reverse().slice(0, SNAPSHOT ? undefined : 12)} />
       </section>
     </>
   );
@@ -216,7 +233,8 @@ const STEP_TONE: Record<StepState, Tone> = {
   running: 'info',
   done: 'info',
   finalized: 'ok',
-  rejected_by_chain: 'bad',
+  rejected_by_contract: 'bad',
+  rejected_on_chain: 'bad',
   failed: 'bad',
 };
 
@@ -231,7 +249,17 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function DrillPanel({ record, served }: { record: DrillRecord | null; served: boolean }) {
+function DrillPanel({
+  record,
+  afterDrill,
+  served,
+}: {
+  record: DrillRecord | null;
+  afterDrill: unknown[];
+  served: boolean;
+}) {
+  const copy = drillCopy();
+  const byHand = byHandSteps(record, afterDrill);
   // Two clocks that look different on purpose. While the freeze is pending, a small gray clock
   // counts wall-clock time since the revocation. Once both block times are known, the measured
   // value replaces it at once, large, labelled "from block times". It is never counted up.
@@ -243,10 +271,9 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
       <div className="drill-head">
         <div>
           <Eyebrow>The drill</Eyebrow>
-          <h2>Steal the key, still can&apos;t spend.</h2>
+          <h2>Steal the key, still can&apos;t spend KYAJPY.</h2>
           <p className="lede" style={{ marginTop: 6 }}>
-            The attacker holds the agent&apos;s private key. After the owner revokes the agent, the
-            chain itself refuses the wallet&apos;s transfers, in any app.
+            {copy.subtitle}
           </p>
         </div>
         {latency.state === 'measured' ? (
@@ -271,7 +298,20 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
           <li key={step.id}>
             <div className="what">
               {step.label}
-              <small>{step.expect}</small>
+              <small>{stepLine(step)}</small>
+              {(byHand[step.id] ?? []).map((h) => (
+                <small key={h.tx.hash} className="by-hand">
+                  {h.line}{' '}
+                  <a
+                    className="ext mono"
+                    href={h.tx.explorerUrl ?? explorerTx(h.tx.hash)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {short(h.tx.hash, 6, 4)} ↗
+                  </a>
+                </small>
+              ))}
             </div>
             <div>
               <State tone={STEP_TONE[step.state]}>{step.state}</State>{' '}
@@ -303,4 +343,72 @@ function DrillPanel({ record, served }: { record: DrillRecord | null; served: bo
       )}
     </div>
   );
+}
+
+/**
+ * Snapshot mode only: three numbered steps for a first visit, each one line with links to routes
+ * and data the snapshot already has. No new claims or numbers.
+ */
+function StartHere({ log, record }: { log: EvidenceLog; record: DrillRecord | null }) {
+  const meta = useLoad('snapshot:meta', () => api.snapshotMeta());
+  const approved =
+    meta.state === 'ready' ? meta.data.featured.find((f) => f.outcome === 'approved') : undefined;
+  const freeze = startFreeze(log.entries, record?.agentId);
+  // The payment the contract rejected after the freeze, if the drill record has its hash.
+  const rejected = record?.steps.find((s) => s.id === 'attackerRetries')?.tx;
+  const rejectedHref =
+    rejected?.outcome === 'rejected' && rejected.hash
+      ? (rejected.explorerUrl ?? explorerTx(rejected.hash))
+      : undefined;
+  return (
+    <section className="start-here" aria-label="Start here">
+      <Eyebrow>Start here</Eyebrow>
+      <ol>
+        <li>
+          <span>Why an agent was let in:</span>{' '}
+          {approved ? (
+            <a className="ext" href={`#/apply/${approved.applicationId}`}>
+              decision #{approved.seq} →
+            </a>
+          ) : (
+            <span className="dim">no recorded approval in this snapshot</span>
+          )}
+        </li>
+        <li>
+          <span>A revocation stopped on chain: the drill.</span>{' '}
+          {freeze ? (
+            <a className="ext" href={`#/agents/${freeze.agentId ?? ''}`}>
+              freeze #{freeze.seq} →
+            </a>
+          ) : null}
+          {freeze && rejectedHref ? ', then ' : null}
+          {rejectedHref ? (
+            <a className="ext" href={rejectedHref} target="_blank" rel="noreferrer">
+              the payment the contract rejected ↗
+            </a>
+          ) : null}
+        </li>
+        <li>
+          <span>Check an agent yourself:</span>{' '}
+          <a className="ext" href="#/check/1680">
+            #1680 (listed) →
+          </a>
+          {', '}
+          <a className="ext" href="#/check/1751">
+            #1751 (frozen) →
+          </a>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+/** The Desk's freeze entry for the drill's agent (the latest), or else the latest freeze. */
+export function startFreeze(
+  entries: readonly EvidenceLog['entries'][number][],
+  agentId: string | undefined,
+): { seq: number; agentId?: string } | undefined {
+  const freezes = entries.filter((e) => e.kind === 'freeze');
+  const e = (agentId ? freezes.filter((f) => f.agentId === agentId) : freezes).at(-1);
+  return e ? { seq: e.seq, ...(e.agentId ? { agentId: e.agentId } : {}) } : undefined;
 }

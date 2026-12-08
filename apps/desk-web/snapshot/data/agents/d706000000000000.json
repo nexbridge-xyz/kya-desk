@@ -1,0 +1,185 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "agent": {
+      "agentId": "d706000000000000",
+      "agentWallet": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
+      "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+      "tier": 2,
+      "status": "frozen",
+      "approvedAt": "2026-12-05T02:40:57.050Z",
+      "limits": {
+        "balanceCap": "30000.00",
+        "dailyLoad": "10000.00",
+        "expiresAt": "2027-01-04T02:40:00.000Z"
+      },
+      "mandateHash": "b22be2f416f84e4f134e14cd6a6ad331728c5cee070b9ab8fed863b21065c5b8",
+      "loads": [
+        {
+          "at": "2026-12-05T02:41:14.239Z",
+          "amount": "10000.00",
+          "tx": "7dc9acdbdd65bd0e561c39f448b55e6aa275bff4316dfcff8deb047048d71fe1"
+        }
+      ],
+      "lastDecision": {
+        "seq": 27,
+        "hash": "d3514b0335058a10f060185def64bb85b9310fd255b67cc35926aac7ef8b39d4"
+      },
+      "stopped": {
+        "trigger": "registry.revoked",
+        "at": "2026-12-05T05:08:07.341Z"
+      }
+    },
+    "balance": {
+      "amount": "9900.00",
+      "tokenId": "KYAJPY",
+      "rail": "cis2",
+      "readAt": "2026-12-08T00:47:46.402Z"
+    },
+    "decision": {
+      "seq": 27,
+      "at": "2026-12-05T02:41:14.240Z",
+      "kind": "decision",
+      "agentId": "d706000000000000",
+      "payload": {
+        "applicationId": "app-c295cfd2bc9306b0",
+        "record": {
+          "agentId": "d706000000000000",
+          "agentWallet": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp",
+          "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+          "tier": 2,
+          "outcome": "approved",
+          "checks": [
+            {
+              "id": "registry.found",
+              "passed": true,
+              "detail": "Agent #1751 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+            },
+            {
+              "id": "registry.active",
+              "passed": true,
+              "detail": "The agent is active in the registry."
+            },
+            {
+              "id": "badge.valid",
+              "passed": true,
+              "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T02:40:54.835Z).",
+              "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XwkDbxiTR2PgV2FFf?network=testnet"
+            },
+            {
+              "id": "wallet.registered",
+              "passed": true,
+              "detail": "The registered agent wallet is 3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp."
+            },
+            {
+              "id": "wallet.challenge",
+              "passed": true,
+              "detail": "The registered wallet 3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp signed the one-time challenge."
+            },
+            {
+              "id": "wallet.notDenied",
+              "passed": true,
+              "detail": "3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp is not on the KYAJPY deny list."
+            },
+            {
+              "id": "selfServe.dailyCap",
+              "passed": true,
+              "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+            },
+            {
+              "id": "owner.proof",
+              "passed": true,
+              "detail": "Verify and Access proof checked against chain data: request anchored in transaction 022803e6aae7…, credential b9c0cc238ed3… active, identity provider 0 accepted.",
+              "ref": "https://ccdexplorer.io/testnet/transaction/022803e6aae7abd3d85723df4f8263e9156b83376f9813e4d8decf4782196100"
+            },
+            {
+              "id": "owner.binding",
+              "passed": true,
+              "detail": "The proof is bound to this agent, wallet and challenge (631fc7527bce…) and was made with a credential of the registered owner account 488oswa5zbEe…."
+            },
+            {
+              "id": "owner.age",
+              "passed": true,
+              "detail": "The owner proved a date of birth before 2008-12-06, so 18 or over; the date itself stays hidden."
+            },
+            {
+              "id": "owner.residence",
+              "passed": true,
+              "detail": "The owner proved a country of residence in {CH, DE, FR, GB, JP, NL, SG}; the country itself stays hidden."
+            },
+            {
+              "id": "mandate.signature",
+              "passed": true,
+              "detail": "Signed with the on-chain keys of the registered owner account 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+            },
+            {
+              "id": "mandate.matches",
+              "passed": true,
+              "detail": "The mandate names this agent, its registered wallet and owner, and a nonce not seen before."
+            },
+            {
+              "id": "mandate.limits",
+              "passed": true,
+              "detail": "Balance cap ¥30,000.00 and daily load ¥10,000.00 are within the tier limits (¥50,000.00 and ¥20,000.00)."
+            },
+            {
+              "id": "mandate.notExpired",
+              "passed": true,
+              "detail": "The mandate is valid until 2027-01-04T02:40:00.000Z."
+            },
+            {
+              "id": "wallet.dedicated",
+              "passed": true,
+              "detail": "The agent wallet 3q3U7m9L18H8uCXvmA5ES8njffVwaS82Zp9CcrcGpPByxc55Dp is not the owner's account."
+            }
+          ],
+          "limits": {
+            "balanceCap": "30000.00",
+            "dailyLoad": "10000.00",
+            "expiresAt": "2027-01-04T02:40:00.000Z"
+          },
+          "mandateHash": "b22be2f416f84e4f134e14cd6a6ad331728c5cee070b9ab8fed863b21065c5b8",
+          "proofBinding": "631fc7527bce4eed928a930e446263f89850a125bd9e24f216fff252a8fa4efc",
+          "txs": [
+            {
+              "hash": "022803e6aae7abd3d85723df4f8263e9156b83376f9813e4d8decf4782196100",
+              "blockHash": "f5686a534f59527e9f1965ace9ee4eb52e19e1003fbd9799572e89fb2fcf5d21",
+              "finalizedAt": "2026-12-05T02:40:49.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/022803e6aae7abd3d85723df4f8263e9156b83376f9813e4d8decf4782196100",
+              "outcome": "success"
+            },
+            {
+              "hash": "1e1a99346e546c261163f01abfc27c7f128199ecc95f4188c137c26a3c874309",
+              "blockHash": "ede69b790780bed20cf19cf8ffa8c66cf7f788f87fd7e47edd7f901604980556",
+              "finalizedAt": "2026-12-05T02:40:59.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/1e1a99346e546c261163f01abfc27c7f128199ecc95f4188c137c26a3c874309",
+              "outcome": "success"
+            },
+            {
+              "hash": "84ef3d5ae2d0f1c971911931d33e617a483ff3f96a8546618e017cffa0eda940",
+              "blockHash": "a854d2237fdcdc3a8259cfb4cf4cc544bc55b2291ccacfc6acc4916ca29ee3fe",
+              "finalizedAt": "2026-12-05T02:41:05.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/84ef3d5ae2d0f1c971911931d33e617a483ff3f96a8546618e017cffa0eda940",
+              "outcome": "success"
+            },
+            {
+              "hash": "7dc9acdbdd65bd0e561c39f448b55e6aa275bff4316dfcff8deb047048d71fe1",
+              "blockHash": "2f66f0f46c854e87d62d6c228a4379a7c29af507a70e6d55f23aad8bef13564e",
+              "finalizedAt": "2026-12-05T02:41:11.341Z",
+              "explorerUrl": "https://ccdexplorer.io/testnet/transaction/7dc9acdbdd65bd0e561c39f448b55e6aa275bff4316dfcff8deb047048d71fe1",
+              "outcome": "success"
+            }
+          ],
+          "decidedAt": "2026-12-05T02:40:57.050Z"
+        },
+        "auditRecordHash": "a60b507009168bf3dc8d0baec8115b0d3f32d0946b1541101c42dd06b62cf915",
+        "mandateNonce": "f54553a36b1ddff64a633ed91c9d1e8cee2aeef0b46d66949e857722890b8d9b"
+      },
+      "prevHash": "9eb236ed92c67f75e03f06982a8cf4d62be47de1d4898287db9e5fd07c3464a9",
+      "hash": "d3514b0335058a10f060185def64bb85b9310fd255b67cc35926aac7ef8b39d4"
+    },
+    "number": 1751,
+    "watch": null
+  }
+}

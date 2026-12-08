@@ -1,0 +1,689 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "chain": {
+      "ok": true,
+      "count": 42,
+      "head": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+    },
+    "entries": [
+      {
+        "seq": 11,
+        "at": "2026-12-03T13:46:49.091Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-81917c2a16815060",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "approved",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T13:46:48.802Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "2 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "limits": {
+              "balanceCap": "1000.00",
+              "expiresAt": "2026-12-10T13:46:49.091Z"
+            },
+            "txs": [
+              {
+                "hash": "f01cce9abf85323b7e16e691d3aed44ab22d3cf278682e344333297ad14c821d",
+                "outcome": "success",
+                "finalizedAt": "2026-12-03T13:46:49.091Z",
+                "explorerUrl": "fake://kyajpy/tx/f01cce9abf85323b7e16e691d3aed44ab22d3cf278682e344333297ad14c821d"
+              },
+              {
+                "hash": "1e1ef2ac6d14732699650a817e58040655c9e56c13939f4521e775e46e399cf7",
+                "outcome": "success",
+                "finalizedAt": "2026-12-03T13:46:49.091Z",
+                "explorerUrl": "fake://kyajpy/tx/1e1ef2ac6d14732699650a817e58040655c9e56c13939f4521e775e46e399cf7"
+              }
+            ],
+            "decidedAt": "2026-12-03T13:46:49.091Z"
+          }
+        },
+        "prevHash": "e072c9d3e2dbde87f5bcc41eef76090552bf26df0b14c175a3567d566953e655",
+        "hash": "5b79b9878151b38a794ddaf85c4f550f26c62ff004f21743ec256ad6e50d5841"
+      },
+      {
+        "seq": 12,
+        "at": "2026-12-03T13:46:49.096Z",
+        "kind": "load",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-81917c2a16815060",
+          "wallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+          "amount": "500.00",
+          "reason": "first load after approval",
+          "tx": {
+            "hash": "1e1ef2ac6d14732699650a817e58040655c9e56c13939f4521e775e46e399cf7",
+            "outcome": "success",
+            "finalizedAt": "2026-12-03T13:46:49.091Z",
+            "explorerUrl": "fake://kyajpy/tx/1e1ef2ac6d14732699650a817e58040655c9e56c13939f4521e775e46e399cf7"
+          },
+          "at": "2026-12-03T13:46:49.091Z",
+          "decision": "5b79b9878151b38a794ddaf85c4f550f26c62ff004f21743ec256ad6e50d5841"
+        },
+        "prevHash": "5b79b9878151b38a794ddaf85c4f550f26c62ff004f21743ec256ad6e50d5841",
+        "hash": "75f2bf9ad05b84c37dcd4a035aa6f3ef5c50abd75c907a2301464198b5c37fbf"
+      },
+      {
+        "seq": 13,
+        "at": "2026-12-03T13:47:04.292Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-da6dfb25fd48b797",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "approved",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T13:47:04.053Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "3 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "limits": {
+              "balanceCap": "1000.00",
+              "expiresAt": "2026-12-10T13:47:04.292Z"
+            },
+            "txs": [],
+            "decidedAt": "2026-12-03T13:47:04.292Z"
+          },
+          "firstLoad": "already listed and loaded; no second first load"
+        },
+        "prevHash": "75f2bf9ad05b84c37dcd4a035aa6f3ef5c50abd75c907a2301464198b5c37fbf",
+        "hash": "4e0ed23a3b1198b0a9990903e285e8dce0da3c3fb52b644bdeb8565cf0f54554"
+      },
+      {
+        "seq": 14,
+        "at": "2026-12-03T13:47:10.435Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-2dce24533641887a",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "rejected",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T13:47:10.200Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": false,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw did not sign this challenge: it does not verify against the account's on-chain keys."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "3 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "txs": [],
+            "decidedAt": "2026-12-03T13:47:10.435Z"
+          }
+        },
+        "prevHash": "4e0ed23a3b1198b0a9990903e285e8dce0da3c3fb52b644bdeb8565cf0f54554",
+        "hash": "116fee33707e2fe37b1a9fb891e57cb6598ebc18a5a3b98c8e7841a34909ec1c"
+      },
+      {
+        "seq": 15,
+        "at": "2026-12-03T13:47:34.160Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-1540f485920c62cb",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "rejected",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T13:47:33.907Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": false,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw did not sign this challenge: it does not verify against the account's on-chain keys."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "3 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "txs": [],
+            "decidedAt": "2026-12-03T13:47:34.160Z"
+          }
+        },
+        "prevHash": "116fee33707e2fe37b1a9fb891e57cb6598ebc18a5a3b98c8e7841a34909ec1c",
+        "hash": "8615708c4f7cfb0cfea751f4394bafa250ade87af7ee8b1807e7e5e266132ead"
+      },
+      {
+        "seq": 16,
+        "at": "2026-12-03T13:47:42.206Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-0a8b2909f8a584f9",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "approved",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T13:47:41.945Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "3 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "limits": {
+              "balanceCap": "1000.00",
+              "expiresAt": "2026-12-10T13:47:42.206Z"
+            },
+            "txs": [],
+            "decidedAt": "2026-12-03T13:47:42.206Z"
+          },
+          "firstLoad": "already listed and loaded; no second first load"
+        },
+        "prevHash": "8615708c4f7cfb0cfea751f4394bafa250ade87af7ee8b1807e7e5e266132ead",
+        "hash": "a189bb07a51471ff00061ac1384a6ec55277b7c9c5f9c42c9a06f2d6ca320b60"
+      },
+      {
+        "seq": 17,
+        "at": "2026-12-03T14:00:27.780Z",
+        "kind": "annotation",
+        "agentId": "a106000000000000",
+        "payload": {
+          "about": [
+            13,
+            16
+          ],
+          "text": "Entries 13 and 16 are test re-applications of #1697, made before the self-serve fix while #1697 was already listed (entry 11). The Desk recorded them as approved, loaded nothing (no second first load), and kept tier 1, the ¥1,000.00 cap and the loads. It did move approvedAt and expiresAt 53 seconds later (expiry 2026-12-10T13:46:49.091Z to 2026-12-10T13:47:42.206Z) and point the listing's last decision at entry 16. A restart rebuilds that state, as recorded. From af9b7a0 and be34d0b on, such an application is answered already_listed at apply and writes nothing, or is recorded as already_listed at complete with no change; the self-serve count leaves out 13 and 16.",
+          "refs": [
+            "af9b7a0",
+            "be34d0b"
+          ]
+        },
+        "prevHash": "a189bb07a51471ff00061ac1384a6ec55277b7c9c5f9c42c9a06f2d6ca320b60",
+        "hash": "3d723bc3746202f20885f86c2e77dea1a880f1b4c9f30c186ab2bcfa482803d5"
+      },
+      {
+        "seq": 18,
+        "at": "2026-12-03T14:02:30.198Z",
+        "kind": "annotation",
+        "agentId": "a106000000000000",
+        "payload": {
+          "about": [
+            17
+          ],
+          "text": "Correction to entry 17: the answer at apply did not last. From 07ef066 on, a Tier 1 application for a listed agent or wallet gets a challenge and runs every check; if they pass, the Desk records an already_listed decision with no load and no change to tier, cap or expiry. Entries 13 and 16 and what they changed stay as entry 17 describes.",
+          "refs": [
+            "07ef066"
+          ]
+        },
+        "prevHash": "3d723bc3746202f20885f86c2e77dea1a880f1b4c9f30c186ab2bcfa482803d5",
+        "hash": "60622b599a72b6fd29a76b5f435c44e3b96cfead976eaf837085c6816c7fefe5"
+      },
+      {
+        "seq": 19,
+        "at": "2026-12-03T14:22:20.551Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-84c613738c687725",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "already_listed",
+            "alreadyListed": {
+              "agentId": "a106000000000000",
+              "tier": 1,
+              "decision": {
+                "seq": 16,
+                "hash": "a189bb07a51471ff00061ac1384a6ec55277b7c9c5f9c42c9a06f2d6ca320b60"
+              }
+            },
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-03T14:22:20.300Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "1 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "txs": [],
+            "decidedAt": "2026-12-03T14:22:20.551Z"
+          }
+        },
+        "prevHash": "60622b599a72b6fd29a76b5f435c44e3b96cfead976eaf837085c6816c7fefe5",
+        "hash": "09927b3e552c7461f05b9ef2a412f16d615bd92bef02afe03496cb1a4a2595b7"
+      },
+      {
+        "seq": 20,
+        "at": "2026-12-05T02:37:42.931Z",
+        "kind": "rail.switch",
+        "payload": {
+          "from": "fake",
+          "to": "cis2",
+          "token": {
+            "rail": "cis2",
+            "network": "testnet",
+            "contract": {
+              "index": "13260",
+              "subindex": "0"
+            },
+            "tokenId": ""
+          },
+          "endedListings": [
+            {
+              "agentId": "8f06000000000000",
+              "agentWallet": "36xYP8BHdS1y2EmMcq8ZyHj597MuTYsvDVuRCLPG8JfBzYqo63",
+              "tier": 2
+            },
+            {
+              "agentId": "9006000000000000",
+              "agentWallet": "41ydFbjscutockLFNHfavYX45qsidkCLH9zHcQqGaRmuvXMaa2",
+              "tier": 3
+            },
+            {
+              "agentId": "a106000000000000",
+              "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+              "tier": 1
+            }
+          ],
+          "note": "Every token step before this entry ran on FakeRail, an in-memory stand-in for the token with synthetic transaction hashes and fake:// links. From this entry on, the Desk's token steps use KYAJPY as a CIS-2 contract token on Concordium testnet: contract <13260,0>, the empty token id. Every listing made before this entry ends here and no balance carries over; applications opened before this entry are dropped, and agents are onboarded again through the normal paths."
+        },
+        "prevHash": "09927b3e552c7461f05b9ef2a412f16d615bd92bef02afe03496cb1a4a2595b7",
+        "hash": "ea624c46022a7798f2fa1f0a29e8d946c2453a2c903ef71cbf402fce495fa1f2"
+      },
+      {
+        "seq": 29,
+        "at": "2026-12-05T02:47:44.984Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-ffdf9afff53e70f3",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "rejected",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": false,
+                "detail": "The badge service could not be reached.",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "txs": [],
+            "decidedAt": "2026-12-05T02:47:44.984Z"
+          }
+        },
+        "prevHash": "9a9e42f6287448447673a79890bc182be18f7d111fc804a0c742a38615187094",
+        "hash": "ad601d3db030d6423ccccf9cacc47ec566f5a274fdcc13839e373f6f0069033c"
+      },
+      {
+        "seq": 30,
+        "at": "2026-12-05T04:56:22.211Z",
+        "kind": "decision",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-0fb2ca91bf2c07ae",
+          "record": {
+            "agentId": "a106000000000000",
+            "agentWallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+            "ownerAccount": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
+            "tier": 1,
+            "outcome": "approved",
+            "checks": [
+              {
+                "id": "registry.found",
+                "passed": true,
+                "detail": "Agent #1697 is in the CIS-8004 registry, owned by 488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP."
+              },
+              {
+                "id": "registry.active",
+                "passed": true,
+                "detail": "The agent is active in the registry."
+              },
+              {
+                "id": "badge.valid",
+                "passed": true,
+                "detail": "\"Verified by Concordium\" badge is valid (checked 2026-12-05T04:56:09.982Z).",
+                "ref": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9WveDJZnLcHZTpoArz?network=testnet"
+              },
+              {
+                "id": "wallet.registered",
+                "passed": true,
+                "detail": "The registered agent wallet is 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw."
+              },
+              {
+                "id": "wallet.challenge",
+                "passed": true,
+                "detail": "The registered wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw signed the one-time challenge."
+              },
+              {
+                "id": "wallet.notDenied",
+                "passed": true,
+                "detail": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not on the KYAJPY deny list."
+              },
+              {
+                "id": "selfServe.dailyCap",
+                "passed": true,
+                "detail": "0 of 20 new agents approved today (Asia/Tokyo)."
+              },
+              {
+                "id": "wallet.dedicated",
+                "passed": true,
+                "detail": "The agent wallet 3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw is not the owner's account."
+              }
+            ],
+            "limits": {
+              "balanceCap": "1000.00",
+              "expiresAt": "2026-12-12T04:56:10.442Z"
+            },
+            "txs": [
+              {
+                "hash": "b66147b293da421e6b3918b083831eec7282fbbcd1dc472730e6ad69895ec105",
+                "blockHash": "b1e85fbeb82bd515ef426bd6bb8e7bcf534bd8c7d3223268100558c9cc8727cb",
+                "finalizedAt": "2026-12-05T04:56:13.341Z",
+                "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b66147b293da421e6b3918b083831eec7282fbbcd1dc472730e6ad69895ec105",
+                "outcome": "success"
+              },
+              {
+                "hash": "d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+                "blockHash": "1ea6073790bf25dd85d6ba9d95d9b116e256b3b333205b4196bf8e5afa73c881",
+                "finalizedAt": "2026-12-05T04:56:19.341Z",
+                "explorerUrl": "https://ccdexplorer.io/testnet/transaction/d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+                "outcome": "success"
+              }
+            ],
+            "decidedAt": "2026-12-05T04:56:10.442Z"
+          }
+        },
+        "prevHash": "ad601d3db030d6423ccccf9cacc47ec566f5a274fdcc13839e373f6f0069033c",
+        "hash": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e"
+      },
+      {
+        "seq": 31,
+        "at": "2026-12-05T04:56:22.211Z",
+        "kind": "load",
+        "agentId": "a106000000000000",
+        "payload": {
+          "applicationId": "app-0fb2ca91bf2c07ae",
+          "wallet": "3m92t4wJg2HPCnFCJkFMbbHVAn2DsKWQWjSPTL6wUqTwv6bhmw",
+          "amount": "500.00",
+          "reason": "first load after approval",
+          "tx": {
+            "hash": "d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+            "blockHash": "1ea6073790bf25dd85d6ba9d95d9b116e256b3b333205b4196bf8e5afa73c881",
+            "finalizedAt": "2026-12-05T04:56:19.341Z",
+            "explorerUrl": "https://ccdexplorer.io/testnet/transaction/d5b863a1f12999e1f7a5bb3a73b575fc85e772d033affb77c0fd9962699a164b",
+            "outcome": "success"
+          },
+          "at": "2026-12-05T04:56:22.211Z",
+          "decision": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e"
+        },
+        "prevHash": "01cc69c347bde2df293246cbcebccbac372e391b8b0f5d9ff6234f59ae01a26e",
+        "hash": "a85a080b94d5b79fced53e75c9dc7330f86cc8bbbd701fbf302222dff1259184"
+      }
+    ]
+  }
+}

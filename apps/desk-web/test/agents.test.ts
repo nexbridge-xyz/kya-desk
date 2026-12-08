@@ -61,8 +61,22 @@ describe('loadedFromLog', () => {
           entry(3, 'load', { amount: '0.20' }),
         ]),
       ),
-    ).toEqual({ total: '10000.30', count: 3 });
-    expect(loadedFromLog(log([]))).toEqual({ total: '0.00', count: 0 });
+    ).toEqual({ total: '10000.30', count: 3, earlierFake: 0 });
+    expect(loadedFromLog(log([]))).toEqual({ total: '0.00', count: 0, earlierFake: 0 });
+  });
+
+  it('counts only loads after the last rail switch, so the total matches the balances', () => {
+    expect(
+      loadedFromLog(
+        log([
+          entry(0, 'load', { amount: '10000.00' }),
+          entry(1, 'load', { amount: '500.00' }),
+          entry(2, 'rail.switch', { from: 'fake', to: 'cis2' }),
+          entry(3, 'load', { amount: '10000.00' }),
+          entry(4, 'load', { amount: '500.00' }),
+        ]),
+      ),
+    ).toEqual({ total: '10500.00', count: 2, earlierFake: 2 });
   });
 });
 

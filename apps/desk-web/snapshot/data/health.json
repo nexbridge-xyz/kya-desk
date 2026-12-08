@@ -1,0 +1,15 @@
+{
+  "httpStatus": 200,
+  "body": {
+    "ok": true,
+    "network": "testnet",
+    "rail": "cis2",
+    "sponsorBudget": {
+      "account": "3p56hS1XeX7fg35zyghvndFjMWicWKsmtSCLjkqzRQSZouV92o",
+      "balance": "19065.741805",
+      "minimum": "2000.000000",
+      "low": false,
+      "checkedAt": "2026-12-08T00:46:55.738Z"
+    }
+  }
+}

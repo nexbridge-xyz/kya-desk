@@ -400,6 +400,11 @@ tbody tr.link:hover {
   color: var(--text-3);
   font-size: var(--fs-small);
 }
+/* A transfer sent by hand after the drill, under the step it stands in for. */
+.steps .what small.by-hand {
+  margin-top: 3px;
+  color: var(--text-2);
+}
 .notice {
   margin-top: 14px;
   padding: 10px 12px;
@@ -905,4 +910,147 @@ a.chip {
 a.chip:hover {
   border-color: var(--line-3);
   color: var(--text);
+}
+
+/* Evidence rows: the first transaction on CCDExplorer, and the full list when a row is open. */
+.tx-link {
+  margin-left: 8px;
+  font: 500 var(--fs-mono)/1 var(--mono);
+  white-space: nowrap;
+}
+.entry-links {
+  margin: 0 0 10px;
+  font-size: var(--fs-mono);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* Snapshot mode: the line on every page that says what this is. */
+.snapshot-note {
+  margin: 0 0 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.snapshot-note strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.recorded {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+/* Check an agent (snapshot mode): read-only checks from public testnet. */
+.check-agent {
+  margin-top: 0;
+}
+.check-agent h2 {
+  margin: 4px 0 8px;
+}
+.check-agent label {
+  display: block;
+  margin: 14px 0 8px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.check-result {
+  margin-top: 20px;
+}
+.check-result h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.not-checked {
+  margin: 4px 0 14px;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .check-agent .field-row {
+    flex-direction: column;
+  }
+}
+.agent-id-label {
+  margin-right: 6px;
+  color: var(--text-3);
+  font-family: var(--sans);
+  text-transform: none;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.check-result .checked-at {
+  margin: 0 0 10px;
+}
+.check-agent .recorded {
+  margin-top: 6px;
+}
+.on-chain {
+  margin: 16px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.on-chain .help {
+  margin: 0 0 8px;
+}
+.on-chain-lists {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.on-chain-lists > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.on-chain-lists dt {
+  min-width: 190px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.on-chain-lists dd {
+  margin: 0;
+}
+.deny-wins {
+  margin: 10px 0 0;
+}
+.start-here {
+  margin: 0 0 26px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 8px);
+}
+.start-here ol {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  line-height: 1.8;
+}
+.start-here li::marker {
+  color: var(--text-3);
+  font-family: var(--mono);
+}
+/* Narrow screens: a drill step's state and tx go under its text, so the text keeps its width. */
+@media (max-width: 640px) {
+  .steps li {
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: start;
+    row-gap: 6px;
+  }
+  .steps li > :last-child {
+    grid-column: 2;
+  }
 }

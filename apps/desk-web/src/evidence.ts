@@ -29,7 +29,7 @@ export function decisionOf(e: EvidenceEntry): DecisionRecord | undefined {
   return r && typeof r === 'object' ? r : undefined;
 }
 
-/** What an entry did, in a few words: "approved Tier 2, 15/15", "load ¥10,000.00 · fake rail". */
+/** What an entry did, in a few words: "approved Tier 2, 15/15", "load ¥10,000". FakeRail is a chip. */
 export function entrySummary(e: EvidenceEntry): string {
   const p = e.payload;
   switch (e.kind) {
@@ -51,12 +51,12 @@ export function entrySummary(e: EvidenceEntry): string {
     }
     case 'load': {
       const amount = str(p.amount);
-      return `load ${amount ? yenShort(amount) : '?'}${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+      return `load ${amount ? yenShort(amount) : '?'}`;
     }
     case 'annotation':
       return firstSentence(str(p.text) ?? 'annotation');
     case 'anchor':
-      return `anchored log head${isFakeTx(txOf(p)) ? ' · fake rail' : ''}`;
+      return 'anchored log head';
     case 'rail.switch': {
       const sw = railSwitchOf(e);
       return sw
@@ -165,4 +165,142 @@ export function railSwitchOf(e: EvidenceEntry): RailSwitch | undefined {
     note: typeof p.note === 'string' ? p.note : '',
     ...(railTokenOf(p.token) ? { token: railTokenOf(p.token) } : {}),
   };
+}
+
+/**
+ * Entries before the first switch away from the fake rail ran on FakeRail: their token steps were
+ * a test double. Returns that switch's seq (entries with a lower seq are FakeRail), or undefined
+ * when the log has no such switch.
+ */
+export function fakeRailBefore(entries: readonly EvidenceEntry[]): number | undefined {
+  return entries.find((e) => railSwitchOf(e)?.from === 'fake')?.seq;
+}
+
+/** A transaction an entry names, with its CCDExplorer link. */
+export interface ChainLink {
+  hash: string;
+  href: string;
+}
+
+const CCDEXPLORER = /^https:\/\/ccdexplorer\.io\/testnet\/transaction\/[0-9a-f]{64}$/;
+
+/**
+ * The on-chain transactions an entry names (its tx, or its decision's txs), with their CCDExplorer
+ * links. Only testnet CCDExplorer transaction links count; fake:// hashes never do. The caller
+ * decides whether the entry ran on chain at all (see fakeRailBefore).
+ */
+export function chainLinks(e: EvidenceEntry): ChainLink[] {
+  const p = e.payload;
+  const record: { txs?: unknown } = p.record && typeof p.record === 'object' ? p.record : {};
+  const txs: unknown[] = Array.isArray(record.txs) ? record.txs : [];
+  const candidates: unknown[] = [p.tx, ...txs];
+  const out: ChainLink[] = [];
+  for (const c of candidates) {
+    const t = c && typeof c === 'object' ? (c as Tx) : undefined;
+    if (t?.hash && t.explorerUrl && CCDEXPLORER.test(t.explorerUrl)) {
+      if (!out.some((o) => o.hash === t.hash)) out.push({ hash: t.hash, href: t.explorerUrl });
+    }
+  }
+  return out;
+}
+
+/** A real testnet transaction in a FakeRail entry, named for what it was. */
+export interface LabelledLink extends ChainLink {
+  label: string;
+}
+
+/**
+ * Every on-chain transaction an entry names, each named for what it did. Entry kinds name their
+ * one tx (load, freeze, log anchor). A decision's txs come in the Desk's order (apps/desk
+ * desk.ts): the owner-proof request anchor (the tx the owner.proof check names), on a Tier 2+
+ * approval the proof audit, then the allow list, then the first load (the tx a load entry repeats).
+ * `loadTxs` holds the hashes of the log's load entries.
+ */
+export function labelledLinks(
+  e: EvidenceEntry,
+  loadTxs: ReadonlySet<string> = new Set(),
+): LabelledLink[] {
+  const links = chainLinks(e);
+  const byKind: Record<string, string> = {
+    load: 'load',
+    freeze: 'freeze',
+    unfreeze: 'unfreeze',
+    anchor: 'log anchor',
+    offboard: 'allow list removal',
+  };
+  if (e.kind !== 'decision') {
+    return links.map((l) => ({ ...l, label: byKind[e.kind] ?? 'tx' }));
+  }
+  const r = decisionOf(e);
+  const checks = r?.checks ?? [];
+  const proofRef = checks.find((c) => c.id === 'owner.proof')?.ref;
+  const hasProof = checks.some((c) => c.id.startsWith('owner.'));
+  const approved = r?.outcome === 'approved';
+  let auditNamed = false;
+  return links.map((l) => {
+    let label = 'tx';
+    if (proofRef && proofRef.endsWith(l.hash)) label = 'proof anchor';
+    else if (loadTxs.has(l.hash)) label = 'load';
+    else if (hasProof && r?.outcome !== 'rejected' && !auditNamed) {
+      label = 'proof audit';
+      auditNamed = true;
+    } else if (approved) label = 'allow list';
+    return { ...l, label };
+  });
+}
+
+/** The tx hashes of the log's load entries, so a decision's first load is named as such. */
+export function loadTxHashes(entries: readonly EvidenceEntry[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of entries) {
+    const h = e.kind === 'load' ? txOf(e.payload)?.hash : undefined;
+    if (h) out.add(h);
+  }
+  return out;
+}
+
+/**
+ * The real testnet transactions in an entry that ran on FakeRail. Its token steps were simulated
+ * (fake:// hashes, never linked), but a Tier 2 decision also anchored the owner's proof on chain:
+ * the proof request, which the owner.proof check names, and, on approval, the Desk's audit record.
+ */
+export function realTxsOnFakeRail(e: EvidenceEntry): LabelledLink[] {
+  return labelledLinks(e).map((l) => ({
+    ...l,
+    label: `${l.label} (testnet tx)`,
+  }));
+}
+
+/**
+ * Loads after the last rail switch (on the rail the balances are on), and how many earlier loads
+ * ran on FakeRail before it and are not counted.
+ */
+export function loadsOnRail(entries: readonly EvidenceEntry[]): {
+  total: string;
+  count: number;
+  earlierFake: number;
+} {
+  const lastSwitch = [...entries].reverse().find((e) => e.kind === 'rail.switch')?.seq ?? -1;
+  const loads = entries.filter((e) => e.kind === 'load');
+  const counted = loads.filter((e) => e.seq > lastSwitch);
+  let m = 0n;
+  for (const e of counted) m += minor(str(e.payload.amount) ?? '0.00');
+  return {
+    total: `${m / 100n}.${(m % 100n).toString().padStart(2, '0')}`,
+    count: counted.length,
+    earlierFake: loads.length - counted.length,
+  };
+}
+
+/** The freeze entry for an agent whose trigger was a registry revocation, if any. */
+export function registryRevocationFreeze(
+  entries: readonly EvidenceEntry[],
+  agentId: string,
+): EvidenceEntry | undefined {
+  return entries.find(
+    (e) =>
+      e.kind === 'freeze' &&
+      e.agentId === agentId &&
+      (e.payload.trigger as { kind?: unknown } | undefined)?.kind === 'registry.revoked',
+  );
 }

@@ -88,7 +88,8 @@ export function watchRows(
           : {
               label: '',
               value: w.allowListed ? 'listed' : 'not_listed',
-              tone: w.allowListed ? 'ok' : 'bad',
+              // On the deny list too, "listed" must not read as allowed: a neutral dot.
+              tone: w.denyListed === true ? 'none' : w.allowListed ? 'ok' : 'bad',
             },
     },
     {
@@ -131,4 +132,15 @@ export function watchRows(
     const shown = cannot ? undefined : show(w);
     return shown ? { ...shown, label } : { label, value: 'cannot read', tone: 'warn' };
   });
+}
+
+/**
+ * Shown when a wallet is on both lists. Worded from contracts/kyajpy-cis2: a transfer fails if
+ * the sender or the recipient is on the deny list (checked before the allow list), and only the
+ * issuer may update either list. For the contract token only; other rails get no line.
+ */
+export function denyWinsLine(rail: string | undefined): string | undefined {
+  return rail === 'cis2'
+    ? 'The deny list wins: the contract rejects every KYAJPY transfer from or to this wallet while it is on it, although it stays on the allow list. Only the issuer can lift the freeze.'
+    : undefined;
 }

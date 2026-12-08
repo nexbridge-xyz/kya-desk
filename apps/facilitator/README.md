@@ -38,6 +38,16 @@ PLT case: a PLT's lists are enforced by the chain itself. A transfer the chain r
 into a block and its fee is charged, to the sponsor when there is one. That is the only reason the
 policy reads a PLT's lists first: it protects the sponsor's fee budget, it is not the control.
 
+## Node connection
+
+The x402 signer (`toConcordiumFacilitatorSigner` in `@x402/concordium` 2.33.0) opens its own gRPC
+connection to the node, with no idle timeout. A node connection left idle for about 5 minutes can
+stop working without the client noticing (seen on 12/6), and the next payment would then fail. So
+the facilitator builds the signer again, with a new connection, when no signer call has run for
+more than 60 s (`src/fresh-signer.ts`). It never does this while a call is running. The log shows
+`{"signer":"rebuilt",…}` each time. The facilitator's other node reads (startup balance, PLT rail)
+come from kya-core's `createGrpcClient`, which closes a connection after 60 s idle.
+
 ## API
 
 | Method | Path | Body | Answer |

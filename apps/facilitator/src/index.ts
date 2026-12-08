@@ -22,6 +22,7 @@ import { ExactConcordiumScheme } from '@x402/concordium/exact/facilitator';
 import type { Network } from '@x402/core/types';
 import { CCD, loadFacilitatorSettings } from './config.js';
 import { buildFacilitator } from './facilitator.js';
+import { freshSigner } from './fresh-signer.js';
 import { loadSponsorKey } from './keys.js';
 import { PayerSettleLimiter } from './limiter.js';
 import { buildFacilitatorServer } from './server.js';
@@ -47,11 +48,24 @@ async function main(): Promise<void> {
     await rail.info(); // fails fast if the token does not exist on chain yet
   }
 
-  const signer = toConcordiumFacilitatorSigner(sponsor, sponsorKey.signer, {
-    host: kya.grpc.host,
-    port: kya.grpc.port,
-    useTls: kya.grpc.tls,
-    network: settings.network as Network,
+  // The x402 signer opens its own node connection; after more than 60 s without a signer call it
+  // is built again, with a new connection (fresh-signer.ts).
+  const signer = freshSigner({
+    make: () =>
+      toConcordiumFacilitatorSigner(sponsor, sponsorKey.signer, {
+        host: kya.grpc.host,
+        port: kya.grpc.port,
+        useTls: kya.grpc.tls,
+        network: settings.network as Network,
+      }),
+    onRebuild: (idleMs) =>
+      console.log(
+        JSON.stringify({
+          at: new Date().toISOString(),
+          signer: 'rebuilt',
+          idleSeconds: Math.round(idleMs / 1000),
+        }),
+      ),
   });
   const scheme = new ExactConcordiumScheme({
     signer,
