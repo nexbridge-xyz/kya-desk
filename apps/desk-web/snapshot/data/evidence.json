@@ -3,8 +3,8 @@
   "body": {
     "chain": {
       "ok": true,
-      "count": 42,
-      "head": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+      "count": 43,
+      "head": "cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80"
     },
     "entries": [
       {
@@ -2599,6 +2599,28 @@
         },
         "prevHash": "0444b51b8e68db7b1c568e24f76b13a4736e82f748abd2b9a29257a8c8c811c6",
         "hash": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+      },
+      {
+        "seq": 42,
+        "at": "2026-12-08T05:42:55.725Z",
+        "kind": "anchor",
+        "payload": {
+          "head": {
+            "seq": 41,
+            "hash": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+          },
+          "format": "KYAH/1",
+          "reason": "daily",
+          "tx": {
+            "hash": "b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff",
+            "blockHash": "8e594702380e5e504ad2886209aed7739a3bff601f254684ce7f80e6881ff103",
+            "finalizedAt": "2026-12-08T05:42:53.033Z",
+            "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff",
+            "outcome": "success"
+          }
+        },
+        "prevHash": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517",
+        "hash": "cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80"
       }
     ]
   }

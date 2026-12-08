@@ -3,29 +3,29 @@
   "body": {
     "ok": true,
     "head": {
-      "seq": 41,
-      "hash": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
+      "seq": 42,
+      "hash": "cf2ac16be2f30ac8323591adb011dac8c3aed00b12ecac58a5862a6e909c2b80"
     },
     "lastAnchor": {
-      "seq": 40,
-      "at": "2026-12-07T05:41:57.877Z",
+      "seq": 42,
+      "at": "2026-12-08T05:42:55.725Z",
       "payload": {
         "head": {
-          "seq": 39,
-          "hash": "82a168cacba3193b48967dbd9d8d89a1626fa4e05d994a9c34d16072b0c8c99e"
+          "seq": 41,
+          "hash": "f8efbaaa4cf8842ca951f1d4bba16fd7d3df2aae18a25ead01beed5837e56517"
         },
         "format": "KYAH/1",
-        "reason": "after the drill that started 2026-12-07T05:41:26.544Z (failed)",
+        "reason": "daily",
         "tx": {
-          "hash": "5ac17d469b347e0fd02830a7f8ea8e35f6ad44232ccecc30f0c3cc00c319bb46",
-          "blockHash": "74c74f71e0b513796c36cd0c5077ffefa2c8e775a9c17bfc8b69673c79718aaa",
-          "finalizedAt": "2026-12-07T05:41:55.033Z",
-          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/5ac17d469b347e0fd02830a7f8ea8e35f6ad44232ccecc30f0c3cc00c319bb46",
+          "hash": "b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff",
+          "blockHash": "8e594702380e5e504ad2886209aed7739a3bff601f254684ce7f80e6881ff103",
+          "finalizedAt": "2026-12-08T05:42:53.033Z",
+          "explorerUrl": "https://ccdexplorer.io/testnet/transaction/b0a6869b17f120297123c9216abad19bc9085d93197b7306fbea3064fdb65bff",
           "outcome": "success"
         }
       }
     },
-    "headAnchored": false,
+    "headAnchored": true,
     "anchoring": true,
     "lastFailure": null
   }
