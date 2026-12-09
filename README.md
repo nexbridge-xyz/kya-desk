@@ -2,8 +2,10 @@
 
 KYA Desk: Know-Your-Agent controls for stablecoin issuers, enforced on chain.
 
-A testnet demo on Concordium, in progress (2026-12-05). Judges: start with
+A testnet demo on Concordium, state on 2026-12-08. Judges: start with
 [`docs/JUDGES.md`](docs/JUDGES.md).
+
+Demo video (under three minutes): [youtu.be/_ncpy2mu8Yw](https://youtu.be/_ncpy2mu8Yw).
 
 Testnet link: [the judge page](https://nexbridge-xyz.github.io/kya-desk/), a read-only snapshot of
 the Desk with an in-browser check (the Desk's Tier 1 checks that need no keys, run against public

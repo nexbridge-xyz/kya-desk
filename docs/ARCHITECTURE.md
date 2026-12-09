@@ -5,8 +5,9 @@ issuer's stablecoin, sets their limits, and keeps a record of every decision. Th
 the token itself. A wallet the Desk has not listed cannot send or receive KYAJPY, whatever app or
 key is used.
 
-This page describes the state after Phase 1 (2026-12-03). Parts marked *planned* come in later
-phases.
+This page describes the design and the state after Phase 1 (2026-12-03); for what runs today, see
+[What works today](../README.md#what-works-today) in the README. Parts marked *planned* come in
+later phases.
 
 ## Parts
 
@@ -15,7 +16,7 @@ phases.
 | `kya-core` | Rules and chain access: tier checks, mandates, owner-proof requests and verification, the evidence log, the registry reader and writer, badge checks, token rails. | `packages/kya-core` |
 | Desk | The issuer's HTTP API: `/kya/apply`, `/kya/complete`, `/kya/agents/:id`, `/kya/self-serve`, `/evidence`. Holds the issuer's two keys (below) and nothing else. | `apps/desk` |
 | Owner and agent wallets | Sign challenges and mandates, answer proof requests. In the demo, scripts stand in for these wallets in a separate process. | `scripts/src/owner-wallet`, `scripts/src/demo` |
-| Seller and buyer agents | x402 payments in KYAJPY (*planned*, Phase 2). | `apps/seller`, `apps/agent` |
+| Seller and buyer agents | x402 payments: live in CCD, with the fee sponsored by the issuer's operations account; in KYAJPY *planned*. | `apps/seller`, `apps/agent` |
 | Watcher | Every 5 seconds: each listed agent's registry status and whether its wallet is on the allow list and the deny list. Every minute: badge, agent card, balance against the cap, and the desk-ops balance. A listed agent revoked or gone from the registry: the Desk puts its wallet on the deny list and records a `freeze` entry with the trigger and the latency; an approval past its expiry: the Desk takes the wallet off the allow list and records an `offboard` entry (`mandate.expired`), and the agent may apply again. A failed badge does not freeze: it blocks new applications and shows in the watch view, because a badge can fail for reasons outside the agent's control (its card host is down), while a freeze is a deny-list entry only the issuer lifts; freezes stay tied to revocation in the registry. Run on chain in the 2026-12-05 drill on the KYAJPY contract token: the freeze followed the revocation by 8 seconds ([JUDGES.md, section 4](JUDGES.md#4-the-freeze-drill-on-chain-1-minute)). | `apps/desk` |
 
 ## How the pieces connect
@@ -147,10 +148,10 @@ mainnet the issuer's compliance team owns them.
 5. **Business identities.** In production, sellers prove a business identity from a business
    identity provider such as Global FinReg. On testnet the demo seller uses invented company
    attributes from the Concordium testnet IP, because Global FinReg's verifier cannot be scripted.
-6. **x402 with a local facilitator** (*planned*, Phase 2). No hosted Concordium testnet
-   facilitator was available on 2026-12-03, so we run the facilitator from the official
-   `@x402/concordium` package with a testnet sponsor account. The facilitator does not inspect the
-   memo, so the seller checks it.
+6. **x402 with a local facilitator** (live with payments in CCD; in KYAJPY *planned*). No hosted
+   Concordium testnet facilitator was available on 2026-12-03, so we run the facilitator from the
+   official `@x402/concordium` package with a testnet sponsor account. The facilitator does not
+   inspect the memo, so the seller checks it.
 7. **The Desk runs its own proof checks.** It runs each verification step from the SDK itself
    (the request anchor, the proof, the credential's status) and checks that the proof is bound to
    this agent, wallet and challenge, so every check appears by name in the decision record.

@@ -1,10 +1,14 @@
 # For judges: a five-minute path
 
-*Draft, updated daily. State on 2026-12-05.*
+*State on 2026-12-08.*
 
 **Testnet link:** [the judge page](https://nexbridge-xyz.github.io/kya-desk/), a read-only snapshot
 of the Desk with an in-browser check (the Desk's Tier 1 checks that need no keys, run against
 public testnet endpoints).
+
+**Demo video:** [youtu.be/_ncpy2mu8Yw](https://youtu.be/_ncpy2mu8Yw), under three minutes. In its
+drill scene the freeze is from 14:41 JST; the two rejected transfers were sent by hand at 15:16 JST
+([section 4](#4-the-freeze-drill-on-chain-1-minute)).
 
 **Live on Concordium testnet today:** the Agent Registry and badges, Concordium ID proofs, account
 signatures, the anchors that record proof requests and audit records, and the token controls.
@@ -43,8 +47,8 @@ Tier 2 and was approved, on the KYAJPY contract token. Entries 22 to 26 come fro
 - owner proof (4): a Concordium ID proof, checked against the chain, that the owner is 18 or over
   and lives in an allowed country, without revealing either value; bound to this agent, this
   wallet and this challenge; made with the registered owner's account. The proof is made on the
-  owner's side, never by the Desk. In this demo a script stands in for the owner's wallet; one
-  proof from a real Browser Wallet is planned before the video;
+  owner's side, never by the Desk. In this demo a script stands in for the owner's wallet (see
+  [Not live yet](#not-live-yet));
 - mandate (4): signed with the registered owner's on-chain keys; names this agent, wallet, owner
   and an unused nonce; within the tier limits; not expired.
 
@@ -206,7 +210,6 @@ pnpm verify --log docs/examples/evidence-pack-1766/desk-log.jsonl
   endpoint run on the issuer's machine (127.0.0.1); the screenshots in section 4 are from them.
 - A Concordium ID proof made in a real Browser Wallet: the owner proofs so far come from a script
   that stands in for the owner's wallet.
-- The video.
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md), [TESTNET.md](TESTNET.md) (accounts and every
 transaction), [VERIFIED.md](VERIFIED.md) (what we checked against official sources, and how).

@@ -134,8 +134,8 @@ Each sentence of [`PATH-TO-MAINNET.md`](PATH-TO-MAINNET.md) that states a fact a
 
 | Item | When |
 | --- | --- |
-| KYAJPY live: issuer self-listing, list and deny-list effects, the rejected transfer as it appears on chain, memo, several operations in one transaction, a sponsored PLT transfer between listed accounts. Until KYAJPY exists, the Desk runs on `FakeRail`. | When Concordium issues KYAJPY (Phase 2–3) |
+| KYAJPY live: issuer self-listing, list and deny-list effects, the rejected transfer as it appears on chain, memo, several operations in one transaction, a sponsored PLT transfer between listed accounts. Until KYAJPY exists, the Desk runs on the KYAJPY CIS-2 contract token (`Cis2Rail`). | When Concordium issues KYAJPY (Phase 2–3) |
 | x402 with KYAJPY: a sponsored PLT payment with a memo, between allow-listed accounts. (The CCD loop is live, section 6.) | When KYAJPY exists |
-| An owner proof made in a real wallet (Browser Wallet on testnet) through `requestVerifiablePresentationV1`, and a mandate signed there with `signMessage`. | Before the video |
+| An owner proof made in a real wallet (Browser Wallet on testnet) through `requestVerifiablePresentationV1`, and a mandate signed there with `signMessage`. | Not done yet |
 | How fast the badge check reports our own revocation. | Phase 3 drill |
 | Explorer URL of a PLT token page. | When KYAJPY exists |
