@@ -2,14 +2,14 @@
  * May we write to the running Desk? Before any write (an application, a completion), GET
  * /kya/status must show `dirty: false` and a commit that main or fallback-cis2 contains (the Desk
  * runs fallback-cis2 on the CIS-2 fallback route) and that contains the already_listed fix
- * (b00b35f). Both are checked with `git merge-base --is-ancestor`, so a Desk restart on a newer
+ * (85f0e79). Both are checked with `git merge-base --is-ancestor`, so a Desk restart on a newer
  * commit of either branch needs no change here.
  */
 import { execFileSync } from 'node:child_process';
 import { REPO_ROOT } from '@kya-desk/kya-core';
 
 /** The first commit with the final already_listed design. */
-export const ALREADY_LISTED_FIX = 'b00b35f';
+export const ALREADY_LISTED_FIX = '85f0e79';
 
 export interface DeskStatusLike {
   commit?: unknown;

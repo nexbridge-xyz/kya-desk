@@ -58,9 +58,9 @@ of ¥10,000 (entry 23); both transactions are in the record.
 Until 2026-12-03 this log was named `evidence/desk-log.fake.jsonl`, and older evidence files still
 use that name: it is the same file with the same hashes.
 
-The repository's history was rewritten once before it was made public. Evidence files written
-before 2026-12-08 cite commits by their old hashes; [COMMIT-MAP.md](COMMIT-MAP.md) gives the new
-hash of each commit on main.
+The repository's history was rewritten once before it was made public, and once more on 2026-12-31,
+when only commit messages changed. Evidence files cite commits by the hashes of their time;
+[COMMIT-MAP.md](COMMIT-MAP.md) gives today's hash of each commit on main.
 
 Its two anchors on CCDExplorer:
 [proof request](https://ccdexplorer.io/testnet/transaction/d41adf4e4a092a03caf4c9cf7df83d49de105e005df122bc6a53d4ec9352b207)
@@ -76,9 +76,9 @@ is the record's `mandateHash`.
 ## 3. Refusals (1 minute)
 
 Every test named below passed in [`evidence/tests/unit-tests.json`](../evidence/tests/unit-tests.json)
-(commit `ad5be40`, 442 tests). The same file holds the KYAJPY contract's 17 Rust tests (lists,
-transfers, mint and burn reserved to the issuer, pause) and the SHA-256 of the module they built,
-`c06d6210…`, the module deployed as `<13260,0>`.
+(commit `3c971b7`, which the file calls `ad5be40`, 442 tests). The same file holds the KYAJPY
+contract's 17 Rust tests (lists, transfers, mint and burn reserved to the issuer, pause) and the
+SHA-256 of the module they built, `c06d6210…`, the module deployed as `<13260,0>`.
 
 | Attack | Test | Result |
 | --- | --- | --- |
